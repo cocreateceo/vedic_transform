@@ -25,6 +25,13 @@ export const MEDITATION_SESSION: SessionDefinition = {
   pillarSlug: "healing-meditation",
   ambience: "drone",
   defaultDurationId: "10",
+  sections: [
+    { id: "arrive", label: "Arrive", icon: "lotus", stepIds: ["arrival"] },
+    { id: "breath", label: "Breath", icon: "wind", stepIds: ["anchor"] },
+    { id: "body", label: "Body Awareness", shortLabel: "Body", icon: "eye", stepIds: ["body"] },
+    { id: "open", label: "Open Awareness", shortLabel: "Open", icon: "infinity", stepIds: ["open"] },
+    { id: "return", label: "Return", icon: "sunrise", stepIds: ["closing"] },
+  ],
   durationVariants: [
     {
       id: "5",

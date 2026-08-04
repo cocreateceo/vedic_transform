@@ -133,6 +133,14 @@ export const SLEEP_SESSION: SessionDefinition = {
   theme: "dark",
   background: "linear-gradient(180deg, #1e1b4b 0%, #050514 100%)",
   defaultDurationId: "10",
+  sections: [
+    { id: "prepare", label: "Prepare", icon: "book", stepIds: ["ritual"] },
+    { id: "breathe", label: "Breathe", icon: "wind", stepIds: ["breathing"] },
+    { id: "release", label: "Release Body", shortLabel: "Release", icon: "activity", stepIds: ["release"] },
+    { id: "drift", label: "Drift", icon: "moon", stepIds: ["relaxation"] },
+    { id: "rest", label: "Rest", icon: "moon", stepIds: ["goodnight"], canRevisit: false },
+  ],
+  reflectSectionLabel: "Seal",
   completionTitle: "Sleep well",
   completionText: "The day is complete. Seal the session and put the screen away.",
   durationVariants: [

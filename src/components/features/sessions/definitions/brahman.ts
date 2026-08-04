@@ -100,6 +100,14 @@ export const BRAHMAN_SESSION: SessionDefinition = {
   theme: "dark",
   background: "radial-gradient(circle at 50% 50%, #1e1b4b, #050514)",
   defaultDurationId: "5",
+  sections: [
+    { id: "arrive", label: "Arrive", icon: "lotus", stepIds: ["arrival"] },
+    { id: "expand", label: "Expand", icon: "sparkles", stepIds: ["expanding"] },
+    { id: "infinite", label: "Infinite", icon: "infinity", stepIds: ["infinite"] },
+    { id: "return", label: "Return", icon: "sunrise", stepIds: ["returning"] },
+    { id: "reflect", label: "Reflect", icon: "book", stepIds: ["reflect"] },
+  ],
+  reflectSectionLabel: "Complete",
   completionTitle: "Namaste",
   completionText: "The connection was never absent — only unnoticed.",
   durationVariants: [

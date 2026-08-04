@@ -15,6 +15,13 @@ export const SANDHYA_SESSION: SessionDefinition = {
   theme: "dark",
   background: "linear-gradient(135deg, #5B2C6F, #E67E22)",
   defaultDurationId: "full",
+  sections: [
+    { id: "prepare", label: "Prepare", icon: "sunrise", stepIds: ["arrival"] },
+    { id: "center", label: "Center", icon: "wind", stepIds: ["settle"] },
+    { id: "mantra", label: "Mantra", icon: "music", stepIds: ["mala"], canRevisit: false },
+    { id: "silence", label: "Silence", icon: "moon", stepIds: ["reflect"] },
+  ],
+  reflectSectionLabel: "Close",
   completionTitle: "Sandhya complete",
   completionText: "The juncture is honoured. Carry its steadiness into the day.",
   durationVariants: [

@@ -68,6 +68,33 @@ describe("session definitions", () => {
     }
   });
 
+  test("phase-rail sections are valid: known steps, full coverage per variant", () => {
+    for (const def of ALL) {
+      if (!def.sections) continue;
+      const sectionIds = def.sections.map((s) => s.id);
+      expect(new Set(sectionIds).size, def.id).toBe(sectionIds.length);
+      const allSectionStepIds = def.sections.flatMap((s) => s.stepIds);
+      for (const v of def.durationVariants) {
+        const stepIds = v.steps.map((s) => s.id);
+        // Every step of every variant belongs to exactly one section.
+        for (const id of stepIds) {
+          expect(
+            allSectionStepIds.filter((s) => s === id).length,
+            `${def.id}/${v.id}/${id}`,
+          ).toBe(1);
+        }
+        // Every section stepId that exists anywhere is a real step id in
+        // at least one variant.
+        const anyVariantSteps = new Set(
+          def.durationVariants.flatMap((vv) => vv.steps.map((s) => s.id)),
+        );
+        for (const id of allSectionStepIds) {
+          expect(anyVariantSteps.has(id), `${def.id} section step ${id}`).toBe(true);
+        }
+      }
+    }
+  });
+
   test("default duration variant exists on every definition", () => {
     for (const def of ALL) {
       expect(

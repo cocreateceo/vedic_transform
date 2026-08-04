@@ -138,6 +138,14 @@ export const NIDRA_SESSION: SessionDefinition = {
   theme: "dark",
   background: "radial-gradient(circle at 50% 40%, #1e1b4b, #050514)",
   defaultDurationId: "20",
+  sections: [
+    { id: "prepare", label: "Prepare", icon: "moon", stepIds: ["prepare"] },
+    { id: "sankalpa", label: "Sankalpa", icon: "target", stepIds: ["sankalpa"] },
+    { id: "body-scan", label: "Body Scan", shortLabel: "Scan", icon: "activity", stepIds: ["rotation"] },
+    { id: "breath", label: "Breath", icon: "wind", stepIds: ["breath"] },
+    { id: "integration", label: "Integration", shortLabel: "Rest", icon: "infinity", stepIds: ["integration"] },
+    { id: "return", label: "Return", icon: "sunrise", stepIds: ["return"] },
+  ],
   completionTitle: "Rest complete",
   completionText: "Take your time returning. There is no hurry.",
   durationVariants: [

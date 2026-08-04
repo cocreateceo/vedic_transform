@@ -67,6 +67,42 @@ export interface SessionStep {
   skippable?: boolean;
 }
 
+/** String icon keys so definitions stay serializable — resolved to lucide
+ *  components inside the SessionPhaseRail's registry. */
+export type SessionSectionIcon =
+  | "sunrise"
+  | "water"
+  | "wind"
+  | "eye"
+  | "heart"
+  | "target"
+  | "moon"
+  | "lotus"
+  | "sparkles"
+  | "book"
+  | "activity"
+  | "check"
+  | "music"
+  | "infinity"
+  | "circle";
+
+/** A macro-section of a session — what the top phase rail shows. Sections
+ *  group engine steps; the rail never renders per-cue or per-cycle detail. */
+export interface SessionSectionDefinition {
+  id: string;
+  label: string;
+  /** Compact label for narrow rails. */
+  shortLabel?: string;
+  icon: SessionSectionIcon;
+  /** Engine step ids inside this section. Steps missing from the active
+   *  duration variant are ignored, so one section list serves all variants. */
+  stepIds: string[];
+  /** Completed sections may be revisited unless explicitly false. */
+  canRevisit?: boolean;
+  /** Normally false: future sections stay disabled. */
+  allowJumpAhead?: boolean;
+}
+
 export interface SessionDurationVariant {
   id: string;
   /** Chip label, e.g. "10 min". */
@@ -94,4 +130,9 @@ export interface SessionDefinition {
   background?: string;
   completionTitle?: string;
   completionText?: string;
+  /** Macro-sections for the phase rail. When absent, each step renders as
+   *  its own rail item. A virtual "Reflect" item is appended for the
+   *  completing/completed phases; override its label here. */
+  sections?: SessionSectionDefinition[];
+  reflectSectionLabel?: string;
 }

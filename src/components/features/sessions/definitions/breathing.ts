@@ -141,6 +141,15 @@ export function buildBreathingDefinition(
     title: "Breathing",
     pillarSlug: "breathing-meditation",
     defaultDurationId: "6",
+    // Pattern/duration/guidance choice ("Prepare"/"Learn") happens on the
+    // engine's preparing screen before the run, so the rail begins at
+    // Settle. Repeating inhale/hold/exhale phases stay inside the trainer —
+    // the rail holds on Guided Cycles for the whole practice window.
+    sections: [
+      { id: "settle", label: "Settle", icon: "activity", stepIds: ["arrival"] },
+      { id: "guided-cycles", label: "Guided Cycles", shortLabel: "Practice", icon: "wind", stepIds: ["cycles"], canRevisit: false },
+      { id: "natural-breath", label: "Natural Breath", shortLabel: "Integrate", icon: "lotus", stepIds: ["closing"] },
+    ],
     completionTitle: "Well done",
     completionText:
       "Notice your face, shoulders, chest, and abdomen. Observe any change without needing to judge it.",

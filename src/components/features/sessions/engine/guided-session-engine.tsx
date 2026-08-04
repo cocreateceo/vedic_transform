@@ -56,6 +56,13 @@ import {
   type StoredRun,
 } from "./engine-core";
 import { SessionAudio } from "./session-audio";
+import { SessionPhaseRail, type PhaseRailItem } from "./session-phase-rail";
+import {
+  canNavigateToSection,
+  getSectionStatus,
+  resolveSections,
+  sectionIndexForStep,
+} from "./section-status";
 
 type Phase = "idle" | "preparing" | "running" | "completing" | "completed";
 
@@ -112,6 +119,8 @@ export function GuidedSessionEngine({
   const [ambienceOn, setAmbienceOn] = useState(true);
   const [count, setCount] = useState(0);
   const [checked, setChecked] = useState<Set<number>>(new Set());
+  const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
+  const [skippedIds, setSkippedIds] = useState<Set<string>>(new Set());
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [moodBefore, setMoodBefore] = useState<MoodValue | null>(null);
   const [moodAfter, setMoodAfter] = useState<MoodValue | null>(null);
@@ -230,24 +239,43 @@ export function GuidedSessionEngine({
     if (voiceOnRef.current && !dark) audioRef.current?.playBell(2.5, 0.35);
   }, [clearStoredRun, dark]);
 
-  const advance = useCallback(() => {
-    // Bank the practiced time of the step we're leaving.
-    totalPracticedRef.current += elapsedSeconds(
-      Date.now(),
-      accumulatedRef.current,
-      resumedAtRef.current,
-    );
-    if (stepIndex >= steps.length - 1) {
-      finishSession();
-      return;
-    }
-    enterStep(stepIndex + 1);
-  }, [stepIndex, steps.length, enterStep, finishSession]);
+  const advance = useCallback(
+    (markSkipped = false) => {
+      // Bank the practiced time of the step we're leaving, and record how it
+      // ended — the phase rail reads these to style its sections.
+      totalPracticedRef.current += elapsedSeconds(
+        Date.now(),
+        accumulatedRef.current,
+        resumedAtRef.current,
+      );
+      const leavingId = steps[stepIndex]?.id;
+      if (leavingId) {
+        if (markSkipped) setSkippedIds((prev) => new Set(prev).add(leavingId));
+        else setCompletedIds((prev) => new Set(prev).add(leavingId));
+      }
+      if (stepIndex >= steps.length - 1) {
+        finishSession();
+        return;
+      }
+      enterStep(stepIndex + 1);
+    },
+    [stepIndex, steps, enterStep, finishSession],
+  );
+
+  /** Shared navigation for Back and rail selections: voice stops, the clock
+   *  does NOT restart on its own — a timed step re-entered this way waits
+   *  for an explicit Resume. */
+  const navigateToStep = useCallback((index: number) => {
+    audioRef.current?.stopVoice();
+    setPaused(true);
+    setStepIndex(index);
+    resetStepClock(false);
+  }, [resetStepClock]);
 
   const goBack = useCallback(() => {
     if (stepIndex === 0) return;
-    enterStep(stepIndex - 1);
-  }, [stepIndex, enterStep]);
+    navigateToStep(stepIndex - 1);
+  }, [stepIndex, navigateToStep]);
 
   // The tick: recompute elapsed from absolute time, fire crossed cues once.
   useEffect(() => {
@@ -311,6 +339,9 @@ export function GuidedSessionEngine({
         setVariantId(resume.variantId);
         if (resume.moodBefore) setMoodBefore(resume.moodBefore as MoodValue);
         setStepIndex(resume.stepIndex);
+        // Steps behind the resume point count as completed for the rail.
+        setCompletedIds(new Set(steps.slice(0, resume.stepIndex).map((s) => s.id)));
+        setSkippedIds(new Set());
         accumulatedRef.current = resume.stepAccumulated;
         resumedAtRef.current = Date.now();
         prevElapsedRef.current = resume.stepAccumulated;
@@ -322,6 +353,8 @@ export function GuidedSessionEngine({
       } else {
         clearStoredRun();
         setStepIndex(0);
+        setCompletedIds(new Set());
+        setSkippedIds(new Set());
         resetStepClock(isTimedStep(steps[0]));
       }
       setPhase("running");
@@ -367,6 +400,51 @@ export function GuidedSessionEngine({
     void Promise.allSettled(tasks);
     setPhase("completed");
   }, [steps, answers, definition.pillarSlug, moodBefore, moodAfter]);
+
+  // ── Phase rail ──────────────────────────────────────────────────────
+  const resolvedSections = useMemo(
+    () => resolveSections(definition.sections, steps),
+    [definition.sections, steps],
+  );
+  const activeSectionIndex = step ? sectionIndexForStep(resolvedSections, step.id) : -1;
+
+  const railItems: PhaseRailItem[] = useMemo(() => {
+    const inReflect = phase === "completing";
+    const done = phase === "completed";
+    // Past the last step, every real section sits behind the virtual
+    // Reflect item — index length pushes them all into completed/skipped.
+    const effectiveActive =
+      inReflect || done ? resolvedSections.length : activeSectionIndex;
+    const items: PhaseRailItem[] = resolvedSections.map((sec, i) => {
+      const status = getSectionStatus(sec, i, effectiveActive, completedIds, skippedIds);
+      return {
+        id: sec.id,
+        label: sec.label,
+        shortLabel: sec.shortLabel,
+        icon: sec.icon,
+        status,
+        canNavigate: phase === "running" && canNavigateToSection(status, sec),
+      };
+    });
+    items.push({
+      id: "__reflect",
+      label: definition.reflectSectionLabel ?? "Reflect",
+      icon: "sparkles",
+      status: done ? "completed" : inReflect ? "active" : "disabled",
+      canNavigate: false,
+    });
+    return items;
+  }, [resolvedSections, activeSectionIndex, completedIds, skippedIds, phase, definition.reflectSectionLabel]);
+
+  const onSelectSection = useCallback(
+    (id: string) => {
+      const sec = resolvedSections.find((s) => s.id === id);
+      if (!sec) return;
+      const idx = steps.findIndex((s) => s.id === sec.presentStepIds[0]);
+      if (idx >= 0) navigateToStep(idx);
+    },
+    [resolvedSections, steps, navigateToStep],
+  );
 
   /** Dark sessions live inside their gradient; light sessions render bare. */
   const shell = (node: ReactNode) =>
@@ -457,6 +535,9 @@ export function GuidedSessionEngine({
     const minutes = Math.max(1, Math.round(practicedSeconds / 60));
     return shell(
       <div className="flex flex-col items-center gap-6 py-12">
+        <div className="w-full">
+          <SessionPhaseRail items={railItems} dark={dark} />
+        </div>
         {dark ? (
           <div className="w-20 h-20 rounded-full bg-white/10 border border-white/20 flex items-center justify-center">
             <Moon className="w-9 h-9 text-indigo-200" />
@@ -581,13 +662,19 @@ export function GuidedSessionEngine({
         </div>
       </div>
 
-      {/* Step segments — filled, active (partially filled), upcoming */}
-      <div className="flex items-center gap-1" aria-hidden="true">
+      {/* The Session Phase Rail — macro-sections only; the stage below owns
+          per-cycle and per-cue detail. Rail selections and Back share
+          navigateToStep, so they can never disagree. */}
+      <SessionPhaseRail items={railItems} dark={dark} onSelect={onSelectSection} />
+
+      {/* Thin per-step progress under the rail (the active section may span
+          several engine steps). */}
+      <div className="flex items-center gap-1 -mt-2" aria-hidden="true">
         {steps.map((s, i) => (
           <div
             key={s.id}
             className={cn(
-              "h-1.5 flex-1 rounded-full overflow-hidden",
+              "h-1 flex-1 rounded-full overflow-hidden",
               dark ? "bg-white/15" : "bg-[var(--color-border)]",
             )}
           >
@@ -767,7 +854,7 @@ export function GuidedSessionEngine({
                 )}
               </Button>
               {step.skippable && (
-                <Button variant="outline" onClick={advance} title="Skip this step">
+                <Button variant="outline" onClick={() => advance(true)} title="Skip this step">
                   <SkipForward className="w-4 h-4" />
                 </Button>
               )}
@@ -776,13 +863,13 @@ export function GuidedSessionEngine({
             // Custom steps drive their own advance through the render API;
             // offer Skip only when the definition marks them skippable.
             step.skippable ? (
-              <Button variant="outline" onClick={advance}>
+              <Button variant="outline" onClick={() => advance(true)}>
                 <SkipForward className="w-4 h-4 mr-2" /> Skip
               </Button>
             ) : null
           ) : (
             <Button
-              onClick={advance}
+              onClick={() => advance()}
               className="min-w-[140px]"
               disabled={
                 (step.type === "counter" &&
