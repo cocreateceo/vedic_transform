@@ -1,0 +1,116 @@
+{
+  "note": "Session media registry. All files are AI-generated for this project (no stock, no external hotlinks, no real-person likenesses). Heroes are 1600x900 WebP, generated 2026-08-03 from the session-redesign prompt set (batch 1 of 2).",
+  "entries": [
+    {
+      "slug": "meditation",
+      "path": "/media/sessions/meditation/hero.webp",
+      "type": "hero",
+      "alt": "Upright seated meditation posture at a calm lakeside sunrise",
+      "width": 1600,
+      "height": 900,
+      "source": "generated",
+      "status": "final"
+    },
+    {
+      "slug": "meditation",
+      "path": "/media/sessions/meditation/posture.webp",
+      "type": "instructional",
+      "alt": "Front and side views of a comfortable seated meditation posture on a cushion, with a chair-seated modification",
+      "width": 1600,
+      "height": 900,
+      "source": "generated",
+      "status": "final",
+      "todo": "Chair-modification panel is cruder than the cushion panels — regenerate when convenient"
+    },
+    {
+      "slug": "sleep",
+      "path": "/media/sessions/sleep/hero.webp",
+      "type": "hero",
+      "alt": "Peaceful moonlit bedroom with a resting figure and gentle breath waves",
+      "width": 1600,
+      "height": 900,
+      "source": "generated",
+      "status": "final"
+    },
+    {
+      "slug": "nidra",
+      "path": "/media/sessions/nidra/hero.webp",
+      "type": "hero",
+      "alt": "Reclined Yoga Nidra figure with a gentle sequence of body-awareness lights",
+      "width": 1600,
+      "height": 900,
+      "source": "generated",
+      "status": "final"
+    },
+    {
+      "slug": "sandhya",
+      "path": "/media/sessions/sandhya/hero.webp",
+      "type": "hero",
+      "alt": "Sandhya practice beside still water at a golden dawn horizon",
+      "width": 1600,
+      "height": 900,
+      "source": "generated",
+      "status": "final"
+    },
+    {
+      "slug": "brahman",
+      "path": "/media/sessions/brahman/hero.webp",
+      "type": "hero",
+      "alt": "Meditating silhouette connected by golden light to a vast field of stars",
+      "width": 1600,
+      "height": 900,
+      "source": "generated",
+      "status": "final"
+    },
+    {
+      "slug": "breathing",
+      "path": "/media/sessions/breathing/hero.webp",
+      "type": "hero",
+      "alt": "Seated figure with illuminated lungs and flowing breath ribbons",
+      "width": 1600,
+      "height": 900,
+      "source": "generated",
+      "status": "final"
+    },
+    {
+      "slug": "breathing",
+      "path": "/media/sessions/breathing/chest-rise.webp",
+      "type": "instructional",
+      "alt": "Three side-view frames of a torso showing resting breath, diaphragm inhale with ribs expanding, and slow exhale",
+      "width": 1600,
+      "height": 900,
+      "source": "generated",
+      "status": "final",
+      "todo": "Belly-expansion difference between frames is subtle — regenerate with stronger contrast when convenient"
+    },
+    {
+      "slug": "morning-routine",
+      "path": "/media/sessions/morning-routine/hero.webp",
+      "type": "hero",
+      "alt": "Morning ritual setting with sunrise, water, movement mat, lamp and journal",
+      "width": 1600,
+      "height": 900,
+      "source": "generated",
+      "status": "final"
+    },
+    {
+      "slug": "mantra",
+      "path": "/media/sessions/mantra/hero.webp",
+      "type": "hero",
+      "alt": "Mala beads and glowing Om symbol with radiating sound waves",
+      "width": 1600,
+      "height": 900,
+      "source": "generated",
+      "status": "final"
+    }
+  ],
+  "pending": [
+    "fasting/hero.webp",
+    "movement/hero.webp",
+    "yoga/hero.webp",
+    "manifest/hero.webp",
+    "thought-reset/hero.webp",
+    "gratitude/hero.webp",
+    "healing/hero.webp"
+  ]
+}

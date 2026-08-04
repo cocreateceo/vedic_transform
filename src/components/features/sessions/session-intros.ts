@@ -45,6 +45,8 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
     beginLabel: "Begin the offering",
   },
   meditation: {
+    heroImage: "/media/sessions/meditation/hero.webp",
+    heroAlt: "Upright seated meditation posture at a calm lakeside sunrise",
     eyebrow: "Dhyana · ध्यान",
     title: "Healing Meditation",
     why: "A few minutes of stillness lowers the body's stress response, slows the breath, and clears mental noise — leaving the mind quieter and more focused than you found it.",
@@ -68,6 +70,8 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
   },
 
   sandhya: {
+    heroImage: "/media/sessions/sandhya/hero.webp",
+    heroAlt: "Sandhya practice beside still water at a golden dawn horizon",
     eyebrow: "Sandhyavandana · सन्ध्यावन्दना",
     title: "Sandhya Meditation",
     why: "The day's three junctures — dawn, noon, and dusk — are the traditional moments to pause, face the sun, and recite the Gayatri mantra 108 times on the mala.",
@@ -91,6 +95,8 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
   },
 
   breathing: {
+    heroImage: "/media/sessions/breathing/hero.webp",
+    heroAlt: "Seated figure with illuminated lungs and flowing breath ribbons",
     eyebrow: "Pranayama · प्राणायाम",
     title: "Breathwork",
     why: "Conscious control of the breath is the fastest lever you have on your nervous system. A few rounds can move you from stressed to calm in minutes.",
@@ -137,6 +143,8 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
   },
 
   brahman: {
+    heroImage: "/media/sessions/brahman/hero.webp",
+    heroAlt: "Meditating silhouette connected by golden light to a vast field of stars",
     eyebrow: "Brahma Sambandha · ब्रह्म सम्बन्ध",
     title: "Brahman Connection",
     why: "A silent expansion meditation: rest attention on awareness itself and let the sense of a separate, bounded self soften into something larger.",
@@ -182,6 +190,8 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
   },
 
   morning: {
+    heroImage: "/media/sessions/morning-routine/hero.webp",
+    heroAlt: "Morning ritual setting with sunrise, water, movement mat, lamp and journal",
     eyebrow: "Dinacharya · दिनचर्या",
     title: "Morning Routine",
     why: "How you start the day sets its tone. This guided routine moves you through waking, hydrating, breathing, awareness, gratitude, and intention — the Vedic dinacharya in a few minutes.",
@@ -228,6 +238,8 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
   },
 
   sleep: {
+    heroImage: "/media/sessions/sleep/hero.webp",
+    heroAlt: "Peaceful moonlit bedroom with a resting figure and gentle breath waves",
     eyebrow: "Ratricharya · रात्रिचर्या",
     title: "Sleep Ritual",
     why: "Good sleep is built before you lie down. This wind-down ritual dims stimulation and walks you through the steps that prepare body and mind for deep rest.",
@@ -275,6 +287,8 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
   },
 
   nidra: {
+    heroImage: "/media/sessions/nidra/hero.webp",
+    heroAlt: "Reclined Yoga Nidra figure with a gentle sequence of body-awareness lights",
     eyebrow: "Yoga Nidra · योग निद्रा",
     title: "Yoga Nidra",
     why: "A guided 'yogic sleep' — you lie down and follow a slow body scan into deep relaxation. A single session is said to rest the body as much as hours of sleep.",
@@ -321,6 +335,8 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
   },
 
   mantra: {
+    heroImage: "/media/sessions/mantra/hero.webp",
+    heroAlt: "Mala beads and glowing Om symbol with radiating sound waves",
     eyebrow: "Japa · जप",
     title: "Mantra Library",
     why: "Choose a sacred sound and repeat it — aloud, whispered, or silently. Mantra japa steadies the mind on a single vibration and is one of the simplest, deepest practices.",

@@ -42,6 +42,9 @@ export interface SessionIntroContent {
   formatLabel?: string;
   /** Ambient video slug for the hero (PexelsVideo). */
   mediaSlug?: string;
+  /** Generated hero artwork (public path). Preferred over mediaSlug. */
+  heroImage?: string;
+  heroAlt?: string;
   beginLabel?: string;
   /** Use light text for dark/gradient backgrounds. */
   light?: boolean;
@@ -103,6 +106,8 @@ export function SessionIntro({
   caution,
   formatLabel,
   mediaSlug,
+  heroImage,
+  heroAlt,
   beginLabel = "Begin",
   onBegin,
   light = false,
@@ -114,7 +119,20 @@ export function SessionIntro({
     <div className={cn("mx-auto w-full max-w-xl", light && "text-white")}>
       {/* Ambient identity, kept to a band — and dropped entirely on phones,
           which is exactly where the scroll-to-start problem was worst. */}
-      {mediaSlug && (
+      {heroImage ? (
+        <div className="relative mb-6 hidden h-32 w-full overflow-hidden rounded-xl sm:block">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static 1600x900 WebP under public/, no loader needed */}
+          <img
+            src={heroImage}
+            alt={heroAlt ?? ""}
+            width={1600}
+            height={900}
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+        </div>
+      ) : mediaSlug ? (
         <div className="relative mb-6 hidden h-24 w-full overflow-hidden rounded-xl sm:block">
           <PexelsVideo
             slug={mediaSlug}
@@ -123,7 +141,7 @@ export function SessionIntro({
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
         </div>
-      )}
+      ) : null}
 
       {/* Masthead: what this is, and how long it takes. */}
       <p
