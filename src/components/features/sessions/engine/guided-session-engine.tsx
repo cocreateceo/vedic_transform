@@ -11,8 +11,14 @@
 // The clock is anchored to Date.now() (see engine-core.elapsedSeconds), so a
 // backgrounded tab or a sleeping device never desyncs the practice; cues that
 // were missed while hidden fire once, together, with only the latest voiced.
+//
+// Dark practices (Sleep, Nidra, Sandhya) set definition.theme = "dark" and
+// render light-on-gradient with a gentler completion — no bright celebration
+// before bed. Practices with bespoke interactions (the Sandhya mala) keep
+// them by passing `stepRenderers` keyed by step id.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Captions,
@@ -21,6 +27,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ListMusic,
+  Moon,
   Music,
   Music2,
   Pause,
@@ -52,7 +59,17 @@ import { SessionAudio } from "./session-audio";
 
 type Phase = "idle" | "preparing" | "running" | "completing" | "completed";
 
+/** Props a custom step component receives from the engine. */
+export interface StepRenderApi {
+  advance: () => void;
+  paused: boolean;
+  voiceOn: boolean;
+}
+
+export type StepRenderers = Record<string, ComponentType<StepRenderApi>>;
+
 const TICK_MS = 250;
+const DARK_BG = "radial-gradient(circle at 50% 40%, #1e1b4b, #050514)";
 
 function loadStoredRun(sessionId: string): StoredRun | null {
   try {
@@ -68,9 +85,11 @@ function loadStoredRun(sessionId: string): StoredRun | null {
 export function GuidedSessionEngine({
   definition,
   intro,
+  stepRenderers,
 }: {
   definition: SessionDefinition;
   intro: SessionIntroContent;
+  stepRenderers?: StepRenderers;
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [variantId, setVariantId] = useState(definition.defaultDurationId);
@@ -82,6 +101,7 @@ export function GuidedSessionEngine({
   const [voiceOn, setVoiceOn] = useState(true);
   const [ambienceOn, setAmbienceOn] = useState(true);
   const [count, setCount] = useState(0);
+  const [checked, setChecked] = useState<Set<number>>(new Set());
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [moodBefore, setMoodBefore] = useState<MoodValue | null>(null);
   const [moodAfter, setMoodAfter] = useState<MoodValue | null>(null);
@@ -102,6 +122,13 @@ export function GuidedSessionEngine({
   useEffect(() => {
     voiceOnRef.current = voiceOn;
   }, [voiceOn]);
+
+  const dark = definition.theme === "dark";
+  const tPrimary = dark ? "text-white" : "text-[var(--color-text-primary)]";
+  const tSecondary = dark ? "text-indigo-200/85" : "text-[var(--color-text-secondary)]";
+  const controlChip = dark
+    ? "p-2 rounded-lg border border-white/25 text-white/85 hover:bg-white/10"
+    : "p-2 rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-orange-50";
 
   const variant = useMemo(
     () =>
@@ -144,10 +171,12 @@ export function GuidedSessionEngine({
         ),
         moodBefore,
         savedAtMs: Date.now(),
+        checked: Array.from(checked),
+        count,
       };
       localStorage.setItem(resumeStorageKey(definition.id), JSON.stringify(run));
     } catch {}
-  }, [definition.id, variant.id, stepIndex, moodBefore]);
+  }, [definition.id, variant.id, stepIndex, moodBefore, checked, count]);
 
   // A refresh mid-practice should offer Resume, not lose the run.
   useEffect(() => {
@@ -164,6 +193,7 @@ export function GuidedSessionEngine({
     setStepElapsed(0);
     setCaption(null);
     setCount(0);
+    setChecked(new Set());
   }, []);
 
   const enterStep = useCallback(
@@ -186,8 +216,9 @@ export function GuidedSessionEngine({
     clearStoredRun();
     setPracticedSeconds(totalPracticedRef.current);
     setPhase("completing");
-    if (voiceOnRef.current) audioRef.current?.playBell(2.5, 0.35);
-  }, [clearStoredRun]);
+    // A soft bell to close — skipped for dark (bedtime) sessions.
+    if (voiceOnRef.current && !dark) audioRef.current?.playBell(2.5, 0.35);
+  }, [clearStoredRun, dark]);
 
   const advance = useCallback(() => {
     // Bank the practiced time of the step we're leaving.
@@ -276,7 +307,8 @@ export function GuidedSessionEngine({
         firedRef.current = new Set();
         setStepElapsed(resume.stepAccumulated);
         setCaption(null);
-        setCount(0);
+        setCount(resume.count ?? 0);
+        setChecked(new Set(resume.checked ?? []));
       } else {
         clearStoredRun();
         setStepIndex(0);
@@ -326,27 +358,41 @@ export function GuidedSessionEngine({
     setPhase("completed");
   }, [steps, answers, definition.pillarSlug, moodBefore, moodAfter]);
 
+  /** Dark sessions live inside their gradient; light sessions render bare. */
+  const shell = (node: ReactNode) =>
+    dark ? (
+      <div
+        className="relative min-h-[540px] p-6 sm:p-8 rounded-2xl overflow-hidden flex flex-col justify-center"
+        style={{ background: definition.background ?? DARK_BG }}
+      >
+        {node}
+      </div>
+    ) : (
+      node
+    );
+
   // ── Screens ─────────────────────────────────────────────────────────
 
   if (phase === "idle") {
-    return <SessionIntro {...intro} onBegin={() => setPhase("preparing")} />;
+    return shell(<SessionIntro {...intro} onBegin={() => setPhase("preparing")} />);
   }
 
   if (phase === "preparing") {
-    return (
+    return shell(
       <div className="flex flex-col items-center gap-7 py-10">
-        <h3 className="text-2xl font-bold text-[var(--color-text-primary)]">
-          {definition.title}
-        </h3>
+        <h3 className={cn("text-2xl font-bold", tPrimary)}>{definition.title}</h3>
 
         {storedRun && (
-          <div className="w-full max-w-md rounded-2xl border border-amber-300 bg-amber-50 p-4 text-center">
-            <p className="text-sm text-amber-800">
+          <div
+            className={cn(
+              "w-full max-w-md rounded-2xl border p-4 text-center",
+              dark ? "border-white/25 bg-white/10" : "border-amber-300 bg-amber-50",
+            )}
+          >
+            <p className={cn("text-sm", dark ? "text-white/90" : "text-amber-800")}>
               You have a practice in progress —{" "}
-              <span className="font-semibold">
-                step {storedRun.stepIndex + 1}
-              </span>
-              , {formatClock(storedRun.stepAccumulated)} in.
+              <span className="font-semibold">step {storedRun.stepIndex + 1}</span>,{" "}
+              {formatClock(storedRun.stepAccumulated)} in.
             </p>
             <div className="mt-3 flex items-center justify-center gap-3">
               <Button size="sm" onClick={() => startRun(storedRun)}>
@@ -360,7 +406,7 @@ export function GuidedSessionEngine({
         )}
 
         <div className="flex flex-col items-center gap-2">
-          <p className="text-sm text-[var(--color-text-secondary)]">How long today?</p>
+          <p className={cn("text-sm", tSecondary)}>How long today?</p>
           <div className="flex flex-wrap items-center justify-center gap-2">
             {definition.durationVariants.map((v) => (
               <button
@@ -370,7 +416,9 @@ export function GuidedSessionEngine({
                   "px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200",
                   variantId === v.id
                     ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25"
-                    : "bg-[var(--color-card-bg)] text-[var(--color-text-secondary)] hover:bg-orange-50 border border-[var(--color-border)]",
+                    : dark
+                      ? "bg-white/10 text-white/85 border border-white/25 hover:bg-white/20"
+                      : "bg-[var(--color-card-bg)] text-[var(--color-text-secondary)] hover:bg-orange-50 border border-[var(--color-border)]",
                 )}
               >
                 {v.label}
@@ -383,26 +431,33 @@ export function GuidedSessionEngine({
           value={moodBefore}
           onChange={setMoodBefore}
           prompt="Before you begin — how do you feel?"
+          light={dark}
         />
 
         <Button size="lg" onClick={() => startRun(null)} className="min-w-[180px]">
           <Play className="w-5 h-5 mr-2" /> Start
         </Button>
-      </div>
+      </div>,
     );
   }
 
   if (phase === "completing" || phase === "completed") {
     const minutes = Math.max(1, Math.round(practicedSeconds / 60));
-    return (
+    return shell(
       <div className="flex flex-col items-center gap-6 py-12">
-        <div className="w-24 h-24 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-2xl shadow-amber-500/30">
-          <Sparkles className="w-12 h-12 text-white" />
-        </div>
-        <h3 className="text-2xl font-bold text-[var(--color-text-primary)]">
+        {dark ? (
+          <div className="w-20 h-20 rounded-full bg-white/10 border border-white/20 flex items-center justify-center">
+            <Moon className="w-9 h-9 text-indigo-200" />
+          </div>
+        ) : (
+          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-2xl shadow-amber-500/30">
+            <Sparkles className="w-12 h-12 text-white" />
+          </div>
+        )}
+        <h3 className={cn("text-2xl font-bold", tPrimary)}>
           {definition.completionTitle ?? `${definition.title} complete`}
         </h3>
-        <p className="text-[var(--color-text-secondary)] text-center max-w-md">
+        <p className={cn("text-center max-w-md", tSecondary)}>
           {definition.completionText ??
             `You practiced for ${minutes} minute${minutes === 1 ? "" : "s"}. Take a breath before you return.`}
         </p>
@@ -413,6 +468,7 @@ export function GuidedSessionEngine({
               value={moodAfter}
               onChange={setMoodAfter}
               prompt="How do you feel now?"
+              light={dark}
             />
             <Button size="lg" onClick={sealSession} className="min-w-[200px]">
               <Sparkles className="w-4 h-4 mr-2" /> Seal this session
@@ -421,13 +477,13 @@ export function GuidedSessionEngine({
         ) : (
           <div className="flex flex-col items-center gap-4">
             {moodBefore && moodAfter && (
-              <p className="text-[var(--color-text-secondary)]">
+              <p className={tSecondary}>
                 You moved from{" "}
-                <span className="font-semibold text-[var(--color-text-primary)]">
+                <span className={cn("font-semibold", tPrimary)}>
                   {moodLabel(moodBefore)}
                 </span>{" "}
                 to{" "}
-                <span className="font-semibold text-amber-600">
+                <span className={cn("font-semibold", dark ? "text-indigo-200" : "text-amber-600")}>
                   {moodLabel(moodAfter)}
                 </span>
                 .
@@ -439,7 +495,7 @@ export function GuidedSessionEngine({
               </p>
             )}
             {sealed && karmaAwarded === 0 && (
-              <p className="text-xs text-gray-500">
+              <p className={cn("text-xs", dark ? "text-white/60" : "text-gray-500")}>
                 Already checked in today — this practice is recorded.
               </p>
             )}
@@ -457,7 +513,7 @@ export function GuidedSessionEngine({
             </Button>
           </div>
         )}
-      </div>
+      </div>,
     );
   }
 
@@ -467,12 +523,14 @@ export function GuidedSessionEngine({
   const remaining = Math.max(0, stepDuration - stepElapsed);
   const stepProgress = timed && stepDuration > 0 ? Math.min(1, stepElapsed / stepDuration) : 0;
   const totalSeconds = variantTotalSeconds(variant);
+  const CustomStep = step.type === "custom" ? stepRenderers?.[step.id] : undefined;
+  const allChecked = step.type === "checklist" && (step.items ?? []).length === checked.size;
 
-  return (
+  return shell(
     <div className="flex flex-col gap-5 py-4">
       {/* Compact header: step position + audio/caption controls */}
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm text-[var(--color-text-secondary)]">
+        <span className={cn("text-sm", tSecondary)}>
           Step {stepIndex + 1} of {steps.length}
           <span className="hidden sm:inline"> · {variant.label}</span>
         </span>
@@ -486,7 +544,7 @@ export function GuidedSessionEngine({
             }}
             aria-label={voiceOn ? "Mute voice guidance" : "Unmute voice guidance"}
             title="Voice guidance"
-            className="p-2 rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-orange-50"
+            className={controlChip}
           >
             {voiceOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
           </button>
@@ -495,7 +553,7 @@ export function GuidedSessionEngine({
               onClick={() => setAmbienceOn((a) => !a)}
               aria-label={ambienceOn ? "Mute ambience" : "Unmute ambience"}
               title="Background ambience"
-              className="p-2 rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-orange-50"
+              className={controlChip}
             >
               {ambienceOn ? <Music className="w-4 h-4" /> : <Music2 className="w-4 h-4 opacity-40" />}
             </button>
@@ -504,7 +562,7 @@ export function GuidedSessionEngine({
             onClick={() => setCaptionsOn((c) => !c)}
             aria-label={captionsOn ? "Hide captions" : "Show captions"}
             title="Captions"
-            className="p-2 rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-orange-50"
+            className={controlChip}
           >
             {captionsOn ? <Captions className="w-4 h-4" /> : <CaptionsOff className="w-4 h-4" />}
           </button>
@@ -516,7 +574,10 @@ export function GuidedSessionEngine({
         {steps.map((s, i) => (
           <div
             key={s.id}
-            className="h-1.5 flex-1 rounded-full bg-[var(--color-border)] overflow-hidden"
+            className={cn(
+              "h-1.5 flex-1 rounded-full overflow-hidden",
+              dark ? "bg-white/15" : "bg-[var(--color-border)]",
+            )}
           >
             <div
               className="h-full bg-gradient-to-r from-orange-500 to-amber-500 transition-all duration-300"
@@ -530,16 +591,22 @@ export function GuidedSessionEngine({
       </div>
 
       {/* Stage */}
-      <div className="vedic-card p-8 min-h-[320px] flex flex-col items-center justify-center gap-5 text-center">
-        <h3 className="text-2xl font-bold text-[var(--color-text-primary)]">{step.title}</h3>
+      <div
+        className={cn(
+          "p-6 sm:p-8 min-h-[320px] flex flex-col items-center justify-center gap-5 text-center",
+          dark ? "rounded-2xl bg-white/[0.06] border border-white/10" : "vedic-card",
+        )}
+      >
+        <h3 className={cn("text-2xl font-bold", tPrimary)}>{step.title}</h3>
         {step.instruction && (
-          <p className="text-[var(--color-text-secondary)] max-w-md">{step.instruction}</p>
+          <p className={cn("max-w-md", tSecondary)}>{step.instruction}</p>
         )}
 
         {(step.type === "timer" || step.type === "silence" || step.type === "transition") && (
           <p
             className={cn(
-              "font-bold tabular-nums text-[var(--color-text-primary)]",
+              "font-bold tabular-nums",
+              tPrimary,
               step.type === "silence" ? "text-3xl opacity-60" : "text-5xl",
             )}
           >
@@ -548,27 +615,83 @@ export function GuidedSessionEngine({
         )}
 
         {step.type === "breathing" && step.breath && (
-          <BreathingStage elapsed={stepElapsed} pattern={step.breath} remaining={remaining} />
+          <BreathingStage
+            elapsed={stepElapsed}
+            pattern={step.breath}
+            remaining={remaining}
+            secondaryClass={tSecondary}
+          />
         )}
 
         {step.type === "counter" && (
           <div className="flex flex-col items-center gap-4">
-            <p className="text-5xl font-bold tabular-nums text-[var(--color-text-primary)]">
+            <p className={cn("text-5xl font-bold tabular-nums", tPrimary)}>
               {count}
               {step.targetCount ? (
-                <span className="text-xl text-[var(--color-text-secondary)]">
-                  {" "}
-                  / {step.targetCount}
-                </span>
+                <span className={cn("text-xl", tSecondary)}> / {step.targetCount}</span>
               ) : null}
             </p>
-            <Button
-              size="lg"
-              onClick={() => setCount((c) => c + 1)}
-              className="min-w-[160px]"
-            >
+            <Button size="lg" onClick={() => setCount((c) => c + 1)} className="min-w-[160px]">
               Count
             </Button>
+          </div>
+        )}
+
+        {step.type === "checklist" && (
+          <div className="w-full max-w-xl flex flex-col gap-2 text-left">
+            {(step.items ?? []).map((item, i) => {
+              const isDone = checked.has(i);
+              return (
+                <button
+                  key={item.label}
+                  onClick={() =>
+                    setChecked((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(i)) next.delete(i);
+                      else next.add(i);
+                      return next;
+                    })
+                  }
+                  className={cn(
+                    "flex items-center gap-3 p-3 rounded-xl transition text-left border",
+                    dark
+                      ? isDone
+                        ? "bg-emerald-500/10 border-emerald-400/30"
+                        : "bg-white/[0.06] border-white/15 hover:bg-white/10"
+                      : isDone
+                        ? "bg-emerald-50 border-emerald-300"
+                        : "bg-[var(--color-card-bg)] border-[var(--color-border)] hover:bg-orange-50",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "w-6 h-6 rounded-full flex items-center justify-center shrink-0 border-2",
+                      isDone
+                        ? "bg-emerald-500 border-emerald-500"
+                        : dark
+                          ? "border-white/30"
+                          : "border-[var(--color-border)]",
+                    )}
+                  >
+                    {isDone && <Check className="w-3 h-3 text-white" />}
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span
+                      className={cn(
+                        "block text-sm font-semibold",
+                        tPrimary,
+                        isDone && "line-through opacity-60",
+                      )}
+                    >
+                      {item.label}
+                    </span>
+                    {item.detail && (
+                      <span className={cn("block text-xs", tSecondary)}>{item.detail}</span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -578,9 +701,16 @@ export function GuidedSessionEngine({
             onChange={(e) => setAnswers((a) => ({ ...a, [step.id]: e.target.value }))}
             placeholder={step.inputPlaceholder ?? "Write here…"}
             rows={3}
-            className="w-full max-w-md px-4 py-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-card-bg)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none"
+            className={cn(
+              "w-full max-w-md px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none",
+              dark
+                ? "border-white/20 bg-white/10 text-white placeholder:text-white/40"
+                : "border-[var(--color-border)] bg-[var(--color-card-bg)] text-[var(--color-text-primary)]",
+            )}
           />
         )}
+
+        {CustomStep && <CustomStep advance={advance} paused={paused} voiceOn={voiceOn} />}
 
         {/* Synchronized caption for the latest cue. aria-live is the one,
             restrained announcement channel — never per-second. */}
@@ -589,7 +719,7 @@ export function GuidedSessionEngine({
           className={cn(
             "min-h-[1.5rem] text-sm italic transition-opacity duration-500 max-w-md",
             captionsOn && caption ? "opacity-100" : "opacity-0",
-            "text-amber-700",
+            dark ? "text-indigo-200" : "text-amber-700",
           )}
         >
           {captionsOn && caption ? caption.text : ""}
@@ -622,15 +752,24 @@ export function GuidedSessionEngine({
                 </Button>
               )}
             </>
+          ) : step.type === "custom" ? (
+            // Custom steps drive their own advance through the render API;
+            // offer Skip only when the definition marks them skippable.
+            step.skippable ? (
+              <Button variant="outline" onClick={advance}>
+                <SkipForward className="w-4 h-4 mr-2" /> Skip
+              </Button>
+            ) : null
           ) : (
             <Button
               onClick={advance}
               className="min-w-[140px]"
               disabled={
-                step.type === "counter" &&
-                !!step.targetCount &&
-                count < step.targetCount &&
-                !step.skippable
+                (step.type === "counter" &&
+                  !!step.targetCount &&
+                  count < step.targetCount &&
+                  !step.skippable) ||
+                (step.type === "checklist" && !allChecked && !step.skippable)
               }
             >
               {stepIndex === steps.length - 1 ? (
@@ -649,24 +788,29 @@ export function GuidedSessionEngine({
         {/* Transcript drawer — every cue of the chosen variant, timestamped. */}
         <details className="relative">
           <summary
-            className="list-none cursor-pointer p-2 rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-orange-50 inline-flex"
+            className={cn("list-none cursor-pointer inline-flex", controlChip)}
             title="Transcript"
             aria-label="Show transcript"
           >
             <ListMusic className="w-4 h-4" />
           </summary>
-          <div className="absolute right-0 bottom-full mb-2 w-72 max-h-64 overflow-y-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-card-bg)] p-4 shadow-xl z-20 text-left">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)] mb-2">
+          <div
+            className={cn(
+              "absolute right-0 bottom-full mb-2 w-72 max-h-64 overflow-y-auto rounded-2xl border p-4 shadow-xl z-20 text-left",
+              dark
+                ? "border-white/20 bg-[#141235]"
+                : "border-[var(--color-border)] bg-[var(--color-card-bg)]",
+            )}
+          >
+            <p className={cn("text-xs font-semibold uppercase tracking-wide mb-2", tSecondary)}>
               Transcript · {variant.label} ({formatClock(totalSeconds)})
             </p>
             {steps.map((s) => (
               <div key={s.id} className="mb-2">
-                <p className="text-xs font-semibold text-[var(--color-text-primary)]">
-                  {s.title}
-                </p>
+                <p className={cn("text-xs font-semibold", tPrimary)}>{s.title}</p>
                 {(s.cues ?? []).map((c) => (
-                  <p key={c.id} className="text-xs text-[var(--color-text-secondary)]">
-                    <span className="tabular-nums text-amber-700">
+                  <p key={c.id} className={cn("text-xs", tSecondary)}>
+                    <span className={cn("tabular-nums", dark ? "text-indigo-300" : "text-amber-700")}>
                       {formatClock(c.atSeconds)}
                     </span>{" "}
                     {c.text}
@@ -677,7 +821,7 @@ export function GuidedSessionEngine({
           </div>
         </details>
       </div>
-    </div>
+    </div>,
   );
 }
 
@@ -687,10 +831,12 @@ function BreathingStage({
   elapsed,
   pattern,
   remaining,
+  secondaryClass,
 }: {
   elapsed: number;
   pattern: NonNullable<SessionStep["breath"]>;
   remaining: number;
+  secondaryClass: string;
 }) {
   const { phase, cycleIndex } = breathPhaseAt(elapsed, pattern);
   const label =
@@ -724,7 +870,7 @@ function BreathingStage({
           <span className="text-white font-semibold text-sm">{label}</span>
         </div>
       </div>
-      <p className="text-sm text-[var(--color-text-secondary)]">
+      <p className={cn("text-sm", secondaryClass)}>
         Cycle {cycleIndex + 1} · {formatClock(remaining)} left
       </p>
     </div>

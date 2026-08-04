@@ -26,9 +26,16 @@ export type StepType =
   | "silence"     // timed — like timer but renders minimal UI, no per-second chatter
   | "breathing"   // timed — animated inhale/hold/exhale guide
   | "counter"     // untimed — tap counter toward targetCount
+  | "checklist"   // untimed — ritual items to tick off; advances when all done
   | "input"       // untimed — free text, optionally journaled
   | "reflection"  // untimed — closing free text
+  | "custom"      // untimed — rendered by a stepRenderer the wrapper provides
   | "transition"; // timed — short bridge between practices/steps
+
+export interface ChecklistItem {
+  label: string;
+  detail?: string;
+}
 
 export interface BreathPattern {
   inhaleSeconds: number;
@@ -48,6 +55,8 @@ export interface SessionStep {
   cues?: SessionCue[];
   /** For counter steps: the target number of repetitions. */
   targetCount?: number;
+  /** For checklist steps. */
+  items?: ChecklistItem[];
   /** For breathing steps. */
   breath?: BreathPattern;
   /** For input/reflection steps: which journal type the text saves as.
@@ -77,6 +86,12 @@ export interface SessionDefinition {
   /** Background ambience while running. "drone" is the tambura-like pad the
    *  old meditation timer used; "om" is the om-ambient-loop mp3. */
   ambience?: "drone" | "om";
+  /** Dark sessions (Sleep, Nidra, Sandhya) render light-on-dark inside the
+   *  gradient given by `background`. Completion is gentler in the dark —
+   *  no bright celebration before bed. */
+  theme?: "light" | "dark";
+  /** CSS background for dark-theme sessions. */
+  background?: string;
   completionTitle?: string;
   completionText?: string;
 }

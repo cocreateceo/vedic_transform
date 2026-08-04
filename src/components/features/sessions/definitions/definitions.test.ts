@@ -1,0 +1,86 @@
+import { describe, expect, test } from "vitest";
+import { MEDITATION_SESSION } from "./meditation";
+import { NIDRA_SESSION } from "./nidra";
+import { SLEEP_SESSION } from "./sleep";
+import { SANDHYA_SESSION } from "./sandhya";
+import { variantTotalSeconds } from "../engine/engine-core";
+import type { SessionDefinition } from "../engine/types";
+
+const TIMED_EXACT: SessionDefinition[] = [MEDITATION_SESSION, NIDRA_SESSION];
+// Sleep's checklist and Sandhya's mala are untimed, so their stated minutes
+// are a floor for the timed portion, not an exact equality.
+const TIMED_WITHIN: SessionDefinition[] = [SLEEP_SESSION, SANDHYA_SESSION];
+const ALL = [...TIMED_EXACT, ...TIMED_WITHIN];
+
+describe("session definitions", () => {
+  test("fully-timed definitions sum exactly to their stated minutes", () => {
+    for (const def of TIMED_EXACT) {
+      for (const v of def.durationVariants) {
+        expect(variantTotalSeconds(v), `${def.id}/${v.id}`).toBe(v.totalMinutes * 60);
+      }
+    }
+  });
+
+  test("hybrid definitions never claim less time than their timed steps", () => {
+    for (const def of TIMED_WITHIN) {
+      for (const v of def.durationVariants) {
+        expect(variantTotalSeconds(v), `${def.id}/${v.id}`).toBeLessThanOrEqual(
+          v.totalMinutes * 60,
+        );
+      }
+    }
+  });
+
+  test("every cue fires strictly within its step's duration", () => {
+    for (const def of ALL) {
+      for (const v of def.durationVariants) {
+        for (const s of v.steps) {
+          for (const c of s.cues ?? []) {
+            expect(c.atSeconds, `${def.id}/${v.id}/${s.id}/${c.id}`).toBeGreaterThanOrEqual(0);
+            expect(c.atSeconds, `${def.id}/${v.id}/${s.id}/${c.id}`).toBeLessThan(
+              s.durationSeconds ?? Infinity,
+            );
+          }
+        }
+      }
+    }
+  });
+
+  test("cue and step ids are unique within their scope; cues always have text", () => {
+    for (const def of ALL) {
+      for (const v of def.durationVariants) {
+        const stepIds = v.steps.map((s) => s.id);
+        expect(new Set(stepIds).size, `${def.id}/${v.id}`).toBe(stepIds.length);
+        for (const s of v.steps) {
+          const ids = (s.cues ?? []).map((c) => c.id);
+          expect(new Set(ids).size, `${def.id}/${v.id}/${s.id}`).toBe(ids.length);
+          for (const c of s.cues ?? []) expect(c.text.length).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  test("default duration variant exists on every definition", () => {
+    for (const def of ALL) {
+      expect(
+        def.durationVariants.some((v) => v.id === def.defaultDurationId),
+        def.id,
+      ).toBe(true);
+    }
+  });
+
+  test("timed step types always carry a duration; untimed never block on one", () => {
+    for (const def of ALL) {
+      for (const v of def.durationVariants) {
+        for (const s of v.steps) {
+          if (["timer", "silence", "breathing", "transition"].includes(s.type)) {
+            expect(s.durationSeconds ?? 0, `${def.id}/${v.id}/${s.id}`).toBeGreaterThan(0);
+          }
+          if (s.type === "checklist") {
+            expect((s.items ?? []).length, `${def.id}/${v.id}/${s.id}`).toBeGreaterThan(0);
+          }
+        }
+      }
+    }
+  });
+});

@@ -98,6 +98,10 @@ export interface StoredRun {
   stepAccumulated: number;
   moodBefore: number | null;
   savedAtMs: number;
+  /** Checklist items already ticked in the current step. */
+  checked?: number[];
+  /** Counter progress in the current step. */
+  count?: number;
 }
 
 const RESUME_TTL_MS = 12 * 60 * 60 * 1000;

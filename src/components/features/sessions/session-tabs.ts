@@ -32,12 +32,12 @@ import { MeditationSession } from "./meditation-session";
 import { BreathingPatterns } from "./breathing-patterns";
 import { FastingTimer } from "./fasting-timer";
 import { MovementTimer } from "./movement-timer";
-import { SandhyaPractice } from "./sandhya-practice";
+import { SandhyaSession } from "./sandhya-session";
 import { BrahmanPractice } from "./brahman-practice";
 import { ManifestationPractice } from "./manifestation-practice";
-import { SleepPractice } from "./sleep-practice";
+import { SleepSession } from "./sleep-session";
 import { YogaFlow } from "./yoga-flow";
-import { NidraPractice } from "./nidra-practice";
+import { NidraSession } from "./nidra-session";
 import { DinacharyaPractice } from "./dinacharya-practice";
 import { MantraPractice } from "./mantra-practice";
 import { ManasicPractice } from "./manasic-practice";
@@ -62,13 +62,13 @@ export const SESSION_TABS: SessionTab[] = [
   { name: "Breathing", icon: Wind, component: BreathingPatterns, key: "breathing", duration: "6 min" },
   { name: "Movement", icon: Dumbbell, component: MovementTimer, key: "movement", duration: "15 min" },
   { name: "Meditation", icon: Timer, component: MeditationSession, key: "meditation", duration: "5–20 min" },
-  { name: "Sandhya", icon: SunMedium, component: SandhyaPractice, key: "sandhya", duration: "8 min" },
+  { name: "Sandhya", icon: SunMedium, component: SandhyaSession, key: "sandhya", duration: "12 min" },
   { name: "Brahman", icon: InfinityIcon, component: BrahmanPractice, key: "brahman", duration: "5 min" },
   { name: "Manifest", icon: Sparkles, component: ManifestationPractice, key: "manifestation", duration: "7 min" },
-  { name: "Sleep", icon: Moon, component: SleepPractice, key: "sleep", duration: "10 min" },
+  { name: "Sleep", icon: Moon, component: SleepSession, key: "sleep", duration: "10–30 min" },
   // Later additions — appended so the pillar indices above stay valid.
   { name: "Yoga Flow", icon: PersonStanding, component: YogaFlow, slug: "yoga", duration: "15 min" },
-  { name: "Yoga Nidra", icon: Waves, component: NidraPractice, slug: "nidra", duration: "20 min" },
+  { name: "Yoga Nidra", icon: Waves, component: NidraSession, slug: "nidra", duration: "10–30 min" },
   { name: "Dinacharya", icon: Sunrise, component: DinacharyaPractice, slug: "dinacharya", duration: "daily rhythm" },
   { name: "Mantra", icon: Music2, component: MantraPractice, slug: "mantra", duration: "11 min" },
   { name: "Manasic Puja", icon: Flame, component: ManasicPractice, slug: "manasic", duration: "5–10 min" },
