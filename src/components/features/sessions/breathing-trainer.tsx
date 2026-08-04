@@ -1,0 +1,263 @@
+"use client";
+
+// The live breathing phase trainer — rendered by the GuidedSessionEngine as
+// the stage of the "cycles" step. The active phase is DERIVED from the
+// engine's pause-aware clock (api.elapsed); nothing here decrements, so a
+// backgrounded tab lands on exactly the right phase, and a jump across
+// several cycles voices only the phase it lands in — never a backlog.
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { SkipForward } from "lucide-react";
+import { cn } from "@/lib/utils/cn";
+import { BreathingLotus } from "./breathing-lotus";
+import { BreathingFigure } from "./breathing-figure";
+import type { StepRenderApi } from "./engine/guided-session-engine";
+import {
+  cycleSeconds,
+  getBreathFrame,
+  opennessAt,
+  shouldVoicePhase,
+  withoutHolds,
+  type BreathFrame,
+  type TrainerPattern,
+} from "./engine/breath-frame";
+
+export type GuidanceMode = "full" | "light" | "sound-only";
+
+// Caption-only reminders until their audio clips are generated. Keyed by the
+// cycle index they appear on (relative markers resolved per session).
+const REMINDERS: Array<{ at: (total: number) => number; text: string }> = [
+  { at: () => 4, text: "Let your shoulders stay soft as the breath moves lower." },
+  { at: (t) => Math.floor(t / 2), text: "You are halfway through. Continue with an easy, steady rhythm." },
+  { at: (t) => t - 5, text: "You are entering the final part of the practice." },
+];
+
+interface TrainerProps extends StepRenderApi {
+  pattern: TrainerPattern;
+  guidance: GuidanceMode;
+  /** Elapsed second at which Skip Holds was requested, or null. */
+  skipAt: number | null;
+  onSkipHolds: (atElapsed: number) => void;
+  onResetSkip: () => void;
+}
+
+/** Frame + display cycle numbers, honoring a mid-run hold-skip that applies
+ *  only from the next cycle boundary of the original pattern. */
+function frameAt(
+  elapsed: number,
+  pattern: TrainerPattern,
+  skipAt: number | null,
+  durationSeconds: number,
+): { frame: BreathFrame; cycleNumber: number; totalCycles: number; active: TrainerPattern } {
+  const cycA = cycleSeconds(pattern);
+  const noHold = withoutHolds(pattern);
+  const baseTotal = Math.max(1, Math.round(durationSeconds / cycA));
+
+  if (skipAt === null || noHold === pattern) {
+    const frame = getBreathFrame(elapsed, pattern);
+    return { frame, cycleNumber: frame.cycleIndex + 1, totalCycles: baseTotal, active: pattern };
+  }
+
+  const boundary = Math.ceil(skipAt / cycA) * cycA;
+  const cyclesBefore = Math.round(boundary / cycA);
+  const cycB = cycleSeconds(noHold);
+  const totalCycles =
+    cyclesBefore + Math.max(0, Math.floor((durationSeconds - boundary) / cycB));
+
+  if (elapsed < boundary) {
+    const frame = getBreathFrame(elapsed, pattern);
+    return { frame, cycleNumber: frame.cycleIndex + 1, totalCycles, active: pattern };
+  }
+  const frame = getBreathFrame(elapsed - boundary, noHold);
+  return {
+    frame,
+    cycleNumber: cyclesBefore + frame.cycleIndex + 1,
+    totalCycles,
+    active: noHold,
+  };
+}
+
+export function BreathingTrainer({
+  elapsed,
+  durationSeconds,
+  paused,
+  voiceOn,
+  pattern,
+  guidance,
+  skipAt,
+  onSkipHolds,
+  onResetSkip,
+}: TrainerProps) {
+  const [reminder, setReminder] = useState<string | null>(null);
+  const voiceRef = useRef<HTMLAudioElement | null>(null);
+  const lastKeyRef = useRef<string | null>(null);
+  const reminderCycleRef = useRef<number>(-1);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+
+  // A stale skip request from a previous run resets when a fresh run mounts.
+  useEffect(() => {
+    if (skipAt !== null && elapsed < 1.5) onResetSkip();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only guard
+  }, []);
+
+  const playTone = useCallback((phase: BreathFrame["phase"]) => {
+    try {
+      if (!audioCtxRef.current) audioCtxRef.current = new AudioContext();
+      const ctx = audioCtxRef.current;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = "sine";
+      const t = ctx.currentTime;
+      const rising = phase.name === "inhale";
+      const holding = phase.name !== "inhale" && phase.name !== "exhale";
+      osc.frequency.setValueAtTime(holding ? 330 : rising ? 220 : 440, t);
+      if (!holding)
+        osc.frequency.exponentialRampToValueAtTime(rising ? 440 : 220, t + 0.5);
+      gain.gain.setValueAtTime(0.14, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+      osc.start(t);
+      osc.stop(t + 0.6);
+    } catch {}
+  }, []);
+
+  const playVoice = useCallback((src: string) => {
+    const prev = voiceRef.current;
+    if (prev) {
+      try {
+        prev.pause();
+        prev.currentTime = 0;
+      } catch {}
+    }
+    const a = new Audio(src);
+    a.volume = 0.9;
+    a.play().catch(() => {});
+    voiceRef.current = a;
+  }, []);
+
+  useEffect(
+    () => () => {
+      try {
+        voiceRef.current?.pause();
+      } catch {}
+      try {
+        audioCtxRef.current?.close();
+      } catch {}
+    },
+    [],
+  );
+
+  const { frame, cycleNumber, totalCycles, active } = frameAt(
+    elapsed,
+    pattern,
+    skipAt,
+    durationSeconds,
+  );
+
+  // Phase-boundary guidance: exactly once per phase, only the phase we're in.
+  useEffect(() => {
+    if (paused) return;
+    const key = `${active.id}:${frame.cycleIndex}:${frame.phase.name}`;
+    if (lastKeyRef.current === key) return;
+    const isFirstObservation = lastKeyRef.current === null;
+    lastKeyRef.current = key;
+    // A remount mid-practice (or return from background) observes the current
+    // phase without replaying its cue from the top.
+    if (isFirstObservation && elapsed > 1.5) return;
+    if (!voiceOn) return;
+    if (
+      frame.phase.audioSrc &&
+      shouldVoicePhase(guidance, frame.cycleIndex, totalCycles)
+    ) {
+      playVoice(frame.phase.audioSrc);
+    } else {
+      playTone(frame.phase);
+    }
+  }, [frame.cycleIndex, frame.phase, active.id, paused, voiceOn, guidance, totalCycles, elapsed, playVoice, playTone]);
+
+  // Cycle-milestone reminders — caption-first (audio pending generation).
+  useEffect(() => {
+    const cycleIdx = cycleNumber - 1;
+    if (reminderCycleRef.current === cycleIdx) return;
+    reminderCycleRef.current = cycleIdx;
+    const hit = REMINDERS.find((r) => r.at(totalCycles) === cycleIdx);
+    if (hit) setReminder(hit.text);
+    else setReminder(null);
+  }, [cycleNumber, totalCycles]);
+
+  const openness = opennessAt(frame);
+  const lotusPhase =
+    frame.phase.name === "inhale"
+      ? ("in" as const)
+      : frame.phase.name === "exhale"
+        ? ("out" as const)
+        : ("hold" as const);
+  const nextPhase = active.phases[(frame.phaseIndex + 1) % active.phases.length];
+  const totalRemaining = Math.max(0, durationSeconds - elapsed);
+  const holdsActive =
+    active.phases.some((p) => p.name !== "inhale" && p.name !== "exhale") &&
+    !!pattern.holdsOptional;
+
+  return (
+    <div className="flex flex-col items-center gap-4 w-full">
+      {/* Central trainer — lotus opens with the inhale, closes with the exhale */}
+      <div className="relative flex items-center justify-center" style={{ width: 300, height: 300 }}>
+        <BreathingLotus openness={openness} phase={lotusPhase} className="w-full h-full" />
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div className="text-center text-[var(--color-text-primary)] drop-shadow-sm">
+            <p className="text-xl font-semibold tracking-wide uppercase">
+              {frame.phase.label}
+            </p>
+            <p className="text-4xl font-bold mt-1 tabular-nums">
+              {Math.ceil(frame.phaseRemainingSeconds)}
+            </p>
+            <p className="text-xs text-[var(--color-text-secondary)] mt-1">
+              {frame.phase.instruction}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <BreathingFigure openness={openness} phase={lotusPhase} className="w-28 h-24" />
+
+      {/* Session position — restrained, no per-second announcements */}
+      <div className="flex items-center gap-6 text-center text-sm text-[var(--color-text-secondary)]">
+        <span>
+          Cycle <span className="font-semibold text-[var(--color-text-primary)]">{cycleNumber}</span> of {totalCycles}
+        </span>
+        <span className="tabular-nums">
+          {Math.floor(totalRemaining / 60)}:{String(Math.floor(totalRemaining % 60)).padStart(2, "0")} remaining
+        </span>
+        <span>
+          Next: {nextPhase.label} · {nextPhase.durationSeconds}s
+        </span>
+      </div>
+
+      {/* Reminder line (caption-first until its audio exists) */}
+      <p
+        aria-live="polite"
+        className={cn(
+          "min-h-[1.25rem] text-sm italic text-amber-700 transition-opacity duration-500",
+          reminder ? "opacity-100" : "opacity-0",
+        )}
+      >
+        {reminder ?? ""}
+      </p>
+
+      {holdsActive && skipAt === null && (
+        <button
+          onClick={() => onSkipHolds(elapsed)}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-orange-50"
+        >
+          <SkipForward className="w-3.5 h-3.5" /> Skip holds
+        </button>
+      )}
+      {skipAt !== null && holdsActive && (
+        <p className="text-xs text-[var(--color-text-secondary)]">
+          Holds will be removed from the next cycle.
+        </p>
+      )}
+    </div>
+  );
+}

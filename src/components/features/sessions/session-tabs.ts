@@ -29,7 +29,7 @@ import {
 import type { SessionKey } from "@/lib/practice-routes";
 import { MorningRoutine } from "./morning-routine";
 import { MeditationSession } from "./meditation-session";
-import { BreathingPatterns } from "./breathing-patterns";
+import { BreathingSession } from "./breathing-session";
 import { FastingTimer } from "./fasting-timer";
 import { MovementTimer } from "./movement-timer";
 import { SandhyaSession } from "./sandhya-session";
@@ -59,7 +59,7 @@ export const SESSION_TABS: SessionTab[] = [
   // The nine pillar practices — order locked to SESSION_KEYS.
   { name: "Morning Routine", icon: Sun, component: MorningRoutine, key: "morning-routine", duration: "12 min" },
   { name: "Fasting", icon: UtensilsCrossed, component: FastingTimer, key: "fasting", duration: "16 h window" },
-  { name: "Breathing", icon: Wind, component: BreathingPatterns, key: "breathing", duration: "3–10 min" },
+  { name: "Breathing", icon: Wind, component: BreathingSession, key: "breathing", duration: "3–10 min" },
   { name: "Movement", icon: Dumbbell, component: MovementTimer, key: "movement", duration: "15 min" },
   { name: "Meditation", icon: Timer, component: MeditationSession, key: "meditation", duration: "5–20 min" },
   { name: "Sandhya", icon: SunMedium, component: SandhyaSession, key: "sandhya", duration: "12 min" },

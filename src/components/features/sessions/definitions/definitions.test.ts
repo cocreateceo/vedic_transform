@@ -4,6 +4,7 @@ import { NIDRA_SESSION } from "./nidra";
 import { SLEEP_SESSION } from "./sleep";
 import { SANDHYA_SESSION } from "./sandhya";
 import { BRAHMAN_SESSION } from "./brahman";
+import { BREATH_PATTERNS, buildBreathingDefinition } from "./breathing";
 import { variantTotalSeconds } from "../engine/engine-core";
 import type { SessionDefinition } from "../engine/types";
 
@@ -11,6 +12,8 @@ const TIMED_EXACT: SessionDefinition[] = [
   MEDITATION_SESSION,
   NIDRA_SESSION,
   BRAHMAN_SESSION,
+  // Breathing is built per pattern — every pattern's build must stay exact.
+  ...BREATH_PATTERNS.map(buildBreathingDefinition),
 ];
 // Sleep's checklist and Sandhya's mala are untimed, so their stated minutes
 // are a floor for the timed portion, not an exact equality.

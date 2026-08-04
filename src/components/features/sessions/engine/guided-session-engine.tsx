@@ -92,10 +92,14 @@ export function GuidedSessionEngine({
   definition,
   intro,
   stepRenderers,
+  prepareExtras,
 }: {
   definition: SessionDefinition;
   intro: SessionIntroContent;
   stepRenderers?: StepRenderers;
+  /** Extra controls on the preparing screen (pattern pickers, guidance
+   *  levels, safety copy) between duration choice and the mood check. */
+  prepareExtras?: ReactNode;
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [variantId, setVariantId] = useState(definition.defaultDurationId);
@@ -433,6 +437,8 @@ export function GuidedSessionEngine({
           </div>
         </div>
 
+        {prepareExtras}
+
         <MoodCheck
           value={moodBefore}
           onChange={setMoodBefore}
@@ -630,7 +636,7 @@ export function GuidedSessionEngine({
           </p>
         )}
 
-        {step.type === "breathing" && step.breath && (
+        {step.type === "breathing" && step.breath && !StepExtra && (
           <BreathingStage
             elapsed={stepElapsed}
             pattern={step.breath}
