@@ -65,6 +65,11 @@ export interface SessionStep {
   journalField?: "gratitude" | "intention";
   inputPlaceholder?: string;
   skippable?: boolean;
+  /** Voice clip played once when the user ARRIVES at this step by moving
+   *  forward (Start/Continue/auto-advance). Never played on revisit,
+   *  rail navigation, or resume — those re-enter paused, and audio only
+   *  follows an explicit user gesture. Timed steps usually prefer `cues`. */
+  enterAudioSrc?: string;
 }
 
 /** String icon keys so definitions stay serializable — resolved to lucide
@@ -130,6 +135,8 @@ export interface SessionDefinition {
   background?: string;
   completionTitle?: string;
   completionText?: string;
+  /** Voice clip on finishing the last step (replaces the closing bell). */
+  completionAudioSrc?: string;
   /** Macro-sections for the phase rail. When absent, each step renders as
    *  its own rail item. A virtual "Reflect" item is appended for the
    *  completing/completed phases; override its label here. */

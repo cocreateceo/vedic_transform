@@ -1,0 +1,153 @@
+// Morning Routine on the GuidedSessionEngine — the original reference
+// session, re-homed without losing what made it the reference: its six
+// activities, its recorded voice for every step, and its journal saves.
+//
+// The six activities map 1:1 to rail sections (Wake Up → Hydrate →
+// Breathwork → Awareness → Gratitude → Manifestation, with Manifestation
+// spanning the intention input and the visualization timer). Variants
+// scale only the timed portions — quick mornings shorten the breathwork,
+// extended mornings deepen it.
+
+import type { SessionDefinition, SessionStep } from "../engine/types";
+
+const WAKE: SessionStep = {
+  id: "wake",
+  title: "Wake Up",
+  type: "instruction",
+  instruction:
+    "“I am awake and present.” Take a deep breath. Feel the gift of a new day.",
+  enterAudioSrc: "/audio/morning/wake.mp3",
+};
+
+const HYDRATE: SessionStep = {
+  id: "hydrate",
+  title: "Hydrate",
+  type: "checklist",
+  instruction:
+    "Rehydrate your body after sleep — it kickstarts your metabolism and clears your mind.",
+  enterAudioSrc: "/audio/morning/hydrate.mp3",
+  items: [{ label: "I drank a full glass of water" }],
+};
+
+function breathwork(durationSeconds: number): SessionStep {
+  return {
+    id: "breathwork",
+    title: "Breathwork",
+    type: "breathing",
+    durationSeconds,
+    skippable: true,
+    breath: { inhaleSeconds: 4, exhaleSeconds: 6 },
+    cues: [
+      {
+        id: "bw-start",
+        atSeconds: 1,
+        audioSrc: "/audio/morning/breathwork.mp3",
+        text: "Breathe in for four, out for six. Let the breath wake the body gently.",
+        tone: "instruction",
+      },
+    ],
+  };
+}
+
+function awareness(durationSeconds: number): SessionStep {
+  return {
+    id: "awareness",
+    title: "Awareness",
+    type: "silence",
+    durationSeconds,
+    skippable: true,
+    cues: [
+      {
+        id: "aw-start",
+        atSeconds: 1,
+        audioSrc: "/audio/morning/awareness.mp3",
+        text: "Be still. Be present.",
+        tone: "instruction",
+      },
+    ],
+  };
+}
+
+const GRATITUDE: SessionStep = {
+  id: "gratitude",
+  title: "Gratitude",
+  type: "input",
+  instruction:
+    "Write three things you are grateful for today — one per line. Saved to your journal when you seal the session.",
+  enterAudioSrc: "/audio/morning/gratitude.mp3",
+  journalField: "gratitude",
+  inputPlaceholder: "I am grateful for…\nI am grateful for…\nI am grateful for…",
+  skippable: true,
+};
+
+const INTENTION: SessionStep = {
+  id: "intention",
+  title: "Set Your Intention",
+  type: "input",
+  instruction: "What do you intend to create today?",
+  enterAudioSrc: "/audio/morning/manifestation.mp3",
+  journalField: "intention",
+  inputPlaceholder: "Today I intend to…",
+  skippable: true,
+};
+
+function visualize(durationSeconds: number): SessionStep {
+  return {
+    id: "visualize",
+    title: "Visualize",
+    type: "timer",
+    durationSeconds,
+    skippable: true,
+    cues: [
+      {
+        id: "vis-start",
+        atSeconds: 1,
+        text: "Close your eyes. See your intention as already real — feel it.",
+        tone: "instruction",
+      },
+    ],
+  };
+}
+
+const SECTIONS = [
+  { id: "wake", label: "Wake Up", shortLabel: "Wake", icon: "sunrise" as const, stepIds: ["wake"] },
+  { id: "hydrate", label: "Hydrate", icon: "water" as const, stepIds: ["hydrate"] },
+  { id: "breathwork", label: "Breathwork", shortLabel: "Breathe", icon: "wind" as const, stepIds: ["breathwork"] },
+  { id: "awareness", label: "Awareness", shortLabel: "Aware", icon: "eye" as const, stepIds: ["awareness"] },
+  { id: "gratitude", label: "Gratitude", icon: "heart" as const, stepIds: ["gratitude"] },
+  { id: "manifestation", label: "Manifestation", shortLabel: "Manifest", icon: "target" as const, stepIds: ["intention", "visualize"] },
+];
+
+export const MORNING_SESSION: SessionDefinition = {
+  id: "morning-routine",
+  title: "Morning Routine",
+  pillarSlug: "morning-initiation",
+  ambience: "om",
+  defaultDurationId: "12",
+  sections: SECTIONS,
+  reflectSectionLabel: "Seal",
+  completionAudioSrc: "/audio/morning/complete.mp3",
+  completionTitle: "Morning Routine Complete!",
+  completionText:
+    "You have set a powerful intention for your day. Carry this energy with you in everything you do.",
+  durationVariants: [
+    {
+      id: "6",
+      label: "Quick · 6 min",
+      totalMinutes: 6,
+      steps: [WAKE, HYDRATE, breathwork(90), awareness(45), GRATITUDE, INTENTION, visualize(60)],
+    },
+    {
+      id: "12",
+      label: "Standard · 12 min",
+      totalMinutes: 12,
+      steps: [WAKE, HYDRATE, breathwork(120), awareness(60), GRATITUDE, INTENTION, visualize(120)],
+    },
+    {
+      id: "20",
+      label: "Extended · 20 min",
+      totalMinutes: 20,
+      steps: [WAKE, HYDRATE, breathwork(240), awareness(120), GRATITUDE, INTENTION, visualize(180)],
+    },
+  ],
+};

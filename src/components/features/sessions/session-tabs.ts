@@ -27,7 +27,7 @@ import {
   Flame,
 } from "lucide-react";
 import type { SessionKey } from "@/lib/practice-routes";
-import { MorningRoutine } from "./morning-routine";
+import { MorningSession } from "./morning-session";
 import { MeditationSession } from "./meditation-session";
 import { BreathingSession } from "./breathing-session";
 import { FastingTimer } from "./fasting-timer";
@@ -57,7 +57,7 @@ export interface SessionTab {
 
 export const SESSION_TABS: SessionTab[] = [
   // The nine pillar practices — order locked to SESSION_KEYS.
-  { name: "Morning Routine", icon: Sun, component: MorningRoutine, key: "morning-routine", duration: "12 min" },
+  { name: "Morning Routine", icon: Sun, component: MorningSession, key: "morning-routine", duration: "6–20 min" },
   { name: "Fasting", icon: UtensilsCrossed, component: FastingTimer, key: "fasting", duration: "16 h window" },
   { name: "Breathing", icon: Wind, component: BreathingSession, key: "breathing", duration: "3–10 min" },
   { name: "Movement", icon: Dumbbell, component: MovementTimer, key: "movement", duration: "15 min" },

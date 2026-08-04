@@ -5,6 +5,7 @@ import { SLEEP_SESSION } from "./sleep";
 import { SANDHYA_SESSION } from "./sandhya";
 import { BRAHMAN_SESSION } from "./brahman";
 import { BREATH_PATTERNS, buildBreathingDefinition } from "./breathing";
+import { MORNING_SESSION } from "./morning";
 import { variantTotalSeconds } from "../engine/engine-core";
 import type { SessionDefinition } from "../engine/types";
 
@@ -17,7 +18,13 @@ const TIMED_EXACT: SessionDefinition[] = [
 ];
 // Sleep's checklist and Sandhya's mala are untimed, so their stated minutes
 // are a floor for the timed portion, not an exact equality.
-const TIMED_WITHIN: SessionDefinition[] = [SLEEP_SESSION, SANDHYA_SESSION];
+const TIMED_WITHIN: SessionDefinition[] = [
+  SLEEP_SESSION,
+  SANDHYA_SESSION,
+  // Morning's untimed activities (wake, hydrate, journaling) dominate its
+  // stated minutes; only breathwork/awareness/visualize are clocked.
+  MORNING_SESSION,
+];
 const ALL = [...TIMED_EXACT, ...TIMED_WITHIN];
 
 describe("session definitions", () => {

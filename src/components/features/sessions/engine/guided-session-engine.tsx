@@ -235,9 +235,13 @@ export function GuidedSessionEngine({
     clearStoredRun();
     setPracticedSeconds(totalPracticedRef.current);
     setPhase("completing");
-    // A soft bell to close — skipped for dark (bedtime) sessions.
-    if (voiceOnRef.current && !dark) audioRef.current?.playBell(2.5, 0.35);
-  }, [clearStoredRun, dark]);
+    // A completion voice when the session has one; otherwise a soft bell —
+    // skipped for dark (bedtime) sessions.
+    if (voiceOnRef.current) {
+      if (definition.completionAudioSrc) audio().playVoice(definition.completionAudioSrc);
+      else if (!dark) audioRef.current?.playBell(2.5, 0.35);
+    }
+  }, [clearStoredRun, dark, definition.completionAudioSrc, audio]);
 
   const advance = useCallback(
     (markSkipped = false) => {
@@ -258,8 +262,12 @@ export function GuidedSessionEngine({
         return;
       }
       enterStep(stepIndex + 1);
+      // Forward arrival is the one path that speaks a step's entry clip —
+      // revisits and resumes re-enter paused and stay silent.
+      const next = steps[stepIndex + 1];
+      if (next?.enterAudioSrc && voiceOnRef.current) audio().playVoice(next.enterAudioSrc);
     },
-    [stepIndex, steps, enterStep, finishSession],
+    [stepIndex, steps, enterStep, finishSession, audio],
   );
 
   /** Shared navigation for Back and rail selections: voice stops, the clock
@@ -356,6 +364,9 @@ export function GuidedSessionEngine({
         setCompletedIds(new Set());
         setSkippedIds(new Set());
         resetStepClock(isTimedStep(steps[0]));
+        // Start is a user gesture — the first step's entry clip may speak.
+        if (steps[0]?.enterAudioSrc && voiceOnRef.current)
+          audio().playVoice(steps[0].enterAudioSrc);
       }
       setPhase("running");
     },
@@ -372,9 +383,16 @@ export function GuidedSessionEngine({
     for (const s of steps) {
       const text = answers[s.id]?.trim();
       if (!text || !s.journalField) continue;
+      // Gratitude inputs split on newlines into the API's three slots.
+      const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
       const body =
         s.journalField === "gratitude"
-          ? { type: "gratitude", gratitude1: text }
+          ? {
+              type: "gratitude",
+              gratitude1: lines[0] ?? null,
+              gratitude2: lines[1] ?? null,
+              gratitude3: lines[2] ?? null,
+            }
           : { type: "intention", intentionText: text };
       tasks.push(
         apiFetch("/data/journal", { method: "POST", body: JSON.stringify(body) }).catch(
