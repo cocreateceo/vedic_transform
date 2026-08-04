@@ -1,0 +1,125 @@
+import { describe, expect, test } from "vitest";
+import {
+  breathPhaseAt,
+  cuesInWindow,
+  elapsedSeconds,
+  formatClock,
+  isRunFresh,
+  isTimedStep,
+  variantTotalSeconds,
+} from "./engine-core";
+import type { SessionCue, SessionDurationVariant } from "./types";
+
+const CUES: SessionCue[] = [
+  { id: "a", atSeconds: 2, text: "settle" },
+  { id: "b", atSeconds: 30, text: "anchor" },
+  { id: "c", atSeconds: 60, text: "return" },
+];
+
+describe("cuesInWindow", () => {
+  test("fires a cue exactly when its moment is crossed", () => {
+    expect(cuesInWindow(CUES, 1, 2, new Set()).map((c) => c.id)).toEqual(["a"]);
+  });
+
+  test("does not re-fire an already-fired cue", () => {
+    expect(cuesInWindow(CUES, 0, 10, new Set(["a"]))).toEqual([]);
+  });
+
+  test("a clock jump surfaces every missed cue, in order", () => {
+    const ids = cuesInWindow(CUES, 1, 65, new Set()).map((c) => c.id);
+    expect(ids).toEqual(["a", "b", "c"]);
+  });
+
+  test("no cues before their moment or on a stalled clock", () => {
+    expect(cuesInWindow(CUES, 0, 1.9, new Set())).toEqual([]);
+    expect(cuesInWindow(CUES, 5, 5, new Set())).toEqual([]);
+  });
+
+  test("boundary is half-open: a cue at prevElapsed does not fire again", () => {
+    expect(cuesInWindow(CUES, 2, 3, new Set())).toEqual([]);
+  });
+});
+
+describe("elapsedSeconds", () => {
+  test("running clock is anchored to absolute time", () => {
+    expect(elapsedSeconds(10_000, 5, 8_000)).toBe(7);
+  });
+
+  test("paused clock returns banked time only", () => {
+    expect(elapsedSeconds(99_999, 42, null)).toBe(42);
+  });
+
+  test("pause/resume banks time across segments", () => {
+    // Ran 8s, paused (banked 8), resumed at t=20s, now t=23s → 11s.
+    const banked = elapsedSeconds(18_000, 0, 10_000); // 8
+    expect(elapsedSeconds(23_000, banked, 20_000)).toBe(11);
+  });
+
+  test("a backwards wall clock never produces negative progress", () => {
+    expect(elapsedSeconds(7_000, 5, 8_000)).toBe(5);
+  });
+});
+
+describe("variantTotalSeconds / isTimedStep", () => {
+  const variant: SessionDurationVariant = {
+    id: "v",
+    label: "5 min",
+    totalMinutes: 5,
+    steps: [
+      { id: "s1", title: "Arrive", type: "instruction" },
+      { id: "s2", title: "Anchor", type: "timer", durationSeconds: 120 },
+      { id: "s3", title: "Silence", type: "silence", durationSeconds: 150 },
+      { id: "s4", title: "Close", type: "timer", durationSeconds: 30 },
+    ],
+  };
+
+  test("total counts only timed steps", () => {
+    expect(variantTotalSeconds(variant)).toBe(300);
+  });
+
+  test("timed vs untimed classification", () => {
+    expect(isTimedStep(variant.steps[0])).toBe(false);
+    expect(isTimedStep(variant.steps[1])).toBe(true);
+    expect(isTimedStep({ id: "x", title: "x", type: "timer" })).toBe(false);
+  });
+});
+
+describe("breathPhaseAt", () => {
+  const pattern = { inhaleSeconds: 4, holdSeconds: 2, exhaleSeconds: 6 };
+
+  test("walks inhale → hold → exhale across one cycle", () => {
+    expect(breathPhaseAt(0, pattern).phase).toBe("inhale");
+    expect(breathPhaseAt(4.5, pattern).phase).toBe("hold");
+    expect(breathPhaseAt(7, pattern).phase).toBe("exhale");
+  });
+
+  test("cycle index increments each full cycle", () => {
+    expect(breathPhaseAt(11, pattern).cycleIndex).toBe(0);
+    expect(breathPhaseAt(12.5, pattern).cycleIndex).toBe(1);
+    expect(breathPhaseAt(36.1, pattern).cycleIndex).toBe(3);
+  });
+});
+
+describe("formatClock", () => {
+  test("formats and clamps", () => {
+    expect(formatClock(0)).toBe("0:00");
+    expect(formatClock(65)).toBe("1:05");
+    expect(formatClock(-3)).toBe("0:00");
+    expect(formatClock(600)).toBe("10:00");
+  });
+});
+
+describe("isRunFresh", () => {
+  const run = {
+    variantId: "v",
+    stepIndex: 1,
+    stepAccumulated: 30,
+    moodBefore: null,
+    savedAtMs: 0,
+  };
+
+  test("fresh within 12h, stale after", () => {
+    expect(isRunFresh(run, 11 * 60 * 60 * 1000)).toBe(true);
+    expect(isRunFresh(run, 13 * 60 * 60 * 1000)).toBe(false);
+  });
+});

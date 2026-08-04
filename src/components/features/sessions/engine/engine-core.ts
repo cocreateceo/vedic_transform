@@ -1,0 +1,111 @@
+// Pure logic for the GuidedSessionEngine — no React, no DOM, no timers.
+// Everything here is unit-tested; the component is a thin shell over it.
+
+import type { SessionCue, SessionDurationVariant, SessionStep } from "./types";
+
+/** Sum of all timed steps in a variant, in seconds. Untimed steps count 0. */
+export function variantTotalSeconds(variant: SessionDurationVariant): number {
+  return variant.steps.reduce((sum, s) => sum + (s.durationSeconds ?? 0), 0);
+}
+
+/** True when the step advances by clock rather than by user tap. */
+export function isTimedStep(step: SessionStep): boolean {
+  return (
+    (step.type === "timer" ||
+      step.type === "silence" ||
+      step.type === "breathing" ||
+      step.type === "transition") &&
+    (step.durationSeconds ?? 0) > 0
+  );
+}
+
+/**
+ * Cues whose moment falls in the half-open window (prevElapsed, elapsed]
+ * and that haven't fired yet, in firing order.
+ *
+ * The window form is what makes cues fire exactly once even when the clock
+ * jumps — a backgrounded tab that wakes 40s later gets every missed cue in
+ * one call, and the caller voices only the last while marking all as fired.
+ */
+export function cuesInWindow(
+  cues: readonly SessionCue[] | undefined,
+  prevElapsed: number,
+  elapsed: number,
+  fired: ReadonlySet<string>,
+): SessionCue[] {
+  if (!cues?.length || elapsed <= prevElapsed) return [];
+  return cues
+    .filter(
+      (c) => !fired.has(c.id) && c.atSeconds > prevElapsed && c.atSeconds <= elapsed,
+    )
+    .sort((a, b) => a.atSeconds - b.atSeconds);
+}
+
+/**
+ * Elapsed seconds for a step clock anchored to absolute timestamps.
+ *
+ * `accumulatedSeconds` is practice time banked across previous pauses;
+ * `resumedAtMs` is the wall-clock instant the clock last started, or null
+ * while paused. Absolute anchoring is what keeps the timer honest when the
+ * tab is backgrounded, the device naps, or rendering stalls.
+ */
+export function elapsedSeconds(
+  nowMs: number,
+  accumulatedSeconds: number,
+  resumedAtMs: number | null,
+): number {
+  if (resumedAtMs === null) return accumulatedSeconds;
+  return accumulatedSeconds + Math.max(0, (nowMs - resumedAtMs) / 1000);
+}
+
+export type BreathPhase = "inhale" | "hold" | "exhale" | "hold-out";
+
+/** Where in the inhale/hold/exhale/hold-out cycle a moment falls. */
+export function breathPhaseAt(
+  elapsed: number,
+  pattern: { inhaleSeconds: number; holdSeconds?: number; exhaleSeconds: number; holdOutSeconds?: number },
+): { phase: BreathPhase; cycleIndex: number } {
+  const inhale = pattern.inhaleSeconds;
+  const hold = pattern.holdSeconds ?? 0;
+  const exhale = pattern.exhaleSeconds;
+  const holdOut = pattern.holdOutSeconds ?? 0;
+  const cycle = inhale + hold + exhale + holdOut;
+  const cycleIndex = Math.floor(elapsed / cycle);
+  const t = elapsed % cycle;
+  let phase: BreathPhase;
+  if (t < inhale) phase = "inhale";
+  else if (t < inhale + hold) phase = "hold";
+  else if (t < inhale + hold + exhale) phase = "exhale";
+  else phase = "hold-out";
+  return { phase, cycleIndex };
+}
+
+export function formatClock(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const m = Math.floor(s / 60);
+  return `${m}:${(s % 60).toString().padStart(2, "0")}`;
+}
+
+// ── Resume persistence ────────────────────────────────────────────────
+// A paused/interrupted run is stored per session so a refresh offers
+// Resume instead of losing the practice. Audio never restarts on its own —
+// the stored run only rehydrates after an explicit user gesture.
+
+export interface StoredRun {
+  variantId: string;
+  stepIndex: number;
+  /** Banked seconds inside the current step. */
+  stepAccumulated: number;
+  moodBefore: number | null;
+  savedAtMs: number;
+}
+
+const RESUME_TTL_MS = 12 * 60 * 60 * 1000;
+
+export function isRunFresh(run: StoredRun, nowMs: number): boolean {
+  return nowMs - run.savedAtMs < RESUME_TTL_MS;
+}
+
+export function resumeStorageKey(sessionId: string): string {
+  return `guided-session-run-${sessionId}`;
+}

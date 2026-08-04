@@ -1,0 +1,732 @@
+"use client";
+
+// The shared guided-session runtime.
+//
+// One engine, many practices: a SessionDefinition (see ./types) describes the
+// steps, cues, and durations; this component runs any of them through the same
+// predictable lifecycle:
+//
+//   idle → preparing → running (⇄ paused) → completing → completed
+//
+// The clock is anchored to Date.now() (see engine-core.elapsedSeconds), so a
+// backgrounded tab or a sleeping device never desyncs the practice; cues that
+// were missed while hidden fire once, together, with only the latest voiced.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Captions,
+  CaptionsOff,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ListMusic,
+  Music,
+  Music2,
+  Pause,
+  Play,
+  RotateCcw,
+  SkipForward,
+  Sparkles,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { cn } from "@/lib/utils/cn";
+import { apiFetch } from "@/lib/api";
+import { SessionIntro, type SessionIntroContent } from "../session-intro";
+import { MoodCheck, moodLabel, type MoodValue } from "../mood-check";
+import { NextPracticeCta } from "../next-practice-cta";
+import type { SessionCue, SessionDefinition, SessionStep } from "./types";
+import {
+  breathPhaseAt,
+  cuesInWindow,
+  elapsedSeconds,
+  formatClock,
+  isRunFresh,
+  isTimedStep,
+  resumeStorageKey,
+  variantTotalSeconds,
+  type StoredRun,
+} from "./engine-core";
+import { SessionAudio } from "./session-audio";
+
+type Phase = "idle" | "preparing" | "running" | "completing" | "completed";
+
+const TICK_MS = 250;
+
+function loadStoredRun(sessionId: string): StoredRun | null {
+  try {
+    const raw = localStorage.getItem(resumeStorageKey(sessionId));
+    if (!raw) return null;
+    const run = JSON.parse(raw) as StoredRun;
+    return isRunFresh(run, Date.now()) ? run : null;
+  } catch {
+    return null;
+  }
+}
+
+export function GuidedSessionEngine({
+  definition,
+  intro,
+}: {
+  definition: SessionDefinition;
+  intro: SessionIntroContent;
+}) {
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [variantId, setVariantId] = useState(definition.defaultDurationId);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [stepElapsed, setStepElapsed] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [caption, setCaption] = useState<SessionCue | null>(null);
+  const [captionsOn, setCaptionsOn] = useState(true);
+  const [voiceOn, setVoiceOn] = useState(true);
+  const [ambienceOn, setAmbienceOn] = useState(true);
+  const [count, setCount] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [moodBefore, setMoodBefore] = useState<MoodValue | null>(null);
+  const [moodAfter, setMoodAfter] = useState<MoodValue | null>(null);
+  const [karmaAwarded, setKarmaAwarded] = useState<number | null>(null);
+  const [sealed, setSealed] = useState(false);
+  const [storedRun, setStoredRun] = useState<StoredRun | null>(null);
+  const [practicedSeconds, setPracticedSeconds] = useState(0);
+
+  // Clock anchors — refs, not state: they change on pause/resume, not per tick.
+  const accumulatedRef = useRef(0);
+  const resumedAtRef = useRef<number | null>(null);
+  const prevElapsedRef = useRef(0);
+  const firedRef = useRef<Set<string>>(new Set());
+  const totalPracticedRef = useRef(0);
+  const checkinFiredRef = useRef(false);
+  const audioRef = useRef<SessionAudio | null>(null);
+  const voiceOnRef = useRef(voiceOn);
+  useEffect(() => {
+    voiceOnRef.current = voiceOn;
+  }, [voiceOn]);
+
+  const variant = useMemo(
+    () =>
+      definition.durationVariants.find((v) => v.id === variantId) ??
+      definition.durationVariants[0],
+    [definition, variantId],
+  );
+  const steps = variant.steps;
+  const step: SessionStep | undefined = steps[stepIndex];
+  const timed = step ? isTimedStep(step) : false;
+  const stepDuration = step?.durationSeconds ?? 0;
+
+  const audio = useCallback(() => {
+    if (!audioRef.current) audioRef.current = new SessionAudio();
+    return audioRef.current;
+  }, []);
+
+  useEffect(() => () => audioRef.current?.dispose(), []);
+
+  useEffect(() => {
+    setStoredRun(loadStoredRun(definition.id));
+  }, [definition.id]);
+
+  const clearStoredRun = useCallback(() => {
+    try {
+      localStorage.removeItem(resumeStorageKey(definition.id));
+    } catch {}
+    setStoredRun(null);
+  }, [definition.id]);
+
+  const persistRun = useCallback(() => {
+    try {
+      const run: StoredRun = {
+        variantId: variant.id,
+        stepIndex,
+        stepAccumulated: elapsedSeconds(
+          Date.now(),
+          accumulatedRef.current,
+          resumedAtRef.current,
+        ),
+        moodBefore,
+        savedAtMs: Date.now(),
+      };
+      localStorage.setItem(resumeStorageKey(definition.id), JSON.stringify(run));
+    } catch {}
+  }, [definition.id, variant.id, stepIndex, moodBefore]);
+
+  // A refresh mid-practice should offer Resume, not lose the run.
+  useEffect(() => {
+    if (phase !== "running") return;
+    window.addEventListener("beforeunload", persistRun);
+    return () => window.removeEventListener("beforeunload", persistRun);
+  }, [phase, persistRun]);
+
+  const resetStepClock = useCallback((startRunning: boolean) => {
+    accumulatedRef.current = 0;
+    resumedAtRef.current = startRunning ? Date.now() : null;
+    prevElapsedRef.current = 0;
+    firedRef.current = new Set();
+    setStepElapsed(0);
+    setCaption(null);
+    setCount(0);
+  }, []);
+
+  const enterStep = useCallback(
+    (index: number) => {
+      setStepIndex(index);
+      // Timed steps run immediately; untimed steps wait for the user.
+      resetStepClock(isTimedStep(steps[index]) && !paused);
+    },
+    [steps, paused, resetStepClock],
+  );
+
+  const finishSession = useCallback(() => {
+    totalPracticedRef.current += elapsedSeconds(
+      Date.now(),
+      accumulatedRef.current,
+      resumedAtRef.current,
+    );
+    audioRef.current?.stopVoice();
+    audioRef.current?.stopAmbience();
+    clearStoredRun();
+    setPracticedSeconds(totalPracticedRef.current);
+    setPhase("completing");
+    if (voiceOnRef.current) audioRef.current?.playBell(2.5, 0.35);
+  }, [clearStoredRun]);
+
+  const advance = useCallback(() => {
+    // Bank the practiced time of the step we're leaving.
+    totalPracticedRef.current += elapsedSeconds(
+      Date.now(),
+      accumulatedRef.current,
+      resumedAtRef.current,
+    );
+    if (stepIndex >= steps.length - 1) {
+      finishSession();
+      return;
+    }
+    enterStep(stepIndex + 1);
+  }, [stepIndex, steps.length, enterStep, finishSession]);
+
+  const goBack = useCallback(() => {
+    if (stepIndex === 0) return;
+    enterStep(stepIndex - 1);
+  }, [stepIndex, enterStep]);
+
+  // The tick: recompute elapsed from absolute time, fire crossed cues once.
+  useEffect(() => {
+    if (phase !== "running" || paused || !step) return;
+    const interval = setInterval(() => {
+      const now = Date.now();
+      const elapsed = elapsedSeconds(now, accumulatedRef.current, resumedAtRef.current);
+      setStepElapsed(elapsed);
+
+      const due = cuesInWindow(step.cues, prevElapsedRef.current, elapsed, firedRef.current);
+      prevElapsedRef.current = elapsed;
+      if (due.length > 0) {
+        due.forEach((c) => firedRef.current.add(c.id));
+        const latest = due[due.length - 1];
+        setCaption(latest);
+        if (voiceOnRef.current && latest.audioSrc) audio().playVoice(latest.audioSrc);
+      }
+
+      if (isTimedStep(step) && elapsed >= (step.durationSeconds ?? 0)) {
+        advance();
+      }
+    }, TICK_MS);
+    return () => clearInterval(interval);
+  }, [phase, paused, step, advance, audio]);
+
+  // Ambience follows the running/paused state and its own toggle.
+  useEffect(() => {
+    if (phase === "running" && !paused && ambienceOn && definition.ambience) {
+      audio().startAmbience(definition.ambience);
+    } else {
+      audioRef.current?.stopAmbience();
+    }
+  }, [phase, paused, ambienceOn, definition.ambience, audio]);
+
+  const togglePause = useCallback(() => {
+    if (paused) {
+      resumedAtRef.current = Date.now();
+      setPaused(false);
+    } else {
+      accumulatedRef.current = elapsedSeconds(
+        Date.now(),
+        accumulatedRef.current,
+        resumedAtRef.current,
+      );
+      resumedAtRef.current = null;
+      setPaused(true);
+      audioRef.current?.stopVoice();
+      persistRun();
+    }
+  }, [paused, persistRun]);
+
+  const startRun = useCallback(
+    (resume: StoredRun | null) => {
+      checkinFiredRef.current = false;
+      totalPracticedRef.current = 0;
+      setSealed(false);
+      setKarmaAwarded(null);
+      setMoodAfter(null);
+      setPaused(false);
+      if (resume) {
+        setVariantId(resume.variantId);
+        if (resume.moodBefore) setMoodBefore(resume.moodBefore as MoodValue);
+        setStepIndex(resume.stepIndex);
+        accumulatedRef.current = resume.stepAccumulated;
+        resumedAtRef.current = Date.now();
+        prevElapsedRef.current = resume.stepAccumulated;
+        firedRef.current = new Set();
+        setStepElapsed(resume.stepAccumulated);
+        setCaption(null);
+        setCount(0);
+      } else {
+        clearStoredRun();
+        setStepIndex(0);
+        resetStepClock(isTimedStep(steps[0]));
+      }
+      setPhase("running");
+    },
+    [steps, clearStoredRun, resetStepClock],
+  );
+
+  const sealSession = useCallback(() => {
+    if (checkinFiredRef.current) return;
+    checkinFiredRef.current = true;
+    setSealed(true);
+
+    const tasks: Promise<unknown>[] = [];
+    // Persist journalable inputs (only types the API already accepts).
+    for (const s of steps) {
+      const text = answers[s.id]?.trim();
+      if (!text || !s.journalField) continue;
+      const body =
+        s.journalField === "gratitude"
+          ? { type: "gratitude", gratitude1: text }
+          : { type: "intention", intentionText: text };
+      tasks.push(
+        apiFetch("/data/journal", { method: "POST", body: JSON.stringify(body) }).catch(
+          () => {},
+        ),
+      );
+    }
+    if (definition.pillarSlug) {
+      tasks.push(
+        apiFetch("/data/checkin", {
+          method: "POST",
+          body: JSON.stringify({
+            pillarSlug: definition.pillarSlug,
+            durationMinutes: Math.max(1, Math.round(totalPracticedRef.current / 60)),
+            moodBefore: moodLabel(moodBefore),
+            moodAfter: moodLabel(moodAfter),
+          }),
+        })
+          .then((res) => setKarmaAwarded(res?.karmaAwarded ?? 0))
+          .catch(() => {}),
+      );
+    }
+    void Promise.allSettled(tasks);
+    setPhase("completed");
+  }, [steps, answers, definition.pillarSlug, moodBefore, moodAfter]);
+
+  // ── Screens ─────────────────────────────────────────────────────────
+
+  if (phase === "idle") {
+    return <SessionIntro {...intro} onBegin={() => setPhase("preparing")} />;
+  }
+
+  if (phase === "preparing") {
+    return (
+      <div className="flex flex-col items-center gap-7 py-10">
+        <h3 className="text-2xl font-bold text-[var(--color-text-primary)]">
+          {definition.title}
+        </h3>
+
+        {storedRun && (
+          <div className="w-full max-w-md rounded-2xl border border-amber-300 bg-amber-50 p-4 text-center">
+            <p className="text-sm text-amber-800">
+              You have a practice in progress —{" "}
+              <span className="font-semibold">
+                step {storedRun.stepIndex + 1}
+              </span>
+              , {formatClock(storedRun.stepAccumulated)} in.
+            </p>
+            <div className="mt-3 flex items-center justify-center gap-3">
+              <Button size="sm" onClick={() => startRun(storedRun)}>
+                <Play className="w-4 h-4 mr-1.5" /> Resume
+              </Button>
+              <Button size="sm" variant="outline" onClick={clearStoredRun}>
+                Start over
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-col items-center gap-2">
+          <p className="text-sm text-[var(--color-text-secondary)]">How long today?</p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {definition.durationVariants.map((v) => (
+              <button
+                key={v.id}
+                onClick={() => setVariantId(v.id)}
+                className={cn(
+                  "px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200",
+                  variantId === v.id
+                    ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25"
+                    : "bg-[var(--color-card-bg)] text-[var(--color-text-secondary)] hover:bg-orange-50 border border-[var(--color-border)]",
+                )}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <MoodCheck
+          value={moodBefore}
+          onChange={setMoodBefore}
+          prompt="Before you begin — how do you feel?"
+        />
+
+        <Button size="lg" onClick={() => startRun(null)} className="min-w-[180px]">
+          <Play className="w-5 h-5 mr-2" /> Start
+        </Button>
+      </div>
+    );
+  }
+
+  if (phase === "completing" || phase === "completed") {
+    const minutes = Math.max(1, Math.round(practicedSeconds / 60));
+    return (
+      <div className="flex flex-col items-center gap-6 py-12">
+        <div className="w-24 h-24 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-2xl shadow-amber-500/30">
+          <Sparkles className="w-12 h-12 text-white" />
+        </div>
+        <h3 className="text-2xl font-bold text-[var(--color-text-primary)]">
+          {definition.completionTitle ?? `${definition.title} complete`}
+        </h3>
+        <p className="text-[var(--color-text-secondary)] text-center max-w-md">
+          {definition.completionText ??
+            `You practiced for ${minutes} minute${minutes === 1 ? "" : "s"}. Take a breath before you return.`}
+        </p>
+
+        {phase === "completing" ? (
+          <div className="flex flex-col items-center gap-5">
+            <MoodCheck
+              value={moodAfter}
+              onChange={setMoodAfter}
+              prompt="How do you feel now?"
+            />
+            <Button size="lg" onClick={sealSession} className="min-w-[200px]">
+              <Sparkles className="w-4 h-4 mr-2" /> Seal this session
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-4">
+            {moodBefore && moodAfter && (
+              <p className="text-[var(--color-text-secondary)]">
+                You moved from{" "}
+                <span className="font-semibold text-[var(--color-text-primary)]">
+                  {moodLabel(moodBefore)}
+                </span>{" "}
+                to{" "}
+                <span className="font-semibold text-amber-600">
+                  {moodLabel(moodAfter)}
+                </span>
+                .
+              </p>
+            )}
+            {sealed && karmaAwarded !== null && karmaAwarded > 0 && (
+              <p className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-sm font-medium">
+                <Sparkles className="w-4 h-4" /> +{karmaAwarded} karma earned
+              </p>
+            )}
+            {sealed && karmaAwarded === 0 && (
+              <p className="text-xs text-gray-500">
+                Already checked in today — this practice is recorded.
+              </p>
+            )}
+            {definition.pillarSlug && (
+              <NextPracticeCta justCompletedPillarSlug={definition.pillarSlug} />
+            )}
+            <Button
+              variant="outline"
+              onClick={() => {
+                setPhase("preparing");
+                setMoodBefore(null);
+              }}
+            >
+              <RotateCcw className="w-4 h-4 mr-2" /> Practice again
+            </Button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ── Running ─────────────────────────────────────────────────────────
+
+  if (!step) return null;
+  const remaining = Math.max(0, stepDuration - stepElapsed);
+  const stepProgress = timed && stepDuration > 0 ? Math.min(1, stepElapsed / stepDuration) : 0;
+  const totalSeconds = variantTotalSeconds(variant);
+
+  return (
+    <div className="flex flex-col gap-5 py-4">
+      {/* Compact header: step position + audio/caption controls */}
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm text-[var(--color-text-secondary)]">
+          Step {stepIndex + 1} of {steps.length}
+          <span className="hidden sm:inline"> · {variant.label}</span>
+        </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => {
+              setVoiceOn((v) => {
+                if (v) audioRef.current?.stopVoice();
+                return !v;
+              });
+            }}
+            aria-label={voiceOn ? "Mute voice guidance" : "Unmute voice guidance"}
+            title="Voice guidance"
+            className="p-2 rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-orange-50"
+          >
+            {voiceOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          </button>
+          {definition.ambience && (
+            <button
+              onClick={() => setAmbienceOn((a) => !a)}
+              aria-label={ambienceOn ? "Mute ambience" : "Unmute ambience"}
+              title="Background ambience"
+              className="p-2 rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-orange-50"
+            >
+              {ambienceOn ? <Music className="w-4 h-4" /> : <Music2 className="w-4 h-4 opacity-40" />}
+            </button>
+          )}
+          <button
+            onClick={() => setCaptionsOn((c) => !c)}
+            aria-label={captionsOn ? "Hide captions" : "Show captions"}
+            title="Captions"
+            className="p-2 rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-orange-50"
+          >
+            {captionsOn ? <Captions className="w-4 h-4" /> : <CaptionsOff className="w-4 h-4" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Step segments — filled, active (partially filled), upcoming */}
+      <div className="flex items-center gap-1" aria-hidden="true">
+        {steps.map((s, i) => (
+          <div
+            key={s.id}
+            className="h-1.5 flex-1 rounded-full bg-[var(--color-border)] overflow-hidden"
+          >
+            <div
+              className="h-full bg-gradient-to-r from-orange-500 to-amber-500 transition-all duration-300"
+              style={{
+                width:
+                  i < stepIndex ? "100%" : i === stepIndex ? `${stepProgress * 100}%` : "0%",
+              }}
+            />
+          </div>
+        ))}
+      </div>
+
+      {/* Stage */}
+      <div className="vedic-card p-8 min-h-[320px] flex flex-col items-center justify-center gap-5 text-center">
+        <h3 className="text-2xl font-bold text-[var(--color-text-primary)]">{step.title}</h3>
+        {step.instruction && (
+          <p className="text-[var(--color-text-secondary)] max-w-md">{step.instruction}</p>
+        )}
+
+        {(step.type === "timer" || step.type === "silence" || step.type === "transition") && (
+          <p
+            className={cn(
+              "font-bold tabular-nums text-[var(--color-text-primary)]",
+              step.type === "silence" ? "text-3xl opacity-60" : "text-5xl",
+            )}
+          >
+            {formatClock(remaining)}
+          </p>
+        )}
+
+        {step.type === "breathing" && step.breath && (
+          <BreathingStage elapsed={stepElapsed} pattern={step.breath} remaining={remaining} />
+        )}
+
+        {step.type === "counter" && (
+          <div className="flex flex-col items-center gap-4">
+            <p className="text-5xl font-bold tabular-nums text-[var(--color-text-primary)]">
+              {count}
+              {step.targetCount ? (
+                <span className="text-xl text-[var(--color-text-secondary)]">
+                  {" "}
+                  / {step.targetCount}
+                </span>
+              ) : null}
+            </p>
+            <Button
+              size="lg"
+              onClick={() => setCount((c) => c + 1)}
+              className="min-w-[160px]"
+            >
+              Count
+            </Button>
+          </div>
+        )}
+
+        {(step.type === "input" || step.type === "reflection") && (
+          <textarea
+            value={answers[step.id] ?? ""}
+            onChange={(e) => setAnswers((a) => ({ ...a, [step.id]: e.target.value }))}
+            placeholder={step.inputPlaceholder ?? "Write here…"}
+            rows={3}
+            className="w-full max-w-md px-4 py-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-card-bg)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none"
+          />
+        )}
+
+        {/* Synchronized caption for the latest cue. aria-live is the one,
+            restrained announcement channel — never per-second. */}
+        <p
+          aria-live="polite"
+          className={cn(
+            "min-h-[1.5rem] text-sm italic transition-opacity duration-500 max-w-md",
+            captionsOn && caption ? "opacity-100" : "opacity-0",
+            "text-amber-700",
+          )}
+        >
+          {captionsOn && caption ? caption.text : ""}
+        </p>
+      </div>
+
+      {/* Controls */}
+      <div className="flex items-center justify-between gap-2">
+        <Button variant="outline" onClick={goBack} disabled={stepIndex === 0}>
+          <ChevronLeft className="w-4 h-4 mr-1" /> Back
+        </Button>
+
+        <div className="flex items-center gap-2">
+          {timed ? (
+            <>
+              <Button onClick={togglePause} className="min-w-[120px]">
+                {paused ? (
+                  <>
+                    <Play className="w-4 h-4 mr-2" /> Resume
+                  </>
+                ) : (
+                  <>
+                    <Pause className="w-4 h-4 mr-2" /> Pause
+                  </>
+                )}
+              </Button>
+              {step.skippable && (
+                <Button variant="outline" onClick={advance} title="Skip this step">
+                  <SkipForward className="w-4 h-4" />
+                </Button>
+              )}
+            </>
+          ) : (
+            <Button
+              onClick={advance}
+              className="min-w-[140px]"
+              disabled={
+                step.type === "counter" &&
+                !!step.targetCount &&
+                count < step.targetCount &&
+                !step.skippable
+              }
+            >
+              {stepIndex === steps.length - 1 ? (
+                <>
+                  Complete <Check className="w-4 h-4 ml-1" />
+                </>
+              ) : (
+                <>
+                  Continue <ChevronRight className="w-4 h-4 ml-1" />
+                </>
+              )}
+            </Button>
+          )}
+        </div>
+
+        {/* Transcript drawer — every cue of the chosen variant, timestamped. */}
+        <details className="relative">
+          <summary
+            className="list-none cursor-pointer p-2 rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-orange-50 inline-flex"
+            title="Transcript"
+            aria-label="Show transcript"
+          >
+            <ListMusic className="w-4 h-4" />
+          </summary>
+          <div className="absolute right-0 bottom-full mb-2 w-72 max-h-64 overflow-y-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-card-bg)] p-4 shadow-xl z-20 text-left">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)] mb-2">
+              Transcript · {variant.label} ({formatClock(totalSeconds)})
+            </p>
+            {steps.map((s) => (
+              <div key={s.id} className="mb-2">
+                <p className="text-xs font-semibold text-[var(--color-text-primary)]">
+                  {s.title}
+                </p>
+                {(s.cues ?? []).map((c) => (
+                  <p key={c.id} className="text-xs text-[var(--color-text-secondary)]">
+                    <span className="tabular-nums text-amber-700">
+                      {formatClock(c.atSeconds)}
+                    </span>{" "}
+                    {c.text}
+                  </p>
+                ))}
+              </div>
+            ))}
+          </div>
+        </details>
+      </div>
+    </div>
+  );
+}
+
+/** Animated inhale/hold/exhale guide. Respects reduced motion by holding the
+ *  circle static and letting the phase word carry the rhythm. */
+function BreathingStage({
+  elapsed,
+  pattern,
+  remaining,
+}: {
+  elapsed: number;
+  pattern: NonNullable<SessionStep["breath"]>;
+  remaining: number;
+}) {
+  const { phase, cycleIndex } = breathPhaseAt(elapsed, pattern);
+  const label =
+    phase === "inhale" ? "Breathe in" : phase === "hold" ? "Hold" : phase === "exhale" ? "Breathe out" : "Rest";
+  const scale = phase === "inhale" || phase === "hold" ? 1.25 : 1;
+  const seconds =
+    phase === "inhale"
+      ? pattern.inhaleSeconds
+      : phase === "hold"
+        ? (pattern.holdSeconds ?? 0)
+        : phase === "exhale"
+          ? pattern.exhaleSeconds
+          : (pattern.holdOutSeconds ?? 0);
+
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <div className="relative flex items-center justify-center" style={{ height: 150 }}>
+        <div
+          className={cn(
+            "w-28 h-28 rounded-full bg-gradient-to-br shadow-xl flex items-center justify-center",
+            "motion-safe:transition-transform motion-safe:ease-in-out",
+            phase === "inhale" || phase === "hold"
+              ? "from-cyan-400 to-cyan-600"
+              : "from-amber-400 to-amber-600",
+          )}
+          style={{
+            transform: `scale(${scale})`,
+            transitionDuration: `${seconds}s`,
+          }}
+        >
+          <span className="text-white font-semibold text-sm">{label}</span>
+        </div>
+      </div>
+      <p className="text-sm text-[var(--color-text-secondary)]">
+        Cycle {cycleIndex + 1} · {formatClock(remaining)} left
+      </p>
+    </div>
+  );
+}

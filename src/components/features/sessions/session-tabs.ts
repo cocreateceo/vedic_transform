@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import type { SessionKey } from "@/lib/practice-routes";
 import { MorningRoutine } from "./morning-routine";
-import { MeditationTimer } from "./meditation-timer";
+import { MeditationSession } from "./meditation-session";
 import { BreathingPatterns } from "./breathing-patterns";
 import { FastingTimer } from "./fasting-timer";
 import { MovementTimer } from "./movement-timer";
@@ -61,7 +61,7 @@ export const SESSION_TABS: SessionTab[] = [
   { name: "Fasting", icon: UtensilsCrossed, component: FastingTimer, key: "fasting", duration: "16 h window" },
   { name: "Breathing", icon: Wind, component: BreathingPatterns, key: "breathing", duration: "6 min" },
   { name: "Movement", icon: Dumbbell, component: MovementTimer, key: "movement", duration: "15 min" },
-  { name: "Meditation", icon: Timer, component: MeditationTimer, key: "meditation", duration: "10 min" },
+  { name: "Meditation", icon: Timer, component: MeditationSession, key: "meditation", duration: "5–20 min" },
   { name: "Sandhya", icon: SunMedium, component: SandhyaPractice, key: "sandhya", duration: "8 min" },
   { name: "Brahman", icon: InfinityIcon, component: BrahmanPractice, key: "brahman", duration: "5 min" },
   { name: "Manifest", icon: Sparkles, component: ManifestationPractice, key: "manifestation", duration: "7 min" },
