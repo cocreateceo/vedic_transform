@@ -33,6 +33,15 @@ interface BreathingPattern {
   phases: { name: string; duration: number }[];
 }
 
+// Duration targets. A target auto-finishes the session into Reflect when
+// reached; "Open" preserves the original breathe-until-you-stop behavior.
+const DURATION_TARGETS = [
+  { id: "3", label: "3 min", seconds: 180 },
+  { id: "6", label: "6 min", seconds: 360 },
+  { id: "10", label: "10 min", seconds: 600 },
+  { id: "open", label: "Open", seconds: null },
+] as const;
+
 const PATTERNS: BreathingPattern[] = [
   {
     name: "basic",
@@ -65,6 +74,8 @@ const PATTERNS: BreathingPattern[] = [
 
 export function BreathingPatterns() {
   const [selectedPattern, setSelectedPattern] = useState(0);
+  const [selectedTarget, setSelectedTarget] = useState(1); // default 6 min
+  const [totalElapsed, setTotalElapsed] = useState(0);
   const [isActive, setIsActive] = useState(false);
   const [currentPhaseIndex, setCurrentPhaseIndex] = useState(0);
   const [phaseElapsed, setPhaseElapsed] = useState(0);
@@ -78,6 +89,8 @@ export function BreathingPatterns() {
   const [moodAfter, setMoodAfter] = useState<MoodValue | null>(null);
   const voiceRef = useRef<HTMLAudioElement | null>(null);
   const checkinFiredRef = useRef(false);
+  const totalElapsedRef = useRef(0);
+  const finishQueuedRef = useRef(false);
 
   // Stop any in-flight phrase before queueing the next one so we never overlap.
   const playVoice = useCallback((src: string) => {
@@ -135,6 +148,9 @@ export function BreathingPatterns() {
     setCurrentPhaseIndex(0);
     setPhaseElapsed(0);
     setCycleCount(0);
+    setTotalElapsed(0);
+    totalElapsedRef.current = 0;
+    finishQueuedRef.current = false;
     setKarmaAwarded(null);
     setReflecting(false);
     setSealed(false);
@@ -159,6 +175,7 @@ export function BreathingPatterns() {
       method: "POST",
       body: JSON.stringify({
         pillarSlug: SESSION_PILLAR,
+        durationMinutes: Math.max(1, Math.round(totalElapsedRef.current / 60)),
         moodBefore: moodLabel(moodBefore),
         moodAfter: moodLabel(moodAfter),
       }),
@@ -167,10 +184,37 @@ export function BreathingPatterns() {
       .catch(() => {});
   }, [moodBefore, moodAfter]);
 
+  const finishSession = useCallback(() => {
+    setIsActive(false);
+    stopVoice();
+    if (cycleCount >= MIN_CYCLES_FOR_CREDIT) {
+      setReflecting(true);
+    } else {
+      // Not enough practice to credit — return to ready without a check-in.
+      reset();
+    }
+  }, [cycleCount, stopVoice, reset]);
+
+  const targetSeconds = DURATION_TARGETS[selectedTarget].seconds;
+
   useEffect(() => {
     if (!isActive) return;
 
     const interval = setInterval(() => {
+      // Session-total clock for the duration target. Ref-based so the
+      // auto-finish check runs in the interval body, not a state updater.
+      totalElapsedRef.current += 0.1;
+      setTotalElapsed(totalElapsedRef.current);
+      if (
+        targetSeconds !== null &&
+        totalElapsedRef.current >= targetSeconds &&
+        !finishQueuedRef.current
+      ) {
+        finishQueuedRef.current = true;
+        finishSession();
+        return;
+      }
+
       setPhaseElapsed((prev) => {
         const newElapsed = prev + 0.1;
         if (newElapsed >= currentPhase.duration) {
@@ -201,18 +245,9 @@ export function BreathingPatterns() {
     pattern.phases,
     playPhaseVoice,
     soundEnabled,
+    targetSeconds,
+    finishSession,
   ]);
-
-  const finishSession = () => {
-    setIsActive(false);
-    stopVoice();
-    if (cycleCount >= MIN_CYCLES_FOR_CREDIT) {
-      setReflecting(true);
-    } else {
-      // Not enough practice to credit — return to ready without a check-in.
-      reset();
-    }
-  };
 
   const toggleSession = () => {
     if (isActive) {
@@ -346,6 +381,28 @@ export function BreathingPatterns() {
         ))}
       </div>
 
+      {/* Duration target selector */}
+      <div className="flex flex-wrap items-center justify-center gap-2 -mt-4">
+        {DURATION_TARGETS.map((t, i) => (
+          <button
+            key={t.id}
+            onClick={() => {
+              if (!isActive) setSelectedTarget(i);
+            }}
+            disabled={isActive}
+            className={cn(
+              "px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200",
+              selectedTarget === i
+                ? "bg-amber-100 text-amber-800 border border-amber-300"
+                : "bg-[var(--color-card-bg)] text-[var(--color-text-secondary)] hover:bg-orange-50 border border-[var(--color-border)]",
+              isActive && "opacity-50 cursor-not-allowed"
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
       {/* Breathing lotus — petals open on inhale, hold at bloom, close on exhale */}
       <div className="relative flex items-center justify-center" style={{ width: 320, height: 320 }}>
         <BreathingLotus
@@ -390,6 +447,17 @@ export function BreathingPatterns() {
             {pattern.phases.map((p) => p.duration).join(":")}
           </p>
           <p className="text-sm text-[var(--color-text-secondary)]">Pattern</p>
+        </div>
+        <div className="w-px h-12 bg-[var(--color-border)]" />
+        <div>
+          <p className="text-3xl font-bold text-[var(--color-text-primary)] tabular-nums">
+            {Math.floor(totalElapsed / 60)}:{String(Math.floor(totalElapsed % 60)).padStart(2, "0")}
+          </p>
+          <p className="text-sm text-[var(--color-text-secondary)]">
+            {targetSeconds !== null
+              ? `of ${Math.floor(targetSeconds / 60)} min`
+              : "Time"}
+          </p>
         </div>
       </div>
 

@@ -59,11 +59,17 @@ import { SessionAudio } from "./session-audio";
 
 type Phase = "idle" | "preparing" | "running" | "completing" | "completed";
 
-/** Props a custom step component receives from the engine. */
+/** Props a custom step component receives from the engine. A renderer on a
+ *  `custom` step IS the stage; on a timed step it decorates the stage (e.g.
+ *  Brahman's expanding rings above the countdown), driven by the clock. */
 export interface StepRenderApi {
   advance: () => void;
   paused: boolean;
   voiceOn: boolean;
+  /** Seconds elapsed in the current step (0 for untimed steps). */
+  elapsed: number;
+  /** The step's duration, 0 when untimed. */
+  durationSeconds: number;
 }
 
 export type StepRenderers = Record<string, ComponentType<StepRenderApi>>;
@@ -523,7 +529,7 @@ export function GuidedSessionEngine({
   const remaining = Math.max(0, stepDuration - stepElapsed);
   const stepProgress = timed && stepDuration > 0 ? Math.min(1, stepElapsed / stepDuration) : 0;
   const totalSeconds = variantTotalSeconds(variant);
-  const CustomStep = step.type === "custom" ? stepRenderers?.[step.id] : undefined;
+  const StepExtra = stepRenderers?.[step.id];
   const allChecked = step.type === "checklist" && (step.items ?? []).length === checked.size;
 
   return shell(
@@ -600,6 +606,16 @@ export function GuidedSessionEngine({
         <h3 className={cn("text-2xl font-bold", tPrimary)}>{step.title}</h3>
         {step.instruction && (
           <p className={cn("max-w-md", tSecondary)}>{step.instruction}</p>
+        )}
+
+        {StepExtra && (
+          <StepExtra
+            advance={advance}
+            paused={paused}
+            voiceOn={voiceOn}
+            elapsed={stepElapsed}
+            durationSeconds={stepDuration}
+          />
         )}
 
         {(step.type === "timer" || step.type === "silence" || step.type === "transition") && (
@@ -709,8 +725,6 @@ export function GuidedSessionEngine({
             )}
           />
         )}
-
-        {CustomStep && <CustomStep advance={advance} paused={paused} voiceOn={voiceOn} />}
 
         {/* Synchronized caption for the latest cue. aria-live is the one,
             restrained announcement channel — never per-second. */}

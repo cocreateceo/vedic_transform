@@ -33,7 +33,7 @@ import { BreathingPatterns } from "./breathing-patterns";
 import { FastingTimer } from "./fasting-timer";
 import { MovementTimer } from "./movement-timer";
 import { SandhyaSession } from "./sandhya-session";
-import { BrahmanPractice } from "./brahman-practice";
+import { BrahmanSession } from "./brahman-session";
 import { ManifestationPractice } from "./manifestation-practice";
 import { SleepSession } from "./sleep-session";
 import { YogaFlow } from "./yoga-flow";
@@ -59,11 +59,11 @@ export const SESSION_TABS: SessionTab[] = [
   // The nine pillar practices — order locked to SESSION_KEYS.
   { name: "Morning Routine", icon: Sun, component: MorningRoutine, key: "morning-routine", duration: "12 min" },
   { name: "Fasting", icon: UtensilsCrossed, component: FastingTimer, key: "fasting", duration: "16 h window" },
-  { name: "Breathing", icon: Wind, component: BreathingPatterns, key: "breathing", duration: "6 min" },
+  { name: "Breathing", icon: Wind, component: BreathingPatterns, key: "breathing", duration: "3–10 min" },
   { name: "Movement", icon: Dumbbell, component: MovementTimer, key: "movement", duration: "15 min" },
   { name: "Meditation", icon: Timer, component: MeditationSession, key: "meditation", duration: "5–20 min" },
   { name: "Sandhya", icon: SunMedium, component: SandhyaSession, key: "sandhya", duration: "12 min" },
-  { name: "Brahman", icon: InfinityIcon, component: BrahmanPractice, key: "brahman", duration: "5 min" },
+  { name: "Brahman", icon: InfinityIcon, component: BrahmanSession, key: "brahman", duration: "5–15 min" },
   { name: "Manifest", icon: Sparkles, component: ManifestationPractice, key: "manifestation", duration: "7 min" },
   { name: "Sleep", icon: Moon, component: SleepSession, key: "sleep", duration: "10–30 min" },
   // Later additions — appended so the pillar indices above stay valid.

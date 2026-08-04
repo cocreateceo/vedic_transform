@@ -3,10 +3,15 @@ import { MEDITATION_SESSION } from "./meditation";
 import { NIDRA_SESSION } from "./nidra";
 import { SLEEP_SESSION } from "./sleep";
 import { SANDHYA_SESSION } from "./sandhya";
+import { BRAHMAN_SESSION } from "./brahman";
 import { variantTotalSeconds } from "../engine/engine-core";
 import type { SessionDefinition } from "../engine/types";
 
-const TIMED_EXACT: SessionDefinition[] = [MEDITATION_SESSION, NIDRA_SESSION];
+const TIMED_EXACT: SessionDefinition[] = [
+  MEDITATION_SESSION,
+  NIDRA_SESSION,
+  BRAHMAN_SESSION,
+];
 // Sleep's checklist and Sandhya's mala are untimed, so their stated minutes
 // are a floor for the timed portion, not an exact equality.
 const TIMED_WITHIN: SessionDefinition[] = [SLEEP_SESSION, SANDHYA_SESSION];
