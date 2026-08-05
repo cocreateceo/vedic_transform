@@ -190,6 +190,11 @@ const INTENTION: SessionStep = {
   skippable: true,
   skipLabel: "Skip Manifestation",
   skipScope: "section",
+  // A visualization belongs to the intention it rehearsed: committing a
+  // CHANGED intention resets it; an unchanged save resets nothing.
+  invalidatesOnChange: ["visualize"],
+  invalidateAnnouncement:
+    "Intention updated. Repeat the visualization for this intention.",
 };
 
 // Visualization focus segments — presentation only, proportional to the
@@ -221,6 +226,7 @@ function visualize(durationSeconds: number): SessionStep {
     skippable: true,
     requireConfirm: true,
     continueLabel: "Carry This Intention",
+    requiresStepId: "intention",
     enterAudioTranscript:
       "Read your intention quietly — let the words settle without forcing an image. Picture one ordinary moment today when this intention may matter. Notice your posture, tone, pace, and attention. See yourself taking the smallest useful action within your control. Then let the image go: keep the intention and the next step. You do not need to control every outcome.",
   };

@@ -196,13 +196,21 @@ function IntentionStage() {
 /** Visualization: the committed intention as private real text above five
  *  clock-derived focus segments and a seed-to-first-step path. The text
  *  never enters audio, transcripts, or analytics. */
-function VisualizeStage({ elapsed, durationSeconds, answers }: StepRenderApi) {
+function VisualizeStage({ elapsed, durationSeconds, answers, goBack }: StepRenderApi) {
   const intention = answers["intention"]?.trim();
   if (!intention) {
     return (
-      <p className="max-w-md text-sm text-amber-700">
-        Set an intention before beginning the visualization — go back one step.
-      </p>
+      <div className="flex flex-col items-center gap-3">
+        <p className="max-w-md text-sm text-amber-700">
+          Set an intention before beginning the visualization.
+        </p>
+        <button
+          onClick={goBack}
+          className="px-4 py-2 rounded-xl text-sm font-semibold border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+        >
+          Return to Set Intention
+        </button>
+      </div>
     );
   }
   const segments = visualizationSegments(durationSeconds);

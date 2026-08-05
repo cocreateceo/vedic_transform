@@ -78,6 +78,15 @@ export interface SessionStep {
   /** "section": skipping this step skips its whole rail section and jumps
    *  past it (e.g. Skip Manifestation from the intention step). */
   skipScope?: "step" | "section";
+  /** Steps whose completed/skipped status resets when THIS step's committed
+   *  value actually changes on re-save (normalized comparison) — a
+   *  visualization belongs to the intention it rehearsed. */
+  invalidatesOnChange?: string[];
+  /** Announced when invalidation fires. */
+  invalidateAnnouncement?: string;
+  /** This step may not run without a committed value from the named step —
+   *  a restored run landing here without one re-enters that step instead. */
+  requiresStepId?: string;
   /** "split" renders the step's decoration beside the content (40/60) on
    *  desktop instead of stacked above it. Needs a step renderer. */
   layout?: "center" | "split";

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 // The shared guided-session runtime.
 //
@@ -6,14 +6,14 @@
 // steps, cues, and durations; this component runs any of them through the same
 // predictable lifecycle:
 //
-//   idle → preparing → running (⇄ paused) → completing → completed
+//   idle â†’ preparing â†’ running (â‡„ paused) â†’ completing â†’ completed
 //
 // The clock is anchored to Date.now() (see engine-core.elapsedSeconds), so a
 // backgrounded tab or a sleeping device never desyncs the practice; cues that
 // were missed while hidden fire once, together, with only the latest voiced.
 //
 // Dark practices (Sleep, Nidra, Sandhya) set definition.theme = "dark" and
-// render light-on-gradient with a gentler completion — no bright celebration
+// render light-on-gradient with a gentler completion â€” no bright celebration
 // before bed. Practices with bespoke interactions (the Sandhya mala) keep
 // them by passing `stepRenderers` keyed by step id.
 
@@ -75,6 +75,9 @@ type Phase = "idle" | "preparing" | "running" | "completing" | "completed";
  *  Brahman's expanding rings above the countdown), driven by the clock. */
 export interface StepRenderApi {
   advance: () => void;
+  /** Navigate to the previous step (paused, voice stopped â€” same rules as
+   *  the Back button). For guard screens like "Return to Set Intention". */
+  goBack: () => void;
   paused: boolean;
   voiceOn: boolean;
   /** Seconds elapsed in the current step (0 for untimed steps). */
@@ -82,7 +85,7 @@ export interface StepRenderApi {
   /** The step's duration, 0 when untimed. */
   durationSeconds: number;
   /** Current reflection/input values by step id (e.g. the committed
-   *  intention shown during visualization). Private text — renderers must
+   *  intention shown during visualization). Private text â€” renderers must
    *  never log it, send it to analytics, or feed it to TTS. */
   answers: Record<string, string>;
 }
@@ -104,7 +107,7 @@ function loadStoredRun(userScope: string, sessionId: string): StoredRun | null {
       Date.now(),
     );
     // Any failed check (owner mismatch, wrong session, bad schema, stale)
-    // deletes the record — and its contents are never logged.
+    // deletes the record â€” and its contents are never logged.
     if (!run) localStorage.removeItem(key);
     return run;
   } catch {
@@ -138,6 +141,9 @@ export function GuidedSessionEngine({
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
   const [skippedIds, setSkippedIds] = useState<Set<string>>(new Set());
+  // Values actually saved via the step's primary action. Drafts (answers)
+  // are never journaled; only these are.
+  const [committedValues, setCommittedValues] = useState<Record<string, string>>({});
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [moodBefore, setMoodBefore] = useState<MoodValue | null>(null);
   const [moodAfter, setMoodAfter] = useState<MoodValue | null>(null);
@@ -145,11 +151,11 @@ export function GuidedSessionEngine({
   const [sealed, setSealed] = useState(false);
   const [storedRun, setStoredRun] = useState<StoredRun | null>(null);
   const [practicedSeconds, setPracticedSeconds] = useState(0);
-  // One restrained live-region line per section transition — never per
+  // One restrained live-region line per section transition â€” never per
   // second, never per animation frame.
   const [announcement, setAnnouncement] = useState("");
 
-  // Clock anchors — refs, not state: they change on pause/resume, not per tick.
+  // Clock anchors â€” refs, not state: they change on pause/resume, not per tick.
   const accumulatedRef = useRef(0);
   const resumedAtRef = useRef<number | null>(null);
   const prevElapsedRef = useRef(0);
@@ -158,7 +164,7 @@ export function GuidedSessionEngine({
   const checkinFiredRef = useRef(false);
   const audioRef = useRef<SessionAudio | null>(null);
   // Transition lock: holds the step id an advance originated from. A second
-  // activation from the same step — pointer, keyboard repeat, or touch — is
+  // activation from the same step â€” pointer, keyboard repeat, or touch â€” is
   // ignored until the engine has actually moved on. Cleared on arrival.
   const pendingAdvanceFromRef = useRef<string | null>(null);
   const voiceOnRef = useRef(voiceOn);
@@ -167,7 +173,7 @@ export function GuidedSessionEngine({
   }, [voiceOn]);
 
   // Storage scope: the authenticated user's immutable id. While auth is
-  // loading there is NO scope — no reads, no writes, no legacy fallback.
+  // loading there is NO scope â€” no reads, no writes, no legacy fallback.
   const { user, isLoading: authLoading } = useAuth();
   const userScope = !authLoading && user ? (user as { id: string }).id : null;
   const userScopeRef = useRef<string | null>(null);
@@ -176,6 +182,7 @@ export function GuidedSessionEngine({
     // in-memory state before anything renders under the new identity.
     if (userScopeRef.current && userScopeRef.current !== userScope) {
       setAnswers({});
+      setCommittedValues({});
       setStoredRun(null);
       setPhase("idle");
       audioRef.current?.stopVoice();
@@ -211,7 +218,7 @@ export function GuidedSessionEngine({
 
   useEffect(() => {
     if (!userScope) return; // auth loading or signed out: no restore
-    // Legacy unscoped records can't prove their owner — delete unread.
+    // Legacy unscoped records can't prove their owner â€” delete unread.
     try {
       localStorage.removeItem(legacyResumeStorageKey(definition.id));
     } catch {}
@@ -245,13 +252,14 @@ export function GuidedSessionEngine({
         checked: Array.from(checked),
         count,
         answers,
+        committedValues,
       };
       localStorage.setItem(
         resumeStorageKey(scope, definition.id),
         JSON.stringify(makeStoredRunEnvelope(scope, definition.id, run)),
       );
     } catch {}
-  }, [definition.id, variant.id, stepIndex, moodBefore, checked, count, answers, userScope]);
+  }, [definition.id, variant.id, stepIndex, moodBefore, checked, count, answers, committedValues, userScope]);
 
   // A refresh mid-practice should offer Resume, not lose the run.
   useEffect(() => {
@@ -291,7 +299,7 @@ export function GuidedSessionEngine({
     clearStoredRun();
     setPracticedSeconds(totalPracticedRef.current);
     setPhase("completing");
-    // A completion voice when the session has one; otherwise a soft bell —
+    // A completion voice when the session has one; otherwise a soft bell â€”
     // skipped for dark (bedtime) sessions.
     if (voiceOnRef.current) {
       if (definition.completionAudioSrc) audio().playVoice(definition.completionAudioSrc);
@@ -307,7 +315,7 @@ export function GuidedSessionEngine({
       if (pendingAdvanceFromRef.current === fromStepId && fromStepId !== null) return;
       pendingAdvanceFromRef.current = fromStepId;
       // Bank the practiced time of the step we're leaving, and record how it
-      // ended — the phase rail reads these to style its sections.
+      // ended â€” the phase rail reads these to style its sections.
       totalPracticedRef.current += elapsedSeconds(
         Date.now(),
         accumulatedRef.current,
@@ -329,13 +337,35 @@ export function GuidedSessionEngine({
           Math.max(...skipIds.map((id) => steps.findIndex((s) => s.id === id))) + 1;
       }
       if (leaving) {
+        let invalidated = false;
+        if (!markSkipped && leaving.journalField) {
+          const value = answers[leaving.id] ?? "";
+          const prevCommitted = committedValues[leaving.id];
+          // Re-saving a CHANGED value resets the steps that depended on the
+          // old one (normalized comparison â€” an unchanged save resets
+          // nothing). E.g. a new intention invalidates its visualization.
+          if (
+            prevCommitted !== undefined &&
+            prevCommitted.trim() !== value.trim() &&
+            leaving.invalidatesOnChange?.length
+          ) {
+            invalidated = true;
+            const clear = new Set(leaving.invalidatesOnChange);
+            setCompletedIds((prev) => new Set([...prev].filter((id) => !clear.has(id))));
+            setSkippedIds((prev) => new Set([...prev].filter((id) => !clear.has(id))));
+          }
+          setCommittedValues((prev) => ({ ...prev, [leaving.id]: value }));
+        }
         if (markSkipped) setSkippedIds((prev) => new Set([...prev, ...skipIds]));
         else setCompletedIds((prev) => new Set(prev).add(leaving.id));
         const next = steps[targetIndex];
         setAnnouncement(
           markSkipped
             ? `${section ? section.label : leaving.title} skipped. You can return to it later.`
-            : `${leaving.title} completed.${next ? ` Moving to ${next.title}.` : ""}`,
+            : invalidated
+              ? (leaving.invalidateAnnouncement ??
+                `${leaving.title} updated. Repeat the steps that depend on it.`)
+              : `${leaving.title} completed.${next ? ` Moving to ${next.title}.` : ""}`,
         );
       }
       if (targetIndex >= steps.length) {
@@ -343,17 +373,17 @@ export function GuidedSessionEngine({
         return;
       }
       enterStep(targetIndex);
-      // Forward arrival is the one path that speaks a step's entry clip —
+      // Forward arrival is the one path that speaks a step's entry clip â€”
       // revisits and resumes re-enter paused and stay silent.
       const arrived = steps[targetIndex];
       if (arrived?.enterAudioSrc && voiceOnRef.current)
         audio().playVoice(arrived.enterAudioSrc);
     },
-    [stepIndex, steps, enterStep, finishSession, audio, definition.sections],
+    [stepIndex, steps, enterStep, finishSession, audio, definition.sections, answers, committedValues],
   );
 
   /** Shared navigation for Back and rail selections: voice stops, the clock
-   *  does NOT restart on its own — a timed step re-entered this way waits
+   *  does NOT restart on its own â€” a timed step re-entered this way waits
    *  for an explicit Resume. */
   const navigateToStep = useCallback((index: number) => {
     audioRef.current?.stopVoice();
@@ -436,15 +466,29 @@ export function GuidedSessionEngine({
       if (resume) {
         setVariantId(resume.variantId);
         if (resume.moodBefore) setMoodBefore(resume.moodBefore as MoodValue);
-        setStepIndex(resume.stepIndex);
+        // A step that requires another step's COMMITTED value (draft never
+        // counts) cannot be resumed without it â€” re-enter that step instead
+        // so no timer or audio starts on an invalid state.
+        let resumeIndex = resume.stepIndex;
+        const target = steps[resumeIndex];
+        if (
+          target?.requiresStepId &&
+          !(resume.committedValues?.[target.requiresStepId] ?? "").trim()
+        ) {
+          const reqIdx = steps.findIndex((s) => s.id === target.requiresStepId);
+          if (reqIdx >= 0) resumeIndex = reqIdx;
+        }
+        setStepIndex(resumeIndex);
+        setCommittedValues(resume.committedValues ?? {});
         // Steps behind the resume point count as completed for the rail.
-        setCompletedIds(new Set(steps.slice(0, resume.stepIndex).map((s) => s.id)));
+        setCompletedIds(new Set(steps.slice(0, resumeIndex).map((s) => s.id)));
         setSkippedIds(new Set());
-        accumulatedRef.current = resume.stepAccumulated;
+        const banked = resumeIndex === resume.stepIndex ? resume.stepAccumulated : 0;
+        accumulatedRef.current = banked;
         resumedAtRef.current = Date.now();
-        prevElapsedRef.current = resume.stepAccumulated;
+        prevElapsedRef.current = banked;
         firedRef.current = new Set();
-        setStepElapsed(resume.stepAccumulated);
+        setStepElapsed(banked);
         setCaption(null);
         setCount(resume.count ?? 0);
         setChecked(new Set(resume.checked ?? []));
@@ -455,7 +499,7 @@ export function GuidedSessionEngine({
         setCompletedIds(new Set());
         setSkippedIds(new Set());
         resetStepClock(isTimedStep(steps[0]));
-        // Start is a user gesture — the first step's entry clip may speak.
+        // Start is a user gesture â€” the first step's entry clip may speak.
         if (steps[0]?.enterAudioSrc && voiceOnRef.current)
           audio().playVoice(steps[0].enterAudioSrc);
       }
@@ -510,7 +554,7 @@ export function GuidedSessionEngine({
     setPhase("completed");
   }, [steps, answers, definition.pillarSlug, moodBefore, moodAfter]);
 
-  // ── Phase rail ──────────────────────────────────────────────────────
+  // â”€â”€ Phase rail â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const resolvedSections = useMemo(
     () => resolveSections(definition.sections, steps),
     [definition.sections, steps],
@@ -521,7 +565,7 @@ export function GuidedSessionEngine({
     const inReflect = phase === "completing";
     const done = phase === "completed";
     // Past the last step, every real section sits behind the virtual
-    // Reflect item — index length pushes them all into completed/skipped.
+    // Reflect item â€” index length pushes them all into completed/skipped.
     const effectiveActive =
       inReflect || done ? resolvedSections.length : activeSectionIndex;
     const items: PhaseRailItem[] = resolvedSections.map((sec, i) => {
@@ -568,7 +612,7 @@ export function GuidedSessionEngine({
       node
     );
 
-  // ── Screens ─────────────────────────────────────────────────────────
+  // â”€â”€ Screens â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   if (phase === "idle") {
     return shell(<SessionIntro {...intro} onBegin={() => setPhase("preparing")} />);
@@ -587,7 +631,7 @@ export function GuidedSessionEngine({
             )}
           >
             <p className={cn("text-sm", dark ? "text-white/90" : "text-amber-800")}>
-              You have a practice in progress —{" "}
+              You have a practice in progress â€”{" "}
               <span className="font-semibold">step {storedRun.stepIndex + 1}</span>,{" "}
               {formatClock(storedRun.stepAccumulated)} in.
             </p>
@@ -629,7 +673,7 @@ export function GuidedSessionEngine({
         <MoodCheck
           value={moodBefore}
           onChange={setMoodBefore}
-          prompt="Before you begin — how do you feel?"
+          prompt="Before you begin â€” how do you feel?"
           light={dark}
         />
 
@@ -698,7 +742,7 @@ export function GuidedSessionEngine({
             )}
             {sealed && karmaAwarded === 0 && (
               <p className={cn("text-xs", dark ? "text-white/60" : "text-gray-500")}>
-                Already checked in today — this practice is recorded.
+                Already checked in today â€” this practice is recorded.
               </p>
             )}
             {definition.pillarSlug && (
@@ -719,7 +763,7 @@ export function GuidedSessionEngine({
     );
   }
 
-  // ── Running ─────────────────────────────────────────────────────────
+  // â”€â”€ Running â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   if (!step) return null;
   const remaining = Math.max(0, stepDuration - stepElapsed);
@@ -730,7 +774,7 @@ export function GuidedSessionEngine({
   const split = step.layout === "split" && !!StepExtra;
   // Internal progress is a property of the ACTIVE section: it appears only
   // while the user is inside a section spanning several engine steps, and
-  // its segments represent that section's steps alone — the rail already
+  // its segments represent that section's steps alone â€” the rail already
   // tells the whole-session story.
   const activeSection = resolvedSections[activeSectionIndex];
   const activeSectionStepIndices = (activeSection?.presentStepIds ?? [])
@@ -744,7 +788,7 @@ export function GuidedSessionEngine({
       <div className="flex items-center justify-between gap-3">
         <span className={cn("text-sm", tSecondary)}>
           Step {stepIndex + 1} of {steps.length}
-          <span className="hidden sm:inline"> · {variant.label}</span>
+          <span className="hidden sm:inline"> Â· {variant.label}</span>
         </span>
         <div className="flex items-center gap-1.5">
           <button
@@ -781,12 +825,12 @@ export function GuidedSessionEngine({
         </div>
       </div>
 
-      {/* The Session Phase Rail — macro-sections only; the stage below owns
+      {/* The Session Phase Rail â€” macro-sections only; the stage below owns
           per-cycle and per-cue detail. Rail selections and Back share
           navigateToStep, so they can never disagree. */}
       <SessionPhaseRail items={railItems} dark={dark} onSelect={onSelectSection} />
 
-      {/* Thin internal progress — only while the ACTIVE section spans
+      {/* Thin internal progress â€” only while the ACTIVE section spans
           several engine steps, and only for those steps. */}
       {showStepStrip && (
       <div className="flex items-center gap-1 -mt-2" aria-hidden="true">
@@ -824,6 +868,7 @@ export function GuidedSessionEngine({
           <div className="sm:col-span-2 flex items-center justify-center" aria-hidden="true">
             <StepExtra
               advance={advance}
+              goBack={goBack}
               paused={paused}
               voiceOn={voiceOn}
               elapsed={stepElapsed}
@@ -859,6 +904,7 @@ export function GuidedSessionEngine({
         {!split && StepExtra && (
           <StepExtra
             advance={advance}
+            goBack={goBack}
             paused={paused}
             voiceOn={voiceOn}
             elapsed={stepElapsed}
@@ -965,7 +1011,7 @@ export function GuidedSessionEngine({
             value={answers[step.id] ?? ""}
             onChange={(e) => setAnswers((a) => ({ ...a, [step.id]: e.target.value }))}
             onKeyDown={(e) => {
-              // Ctrl/Cmd+Enter saves — but never during IME composition,
+              // Ctrl/Cmd+Enter saves â€” but never during IME composition,
               // and never past the validation rule.
               if (e.nativeEvent.isComposing) return;
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
@@ -976,7 +1022,7 @@ export function GuidedSessionEngine({
             }}
             dir="auto"
             aria-label={step.title}
-            placeholder={step.inputPlaceholder ?? "Write here…"}
+            placeholder={step.inputPlaceholder ?? "Write hereâ€¦"}
             rows={3}
             className={cn(
               "w-full max-w-md px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none",
@@ -988,7 +1034,7 @@ export function GuidedSessionEngine({
         )}
 
         {/* Synchronized caption for the latest cue. aria-live is the one,
-            restrained announcement channel — never per-second. */}
+            restrained announcement channel â€” never per-second. */}
         <p
           aria-live="polite"
           className={cn(
@@ -1000,7 +1046,7 @@ export function GuidedSessionEngine({
           {captionsOn && caption ? caption.text : ""}
         </p>
 
-        {/* Quiet manual replay for the step's entry guidance — never changes
+        {/* Quiet manual replay for the step's entry guidance â€” never changes
             progress, always a user gesture, ducks ambience like any voice. */}
         {step.enterAudioSrc && (
           <button
@@ -1073,7 +1119,7 @@ export function GuidedSessionEngine({
                   count < step.targetCount &&
                   !step.skippable) ||
                 (step.type === "checklist" && !allChecked && !step.skippable) ||
-                // A journaled input can't save whitespace — only when a
+                // A journaled input can't save whitespace â€” only when a
                 // visible skip path exists, so nobody gets trapped.
                 (step.type === "input" &&
                   !!step.journalField &&
@@ -1110,7 +1156,7 @@ export function GuidedSessionEngine({
           )}
         </div>
 
-        {/* Transcript drawer — entry-audio lines plus every timed cue of the
+        {/* Transcript drawer â€” entry-audio lines plus every timed cue of the
             chosen variant. Hidden entirely when there's nothing to read. */}
         {steps.some((s) => (s.cues?.length ?? 0) > 0 || s.enterAudioTranscript) && (
         <details className="relative">
@@ -1130,7 +1176,7 @@ export function GuidedSessionEngine({
             )}
           >
             <p className={cn("text-xs font-semibold uppercase tracking-wide mb-2", tSecondary)}>
-              Transcript · {variant.label} ({formatClock(totalSeconds)})
+              Transcript Â· {variant.label} ({formatClock(totalSeconds)})
             </p>
             {steps
               .filter((s) => (s.cues?.length ?? 0) > 0 || s.enterAudioTranscript)
@@ -1209,8 +1255,9 @@ function BreathingStage({
         </div>
       </div>
       <p className={cn("text-sm", secondaryClass)}>
-        Cycle {cycleIndex + 1} · {formatClock(remaining)} left
+        Cycle {cycleIndex + 1} Â· {formatClock(remaining)} left
       </p>
     </div>
   );
 }
+

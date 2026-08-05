@@ -105,6 +105,9 @@ export interface StoredRun {
   /** Reflection/input drafts, keyed by step id. Drafts survive refresh but
    *  never imply completion and are journaled only on an explicit save. */
   answers?: Record<string, string>;
+  /** Values actually committed via each step's save action — the journal
+   *  source of truth. A draft alone is never committed. */
+  committedValues?: Record<string, string>;
 }
 
 const RESUME_TTL_MS = 12 * 60 * 60 * 1000;
