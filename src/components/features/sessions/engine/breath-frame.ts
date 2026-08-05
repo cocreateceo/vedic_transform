@@ -131,6 +131,27 @@ export function withoutHolds(pattern: TrainerPattern): TrainerPattern {
 }
 
 /**
+ * The cycle window actually used once holds are removed mid-run (or from
+ * the start with skipAt = 0). Whole original cycles run up to the next
+ * boundary after skipAt, then whole no-hold cycles fill what remains; any
+ * remainder seconds fall through to the closing segment so the practice
+ * still never ends mid-breath and the step total stays exact.
+ */
+export function effectivePracticeSeconds(
+  practiceSeconds: number,
+  pattern: TrainerPattern,
+  skipAt: number | null,
+): number {
+  if (skipAt === null) return practiceSeconds;
+  const noHold = withoutHolds(pattern);
+  if (noHold === pattern) return practiceSeconds;
+  const cycA = cycleSeconds(pattern);
+  const boundary = Math.min(practiceSeconds, Math.ceil(skipAt / cycA) * cycA);
+  const cycB = cycleSeconds(noHold);
+  return boundary + Math.floor((practiceSeconds - boundary) / cycB) * cycB;
+}
+
+/**
  * Which guidance a phase boundary gets under a voice schedule.
  * - "full": voice on cycles 0–1 and the final two, reminders elsewhere
  * - "light": voice on cycle 0 and the final two

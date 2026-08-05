@@ -8,9 +8,14 @@ import { BREATH_PATTERNS, buildBreathingDefinition } from "./breathing";
 import {
   MORNING_SESSION,
   MORNING_CENTERING,
+  awarenessSegments,
   breathworkBookends,
 } from "./morning";
-import { cycleSeconds, withoutHolds } from "../engine/breath-frame";
+import {
+  cycleSeconds,
+  effectivePracticeSeconds,
+  withoutHolds,
+} from "../engine/breath-frame";
 import { variantTotalSeconds } from "../engine/engine-core";
 import type { SessionDefinition } from "../engine/types";
 
@@ -165,6 +170,56 @@ describe("session definitions", () => {
     expect(bw.enterAudioTranscript).toContain("This pattern repeats");
   });
 
+  test("Breathwork no-hold mode: whole 10s cycles, remainder to closing, totals exact", () => {
+    for (const v of MORNING_SESSION.durationVariants) {
+      const d = v.steps.find((s) => s.id === "breathwork")!.durationSeconds!;
+      const { prep, closing } = breathworkBookends(d);
+      const raw = d - prep - closing;
+      // Holds removed from the start (skipAt = 0): no-hold cycle is 10s.
+      const eff = effectivePracticeSeconds(raw, MORNING_CENTERING, 0);
+      expect(eff % 10, `duration ${d}`).toBe(0);
+      expect(eff).toBeLessThanOrEqual(raw);
+      // The remainder (raw - eff) is absorbed by closing; prep + eff +
+      // (closing + remainder) still equals the exact variant total.
+      expect(prep + eff + (closing + (raw - eff))).toBe(d);
+    }
+    // Mid-run removal: whole original cycles to the boundary, whole no-hold
+    // cycles after, remainder ≥ 0.
+    expect(effectivePracticeSeconds(72, MORNING_CENTERING, 30)).toBe(36 + 30);
+    expect(effectivePracticeSeconds(72, MORNING_CENTERING, null)).toBe(72);
+  });
+
+  test("Awareness: durations preserved, one confirm-gated step, exact segments", () => {
+    const durations = MORNING_SESSION.durationVariants.map(
+      (v) => v.steps.find((s) => s.id === "awareness")!.durationSeconds!,
+    );
+    // Existing totals untouched.
+    expect(durations).toEqual([45, 60, 120]);
+    for (const d of durations) {
+      const segs = awarenessSegments(d);
+      expect(segs.map((s) => s.id)).toEqual([
+        "arrive", "body", "breath", "senses", "mind", "integrate",
+      ]);
+      // Contiguous, ordered, and summing exactly to the total — rounding
+      // remainder lands in Integrate.
+      let at = 0;
+      for (const s of segs) {
+        expect(s.atSeconds).toBe(at);
+        expect(s.durationSeconds).toBeGreaterThan(0);
+        at += s.durationSeconds;
+      }
+      expect(at).toBe(d);
+    }
+    const aw = MORNING_SESSION.durationVariants[0].steps.find(
+      (s) => s.id === "awareness",
+    )!;
+    expect(aw.requireConfirm).toBe(true);
+    expect(aw.continueLabel).toBe("I Am Aware");
+    // No invented input or journal field — observation only.
+    expect(aw.journalField).toBeUndefined();
+    expect(aw.enterAudioTranscript).toContain("natural rhythm");
+  });
+
   test("Morning steps carry intentional action labels", () => {
     const std = MORNING_SESSION.durationVariants.find((v) => v.id === "12")!;
     const labels = Object.fromEntries(
@@ -174,6 +229,7 @@ describe("session definitions", () => {
       wake: "I Am Present",
       hydrate: "I Drank My Water",
       breathwork: "I Am Centered",
+      awareness: "I Am Aware",
       gratitude: "Save My Gratitude",
       intention: "Set My Intention",
     });

@@ -93,6 +93,40 @@ function breathwork(durationSeconds: number): SessionStep {
   };
 }
 
+// Awareness focus segments — presentation state inside ONE engine step.
+// Never rail sections, never engine navigation. Proportional to the
+// variant's total (longer variants add silence, not speech); integer
+// rounding remainder lands in Integrate so the total stays exact.
+export interface AwarenessSegment {
+  id: string;
+  label: string;
+  text: string;
+  atSeconds: number;
+  durationSeconds: number;
+}
+
+const AWARENESS_SCRIPT = [
+  { id: "arrive", label: "Arrive", ratio: 0.1, text: "Let your breath return to its natural rhythm. Notice this moment without trying to change it." },
+  { id: "body", label: "Body", ratio: 0.2, text: "Notice where your body meets the surface beneath you. Let your jaw and shoulders be as they are." },
+  { id: "breath", label: "Breath", ratio: 0.17, text: "Notice one natural inhale and one natural exhale. There is no need to control the rhythm." },
+  { id: "senses", label: "Senses", ratio: 0.17, text: "Notice the nearest sound. Then allow your awareness to include a sound farther away." },
+  { id: "mind", label: "Mind", ratio: 0.21, text: "Notice the thought, feeling, or quality of energy that is present. Nothing needs to be fixed." },
+  { id: "integrate", label: "This Moment", ratio: 0.15, text: "Body, breath, surroundings, and mind are all part of this moment. Carry this awareness gently into your morning." },
+];
+
+export function awarenessSegments(totalSeconds: number): AwarenessSegment[] {
+  let at = 0;
+  return AWARENESS_SCRIPT.map((s, i) => {
+    const isLast = i === AWARENESS_SCRIPT.length - 1;
+    const duration = isLast
+      ? totalSeconds - at
+      : Math.floor(totalSeconds * s.ratio);
+    const seg = { id: s.id, label: s.label, text: s.text, atSeconds: at, durationSeconds: duration };
+    at += duration;
+    return seg;
+  });
+}
+
 function awareness(durationSeconds: number): SessionStep {
   return {
     id: "awareness",
@@ -100,6 +134,12 @@ function awareness(durationSeconds: number): SessionStep {
     type: "silence",
     durationSeconds,
     skippable: true,
+    requireConfirm: true,
+    continueLabel: "I Am Aware",
+    instruction:
+      "Keep your eyes softly open or closed — whichever feels more comfortable. You may rest your attention on the room, the light, or the sounds around you.",
+    enterAudioTranscript:
+      "Let your breath return to its natural rhythm. Notice where your body meets the surface beneath you. Notice one natural inhale and one natural exhale without controlling the rhythm. Notice the nearest sound, then a sound farther away. Notice the thought, feeling, or quality of energy that is present — nothing needs to be fixed. Body, breath, surroundings, and mind are all part of this moment. Carry this awareness gently into your morning.",
     cues: [
       {
         id: "aw-start",

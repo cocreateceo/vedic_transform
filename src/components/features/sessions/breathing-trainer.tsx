@@ -14,6 +14,7 @@ import { BreathingFigure } from "./breathing-figure";
 import type { StepRenderApi } from "./engine/guided-session-engine";
 import {
   cycleSeconds,
+  effectivePracticeSeconds,
   getBreathFrame,
   opennessAt,
   shouldVoicePhase,
@@ -161,7 +162,10 @@ export function BreathingTrainer({
 
   // The cycle window sits between the bookends; the frame math never sees
   // preparation or closing time.
-  const practiceSeconds = Math.max(0, durationSeconds - prepSeconds - closingSeconds);
+  const rawPractice = Math.max(0, durationSeconds - prepSeconds - closingSeconds);
+  // With holds removed, whole no-hold cycles fill the window and the
+  // remainder becomes extra closing time — never a truncated breath.
+  const practiceSeconds = effectivePracticeSeconds(rawPractice, pattern, skipAt);
   const inPrep = elapsed < prepSeconds;
   const inClosing = elapsed >= prepSeconds + practiceSeconds;
   const practiceElapsed = Math.min(
@@ -309,7 +313,7 @@ export function BreathingTrainer({
           onClick={() => onSkipHolds(elapsed)}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-orange-50"
         >
-          <SkipForward className="w-3.5 h-3.5" /> Skip holds
+          <SkipForward className="w-3.5 h-3.5" /> Remove holds after this cycle
         </button>
       )}
       {skipAt !== null && holdsActive && (
