@@ -44,14 +44,17 @@ import { SessionIntro, type SessionIntroContent } from "../session-intro";
 import { MoodCheck, moodLabel, type MoodValue } from "../mood-check";
 import { NextPracticeCta } from "../next-practice-cta";
 import type { SessionCue, SessionDefinition, SessionStep } from "./types";
+import { useAuth } from "@/context/auth-context";
 import {
   breathPhaseAt,
   cuesInWindow,
   elapsedSeconds,
   formatClock,
-  isRunFresh,
   isTimedStep,
+  legacyResumeStorageKey,
+  makeStoredRunEnvelope,
   resumeStorageKey,
+  validateStoredRunEnvelope,
   variantTotalSeconds,
   type StoredRun,
 } from "./engine-core";
@@ -89,12 +92,21 @@ export type StepRenderers = Record<string, ComponentType<StepRenderApi>>;
 const TICK_MS = 250;
 const DARK_BG = "radial-gradient(circle at 50% 40%, #1e1b4b, #050514)";
 
-function loadStoredRun(sessionId: string): StoredRun | null {
+function loadStoredRun(userScope: string, sessionId: string): StoredRun | null {
   try {
-    const raw = localStorage.getItem(resumeStorageKey(sessionId));
+    const key = resumeStorageKey(userScope, sessionId);
+    const raw = localStorage.getItem(key);
     if (!raw) return null;
-    const run = JSON.parse(raw) as StoredRun;
-    return isRunFresh(run, Date.now()) ? run : null;
+    const run = validateStoredRunEnvelope(
+      JSON.parse(raw),
+      userScope,
+      sessionId,
+      Date.now(),
+    );
+    // Any failed check (owner mismatch, wrong session, bad schema, stale)
+    // deletes the record — and its contents are never logged.
+    if (!run) localStorage.removeItem(key);
+    return run;
   } catch {
     return null;
   }
@@ -154,6 +166,24 @@ export function GuidedSessionEngine({
     voiceOnRef.current = voiceOn;
   }, [voiceOn]);
 
+  // Storage scope: the authenticated user's immutable id. While auth is
+  // loading there is NO scope — no reads, no writes, no legacy fallback.
+  const { user, isLoading: authLoading } = useAuth();
+  const userScope = !authLoading && user ? (user as { id: string }).id : null;
+  const userScopeRef = useRef<string | null>(null);
+  useEffect(() => {
+    // Account change without remount: purge the previous user's private
+    // in-memory state before anything renders under the new identity.
+    if (userScopeRef.current && userScopeRef.current !== userScope) {
+      setAnswers({});
+      setStoredRun(null);
+      setPhase("idle");
+      audioRef.current?.stopVoice();
+      audioRef.current?.stopAmbience();
+    }
+    userScopeRef.current = userScope;
+  }, [userScope]);
+
   const dark = definition.theme === "dark";
   const tPrimary = dark ? "text-white" : "text-[var(--color-text-primary)]";
   const tSecondary = dark ? "text-indigo-200/85" : "text-[var(--color-text-secondary)]";
@@ -180,17 +210,27 @@ export function GuidedSessionEngine({
   useEffect(() => () => audioRef.current?.dispose(), []);
 
   useEffect(() => {
-    setStoredRun(loadStoredRun(definition.id));
-  }, [definition.id]);
+    if (!userScope) return; // auth loading or signed out: no restore
+    // Legacy unscoped records can't prove their owner — delete unread.
+    try {
+      localStorage.removeItem(legacyResumeStorageKey(definition.id));
+    } catch {}
+    setStoredRun(loadStoredRun(userScope, definition.id));
+  }, [definition.id, userScope]);
 
   const clearStoredRun = useCallback(() => {
     try {
-      localStorage.removeItem(resumeStorageKey(definition.id));
+      if (userScope)
+        localStorage.removeItem(resumeStorageKey(userScope, definition.id));
     } catch {}
     setStoredRun(null);
-  }, [definition.id]);
+  }, [definition.id, userScope]);
 
   const persistRun = useCallback(() => {
+    // Capture the scope now; if the account changed by the time this
+    // executes (or there is none), the private draft is NOT written.
+    const scope = userScope;
+    if (!scope || userScopeRef.current !== scope) return;
     try {
       const run: StoredRun = {
         variantId: variant.id,
@@ -206,9 +246,12 @@ export function GuidedSessionEngine({
         count,
         answers,
       };
-      localStorage.setItem(resumeStorageKey(definition.id), JSON.stringify(run));
+      localStorage.setItem(
+        resumeStorageKey(scope, definition.id),
+        JSON.stringify(makeStoredRunEnvelope(scope, definition.id, run)),
+      );
     } catch {}
-  }, [definition.id, variant.id, stepIndex, moodBefore, checked, count, answers]);
+  }, [definition.id, variant.id, stepIndex, moodBefore, checked, count, answers, userScope]);
 
   // A refresh mid-practice should offer Resume, not lose the run.
   useEffect(() => {

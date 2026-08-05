@@ -6,7 +6,12 @@ import {
   formatClock,
   isRunFresh,
   isTimedStep,
+  legacyResumeStorageKey,
+  makeStoredRunEnvelope,
+  resumeStorageKey,
+  validateStoredRunEnvelope,
   variantTotalSeconds,
+  type StoredRun,
 } from "./engine-core";
 import type { SessionCue, SessionDurationVariant } from "./types";
 
@@ -106,6 +111,70 @@ describe("formatClock", () => {
     expect(formatClock(65)).toBe("1:05");
     expect(formatClock(-3)).toBe("0:00");
     expect(formatClock(600)).toBe("10:00");
+  });
+});
+
+describe("scoped draft storage (privacy)", () => {
+  const RUN: StoredRun = {
+    variantId: "12",
+    stepIndex: 4,
+    stepAccumulated: 30,
+    moodBefore: null,
+    savedAtMs: 1_000,
+    answers: { gratitude: "private text A" },
+  };
+  const envA = makeStoredRunEnvelope("user-a", "morning-routine", RUN);
+
+  test("keys are scoped by immutable user id and never collide across users or sessions", () => {
+    expect(resumeStorageKey("user-a", "morning-routine")).toBe(
+      "guided-session:v2:user-a:morning-routine",
+    );
+    expect(resumeStorageKey("user-a", "morning-routine")).not.toBe(
+      resumeStorageKey("user-b", "morning-routine"),
+    );
+    expect(resumeStorageKey("user-a", "meditation")).not.toBe(
+      resumeStorageKey("user-a", "morning-routine"),
+    );
+    // Legacy format carries no owner — it exists only to be deleted.
+    expect(legacyResumeStorageKey("morning-routine")).toBe(
+      "guided-session-run-morning-routine",
+    );
+  });
+
+  test("owner is validated INSIDE the envelope — user B never restores user A's draft", () => {
+    const now = 2_000;
+    expect(validateStoredRunEnvelope(envA, "user-a", "morning-routine", now)).toEqual(RUN);
+    expect(validateStoredRunEnvelope(envA, "user-b", "morning-routine", now)).toBeNull();
+  });
+
+  test("session mismatch, wrong schema, malformed shapes, and stale runs are all rejected", () => {
+    const now = 2_000;
+    expect(validateStoredRunEnvelope(envA, "user-a", "meditation", now)).toBeNull();
+    expect(
+      validateStoredRunEnvelope({ ...envA, schemaVersion: 1 }, "user-a", "morning-routine", now),
+    ).toBeNull();
+    // A legacy bare StoredRun (no envelope) is never restored.
+    expect(validateStoredRunEnvelope(RUN, "user-a", "morning-routine", now)).toBeNull();
+    expect(validateStoredRunEnvelope(null, "user-a", "morning-routine", now)).toBeNull();
+    expect(validateStoredRunEnvelope("junk", "user-a", "morning-routine", now)).toBeNull();
+    expect(
+      validateStoredRunEnvelope(
+        { ...envA, run: { variantId: 5 } },
+        "user-a",
+        "morning-routine",
+        now,
+      ),
+    ).toBeNull();
+    // Existing 12h TTL still enforced through the envelope path.
+    expect(
+      validateStoredRunEnvelope(envA, "user-a", "morning-routine", 13 * 60 * 60 * 1000 + 1_000),
+    ).toBeNull();
+  });
+
+  test("a valid restore returns the run without mutating it (draft ≠ completion)", () => {
+    const run = validateStoredRunEnvelope(envA, "user-a", "morning-routine", 2_000)!;
+    expect(run.answers?.gratitude).toBe("private text A");
+    expect(run.stepIndex).toBe(4);
   });
 });
 

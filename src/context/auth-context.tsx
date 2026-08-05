@@ -1,5 +1,7 @@
 "use client";
 
+import { clearStoredRunsForScope } from "@/components/features/sessions/engine/engine-core";
+
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { ANON_DOSHA_KEY } from "@/lib/dosha";
@@ -207,6 +209,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = () => {
+    // Private guided-session drafts (gratitude, intention, reflections)
+    // are scoped to this user — remove them BEFORE the identity goes away
+    // so the next account on this browser can never restore them.
+    if (user?.id) clearStoredRunsForScope(user.id);
     setUser(null);
     setToken(null);
     localStorage.removeItem("vedic-token");

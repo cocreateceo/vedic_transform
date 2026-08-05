@@ -113,6 +113,88 @@ export function isRunFresh(run: StoredRun, nowMs: number): boolean {
   return nowMs - run.savedAtMs < RESUME_TTL_MS;
 }
 
-export function resumeStorageKey(sessionId: string): string {
+// ── Scoped storage (v2) ──────────────────────────────────────────────
+// Drafts hold private journal text, so records are scoped by the
+// authenticated user's immutable id (never email/display name) AND carry
+// owner metadata inside the envelope — the key alone is not trusted.
+// NOTE: this prevents cross-ACCOUNT restoration through the app. Local
+// storage remains plaintext: it is not encryption and offers no
+// protection against same-origin scripts, XSS, devtools, or anyone
+// sharing the browser profile.
+
+export interface StoredRunEnvelopeV2 {
+  schemaVersion: 2;
+  owner: { userId: string };
+  sessionDefinitionId: string;
+  updatedAtMs: number;
+  run: StoredRun;
+}
+
+const KEY_PREFIX = "guided-session:v2:";
+
+export function resumeStorageKey(userScope: string, sessionId: string): string {
+  return `${KEY_PREFIX}${userScope}:${sessionId}`;
+}
+
+/** Pre-scoping key format. Ownership of these records cannot be proven, so
+ *  they are deleted unread — never migrated into the current account. */
+export function legacyResumeStorageKey(sessionId: string): string {
   return `guided-session-run-${sessionId}`;
+}
+
+export function makeStoredRunEnvelope(
+  userScope: string,
+  sessionId: string,
+  run: StoredRun,
+): StoredRunEnvelopeV2 {
+  return {
+    schemaVersion: 2,
+    owner: { userId: userScope },
+    sessionDefinitionId: sessionId,
+    updatedAtMs: run.savedAtMs,
+    run,
+  };
+}
+
+/** Validates a parsed envelope against the CURRENT user and session.
+ *  Returns the run only when every check passes; callers must treat null
+ *  as "remove the record" and must never log the payload. */
+export function validateStoredRunEnvelope(
+  raw: unknown,
+  userScope: string,
+  sessionId: string,
+  nowMs: number,
+): StoredRun | null {
+  if (!raw || typeof raw !== "object") return null;
+  const env = raw as Partial<StoredRunEnvelopeV2>;
+  if (env.schemaVersion !== 2) return null;
+  if (!env.owner || env.owner.userId !== userScope) return null;
+  if (env.sessionDefinitionId !== sessionId) return null;
+  const run = env.run as StoredRun | undefined;
+  if (
+    !run ||
+    typeof run.variantId !== "string" ||
+    typeof run.stepIndex !== "number" ||
+    run.stepIndex < 0 ||
+    typeof run.stepAccumulated !== "number" ||
+    typeof run.savedAtMs !== "number"
+  )
+    return null;
+  if (!isRunFresh(run, nowMs)) return null;
+  return run;
+}
+
+/** Removes every stored guided-session run for one user scope — for
+ *  sign-out and account switching. Other users' namespaces untouched. */
+export function clearStoredRunsForScope(userScope: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const prefix = `${KEY_PREFIX}${userScope}:`;
+    const doomed: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (key?.startsWith(prefix)) doomed.push(key);
+    }
+    doomed.forEach((k) => window.localStorage.removeItem(k));
+  } catch {}
 }
