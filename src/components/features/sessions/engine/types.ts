@@ -78,6 +78,10 @@ export interface SessionStep {
   /** "split" renders the step's decoration beside the content (40/60) on
    *  desktop instead of stacked above it. Needs a step renderer. */
   layout?: "center" | "split";
+  /** Timed steps normally auto-advance at their duration. With
+   *  requireConfirm the clock completes and waits for the user's explicit
+   *  primary action (continueLabel) — e.g. Breathwork's "I Am Centered". */
+  requireConfirm?: boolean;
   /** Voice clip played once when the user ARRIVES at this step by moving
    *  forward (Start/Continue/auto-advance). Never played on revisit,
    *  rail navigation, or resume — those re-enter paused, and audio only

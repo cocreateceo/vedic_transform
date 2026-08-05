@@ -327,7 +327,9 @@ export function GuidedSessionEngine({
       }
 
       if (isTimedStep(step) && elapsed >= (step.durationSeconds ?? 0)) {
-        advance();
+        // requireConfirm steps finish their clock and wait for the user's
+        // explicit confirmation instead of auto-advancing.
+        if (!step.requireConfirm) advance();
       }
     }, TICK_MS);
     return () => clearInterval(interval);
@@ -951,7 +953,11 @@ export function GuidedSessionEngine({
         </Button>
 
         <div className="flex items-center gap-2">
-          {timed ? (
+          {timed && step.requireConfirm && stepElapsed >= stepDuration ? (
+            <Button onClick={() => advance()} className="min-w-[160px]">
+              {step.continueLabel ?? "Continue"} <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
+          ) : timed ? (
             <>
               <Button onClick={togglePause} className="min-w-[120px]">
                 {paused ? (

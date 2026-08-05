@@ -3,11 +3,19 @@
 // Morning Routine on the shared GuidedSessionEngine. The sunrise
 // illustration that opened the bespoke version decorates the Wake Up step.
 
-import { useEffect, useState } from "react";
-import { GuidedSessionEngine } from "./engine/guided-session-engine";
+import { useEffect, useMemo, useState } from "react";
+import {
+  GuidedSessionEngine,
+  type StepRenderApi,
+} from "./engine/guided-session-engine";
 import { SESSION_INTROS } from "./session-intros";
-import { MORNING_SESSION } from "./definitions/morning";
+import {
+  MORNING_SESSION,
+  MORNING_CENTERING,
+  breathworkBookends,
+} from "./definitions/morning";
 import { SunriseIllustration } from "./sunrise-illustration";
+import { BreathingTrainer } from "./breathing-trainer";
 
 function WakeStage() {
   return <SunriseIllustration className="w-full max-w-[260px] mx-auto h-[160px]" />;
@@ -57,14 +65,40 @@ function HydrateStage() {
   );
 }
 
-const RENDERERS = { wake: WakeStage, hydrate: HydrateStage };
-
 export function MorningSession() {
+  // Skip-holds is per-run state shared between renders of the trainer.
+  const [skipAt, setSkipAt] = useState<number | null>(null);
+
+  const stepRenderers = useMemo(
+    () => ({
+      wake: WakeStage,
+      hydrate: HydrateStage,
+      breathwork: function BreathworkStage(api: StepRenderApi) {
+        const { prep, closing } = breathworkBookends(api.durationSeconds);
+        return (
+          <BreathingTrainer
+            {...api}
+            pattern={MORNING_CENTERING}
+            guidance="light"
+            skipAt={skipAt}
+            onSkipHolds={setSkipAt}
+            onResetSkip={() => setSkipAt(null)}
+            prepSeconds={prep}
+            closingSeconds={closing}
+            prepText="Sit comfortably and let your shoulders soften. Keep the breath gentle — inhale for four, pause softly for two, and exhale for six."
+            closingText="Release the count now. Let your breath return to its natural rhythm, and notice your face, shoulders, chest, and abdomen."
+          />
+        );
+      },
+    }),
+    [skipAt],
+  );
+
   return (
     <GuidedSessionEngine
       definition={MORNING_SESSION}
       intro={SESSION_INTROS.morning}
-      stepRenderers={RENDERERS}
+      stepRenderers={stepRenderers}
     />
   );
 }

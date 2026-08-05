@@ -5,7 +5,12 @@ import { SLEEP_SESSION } from "./sleep";
 import { SANDHYA_SESSION } from "./sandhya";
 import { BRAHMAN_SESSION } from "./brahman";
 import { BREATH_PATTERNS, buildBreathingDefinition } from "./breathing";
-import { MORNING_SESSION } from "./morning";
+import {
+  MORNING_SESSION,
+  MORNING_CENTERING,
+  breathworkBookends,
+} from "./morning";
+import { cycleSeconds, withoutHolds } from "../engine/breath-frame";
 import { variantTotalSeconds } from "../engine/engine-core";
 import type { SessionDefinition } from "../engine/types";
 
@@ -136,6 +141,30 @@ describe("session definitions", () => {
     expect(hydrates[0].journalField).toBeUndefined();
   });
 
+  test("Breathwork: whole cycles between bookends, totals untouched", () => {
+    expect(cycleSeconds(MORNING_CENTERING)).toBe(12);
+    expect(cycleSeconds(withoutHolds(MORNING_CENTERING))).toBe(10);
+    // Existing totals preserved exactly: 90 / 120 / 240 seconds.
+    const durations = MORNING_SESSION.durationVariants.map(
+      (v) => v.steps.find((s) => s.id === "breathwork")!.durationSeconds!,
+    );
+    expect(durations).toEqual([90, 120, 240]);
+    for (const d of durations) {
+      const { prep, closing } = breathworkBookends(d);
+      const practice = d - prep - closing;
+      // The cycle window always holds whole 12-second cycles — the step
+      // can never end mid-inhale, mid-hold, or mid-exhale.
+      expect(practice % 12, `duration ${d}`).toBe(0);
+      expect(practice / 12).toBeGreaterThanOrEqual(4);
+    }
+    const bw = MORNING_SESSION.durationVariants[0].steps.find(
+      (s) => s.id === "breathwork",
+    )!;
+    expect(bw.requireConfirm).toBe(true);
+    expect(bw.continueLabel).toBe("I Am Centered");
+    expect(bw.enterAudioTranscript).toContain("This pattern repeats");
+  });
+
   test("Morning steps carry intentional action labels", () => {
     const std = MORNING_SESSION.durationVariants.find((v) => v.id === "12")!;
     const labels = Object.fromEntries(
@@ -144,6 +173,7 @@ describe("session definitions", () => {
     expect(labels).toEqual({
       wake: "I Am Present",
       hydrate: "I Drank My Water",
+      breathwork: "I Am Centered",
       gratitude: "Save My Gratitude",
       intention: "Set My Intention",
     });

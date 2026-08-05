@@ -39,6 +39,13 @@ interface TrainerProps extends StepRenderApi {
   skipAt: number | null;
   onSkipHolds: (atElapsed: number) => void;
   onResetSkip: () => void;
+  /** Optional bookends inside the same step: a settling window before the
+   *  first inhale and a natural-breath window after the last exhale, so a
+   *  practice never opens or ends mid-cycle. */
+  prepSeconds?: number;
+  closingSeconds?: number;
+  prepText?: string;
+  closingText?: string;
 }
 
 /** Frame + display cycle numbers, honoring a mid-run hold-skip that applies
@@ -87,6 +94,10 @@ export function BreathingTrainer({
   skipAt,
   onSkipHolds,
   onResetSkip,
+  prepSeconds = 0,
+  closingSeconds = 0,
+  prepText,
+  closingText,
 }: TrainerProps) {
   const [reminder, setReminder] = useState<string | null>(null);
   const voiceRef = useRef<HTMLAudioElement | null>(null);
@@ -148,16 +159,27 @@ export function BreathingTrainer({
     [],
   );
 
+  // The cycle window sits between the bookends; the frame math never sees
+  // preparation or closing time.
+  const practiceSeconds = Math.max(0, durationSeconds - prepSeconds - closingSeconds);
+  const inPrep = elapsed < prepSeconds;
+  const inClosing = elapsed >= prepSeconds + practiceSeconds;
+  const practiceElapsed = Math.min(
+    Math.max(0, elapsed - prepSeconds),
+    Math.max(0, practiceSeconds - 0.001),
+  );
+
   const { frame, cycleNumber, totalCycles, active } = frameAt(
-    elapsed,
+    practiceElapsed,
     pattern,
     skipAt,
-    durationSeconds,
+    practiceSeconds,
   );
 
   // Phase-boundary guidance: exactly once per phase, only the phase we're in.
+  // Silent during the preparation and closing bookends.
   useEffect(() => {
-    if (paused) return;
+    if (paused || inPrep || inClosing) return;
     const key = `${active.id}:${frame.cycleIndex}:${frame.phase.name}`;
     if (lastKeyRef.current === key) return;
     const isFirstObservation = lastKeyRef.current === null;
@@ -174,7 +196,7 @@ export function BreathingTrainer({
     } else {
       playTone(frame.phase);
     }
-  }, [frame.cycleIndex, frame.phase, active.id, paused, voiceOn, guidance, totalCycles, elapsed, playVoice, playTone]);
+  }, [frame.cycleIndex, frame.phase, active.id, paused, inPrep, inClosing, voiceOn, guidance, totalCycles, elapsed, playVoice, playTone]);
 
   // Cycle-milestone reminders — caption-first (audio pending generation).
   useEffect(() => {
@@ -185,6 +207,43 @@ export function BreathingTrainer({
     if (hit) setReminder(hit.text);
     else setReminder(null);
   }, [cycleNumber, totalCycles]);
+
+  // ── Bookend stages: static ring, no cycle machinery ────────────────
+  if (inPrep || inClosing) {
+    return (
+      <div className="flex flex-col items-center gap-4 w-full">
+        <div
+          className="w-28 h-28 rounded-full border-4 border-amber-300/70 bg-gradient-to-br from-amber-50 to-orange-50 flex items-center justify-center"
+          aria-hidden="true"
+        >
+          <span className="text-2xl">🪷</span>
+        </div>
+        <p className="text-xl font-semibold text-[var(--color-text-primary)]">
+          {inPrep ? "Settle In" : "Return to Your Natural Breath"}
+        </p>
+        <p className="max-w-md text-sm text-[var(--color-text-secondary)]">
+          {inPrep
+            ? (prepText ?? "Sit comfortably and let your shoulders soften.")
+            : (closingText ??
+              "Let go of the count. Notice your face, shoulders, chest, and abdomen.")}
+        </p>
+        {inPrep && pattern.holdsOptional && (
+          skipAt === null ? (
+            <button
+              onClick={() => onSkipHolds(0)}
+              className="text-xs font-medium underline-offset-2 hover:underline text-[var(--color-text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded px-2 py-2"
+            >
+              Practice without holds
+            </button>
+          ) : (
+            <p className="text-xs text-[var(--color-text-secondary)]">
+              Holds removed. Continue with an easy inhale and longer exhale.
+            </p>
+          )
+        )}
+      </div>
+    );
+  }
 
   const openness = opennessAt(frame);
   const lotusPhase =

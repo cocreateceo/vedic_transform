@@ -9,6 +9,33 @@
 // extended mornings deepen it.
 
 import type { SessionDefinition, SessionStep } from "../engine/types";
+import type { TrainerPattern } from "../engine/breath-frame";
+
+// Morning Centering — one safe rhythm (4 · 2 · 6), holds removable. The
+// standalone Breathing session offers pattern choice; the routine does not.
+export const MORNING_CENTERING: TrainerPattern = {
+  id: "morning-centering-4-2-6",
+  title: "Morning Centering",
+  timing: "4 — 2 — 6",
+  description: "A gentle inhale, a soft pause, and a longer exhale.",
+  purpose: "calm",
+  difficulty: "beginner",
+  holdsOptional: true,
+  phases: [
+    { name: "inhale", durationSeconds: 4, label: "Inhale", instruction: "Breathe in gently", audioSrc: "/audio/breathing/inhale.mp3", fromOpenness: 0, toOpenness: 1 },
+    { name: "holdAfterInhale", durationSeconds: 2, label: "Hold softly", instruction: "No strain — exhale sooner whenever you need", audioSrc: "/audio/breathing/hold.mp3", fromOpenness: 1, toOpenness: 1 },
+    { name: "exhale", durationSeconds: 6, label: "Exhale", instruction: "Release slowly", audioSrc: "/audio/breathing/exhale.mp3", fromOpenness: 1, toOpenness: 0 },
+  ],
+};
+
+/** Bookends per variant duration: totals stay exactly 90/120/240 while the
+ *  cycle window always holds whole 12-second cycles (6, 8, 18). */
+export function breathworkBookends(durationSeconds: number): {
+  prep: number;
+  closing: number;
+} {
+  return durationSeconds === 90 ? { prep: 9, closing: 9 } : { prep: 12, closing: 12 };
+}
 
 // One shared Wake Up across all variants — an arrival, not a task: one
 // breath, one affirmation, one tap. Copy stays matched to the recorded
@@ -55,16 +82,14 @@ function breathwork(durationSeconds: number): SessionStep {
     type: "breathing",
     durationSeconds,
     skippable: true,
-    breath: { inhaleSeconds: 4, exhaleSeconds: 6 },
-    cues: [
-      {
-        id: "bw-start",
-        atSeconds: 1,
-        audioSrc: "/audio/morning/breathwork.mp3",
-        text: "Breathe in for four, out for six. Let the breath wake the body gently.",
-        tone: "instruction",
-      },
-    ],
+    // The clock completes, then the user confirms — never yanked out of
+    // the closing breath mid-moment.
+    requireConfirm: true,
+    continueLabel: "I Am Centered",
+    enterAudioSrc: "/audio/morning/breathwork.mp3",
+    // Authored once — not the same phase line repeated per cycle.
+    enterAudioTranscript:
+      "Sit comfortably and let your shoulders soften. This pattern repeats: inhale gently for four seconds, hold softly for two, exhale slowly for six. Keep the breath comfortable — skip the hold whenever needed. At the end, release the count and return to your natural breath.",
   };
 }
 
