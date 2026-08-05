@@ -60,9 +60,9 @@ import { SessionPhaseRail, type PhaseRailItem } from "./session-phase-rail";
 import {
   canNavigateToSection,
   getSectionStatus,
-  hasMultiStepSections,
   resolveSections,
   sectionIndexForStep,
+  sectionShowsInternalProgress,
 } from "./section-status";
 
 type Phase = "idle" | "preparing" | "running" | "completing" | "completed";
@@ -138,7 +138,10 @@ export function GuidedSessionEngine({
   const totalPracticedRef = useRef(0);
   const checkinFiredRef = useRef(false);
   const audioRef = useRef<SessionAudio | null>(null);
-  const lastAdvanceAtRef = useRef(0);
+  // Transition lock: holds the step id an advance originated from. A second
+  // activation from the same step — pointer, keyboard repeat, or touch — is
+  // ignored until the engine has actually moved on. Cleared on arrival.
+  const pendingAdvanceFromRef = useRef<string | null>(null);
   const voiceOnRef = useRef(voiceOn);
   useEffect(() => {
     voiceOnRef.current = voiceOn;
@@ -247,10 +250,11 @@ export function GuidedSessionEngine({
 
   const advance = useCallback(
     (markSkipped = false) => {
-      // Idempotence: a double-tap or rapid keyboard repeat is one advance.
-      const now = Date.now();
-      if (now - lastAdvanceAtRef.current < 350) return;
-      lastAdvanceAtRef.current = now;
+      // Real idempotence: reject any advance that originates from a step
+      // that already has one in flight. State, not a time window.
+      const fromStepId = steps[stepIndex]?.id ?? null;
+      if (pendingAdvanceFromRef.current === fromStepId && fromStepId !== null) return;
+      pendingAdvanceFromRef.current = fromStepId;
       // Bank the practiced time of the step we're leaving, and record how it
       // ended — the phase rail reads these to style its sections.
       totalPracticedRef.current += elapsedSeconds(
@@ -290,6 +294,11 @@ export function GuidedSessionEngine({
     if (stepIndex === 0) return;
     navigateToStep(stepIndex - 1);
   }, [stepIndex, navigateToStep]);
+
+  // Arriving anywhere (new step, new phase) releases the transition lock.
+  useEffect(() => {
+    pendingAdvanceFromRef.current = null;
+  }, [stepIndex, phase]);
 
   // The tick: recompute elapsed from absolute time, fire crossed cues once.
   useEffect(() => {
@@ -643,7 +652,15 @@ export function GuidedSessionEngine({
   const StepExtra = stepRenderers?.[step.id];
   const allChecked = step.type === "checklist" && (step.items ?? []).length === checked.size;
   const split = step.layout === "split" && !!StepExtra;
-  const showStepStrip = hasMultiStepSections(resolvedSections);
+  // Internal progress is a property of the ACTIVE section: it appears only
+  // while the user is inside a section spanning several engine steps, and
+  // its segments represent that section's steps alone — the rail already
+  // tells the whole-session story.
+  const activeSection = resolvedSections[activeSectionIndex];
+  const activeSectionStepIndices = (activeSection?.presentStepIds ?? [])
+    .map((id) => steps.findIndex((s) => s.id === id))
+    .filter((i) => i >= 0);
+  const showStepStrip = sectionShowsInternalProgress(activeSection);
 
   return shell(
     <div className="flex flex-col gap-5 py-4">
@@ -693,13 +710,13 @@ export function GuidedSessionEngine({
           navigateToStep, so they can never disagree. */}
       <SessionPhaseRail items={railItems} dark={dark} onSelect={onSelectSection} />
 
-      {/* Thin per-step progress under the rail — only when a section spans
-          several engine steps; otherwise it repeats the rail. */}
+      {/* Thin internal progress — only while the ACTIVE section spans
+          several engine steps, and only for those steps. */}
       {showStepStrip && (
       <div className="flex items-center gap-1 -mt-2" aria-hidden="true">
-        {steps.map((s, i) => (
+        {activeSectionStepIndices.map((i) => (
           <div
-            key={s.id}
+            key={steps[i].id}
             className={cn(
               "h-1 flex-1 rounded-full overflow-hidden",
               dark ? "bg-white/15" : "bg-[var(--color-border)]",

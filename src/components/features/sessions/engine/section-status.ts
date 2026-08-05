@@ -69,10 +69,13 @@ export function getSectionStatus(
   return "upcoming";
 }
 
-/** When every rail section maps to exactly one engine step, a per-step
- *  progress strip repeats what the rail already says — hide it. */
-export function hasMultiStepSections(sections: ResolvedSection[]): boolean {
-  return sections.some((s) => s.presentStepIds.length > 1);
+/** Internal step progress is a property of the ACTIVE section: show it
+ *  only when that section spans several steps — a one-step section's strip
+ *  would just repeat the rail. */
+export function sectionShowsInternalProgress(
+  section: ResolvedSection | undefined,
+): boolean {
+  return (section?.presentStepIds.length ?? 0) > 1;
 }
 
 /** A section is a navigation target only when it's behind the user (or

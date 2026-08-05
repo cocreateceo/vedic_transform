@@ -2,9 +2,9 @@ import { describe, expect, test } from "vitest";
 import {
   canNavigateToSection,
   getSectionStatus,
-  hasMultiStepSections,
   resolveSections,
   sectionIndexForStep,
+  sectionShowsInternalProgress,
 } from "./section-status";
 import type { SessionSectionDefinition, SessionStep } from "./types";
 
@@ -62,12 +62,12 @@ describe("getSectionStatus", () => {
   });
 });
 
-describe("hasMultiStepSections", () => {
-  test("true only when a section spans several steps — else the step strip is redundant", () => {
-    const multi = resolveSections(SECTIONS, STEPS);
-    expect(hasMultiStepSections(multi)).toBe(true); // "practice" spans 2 steps
-    const oneToOne = resolveSections(undefined, STEPS);
-    expect(hasMultiStepSections(oneToOne)).toBe(false);
+describe("sectionShowsInternalProgress", () => {
+  test("only a multi-step ACTIVE section shows internal progress", () => {
+    const resolved = resolveSections(SECTIONS, STEPS);
+    expect(sectionShowsInternalProgress(resolved[0])).toBe(false); // 1 step
+    expect(sectionShowsInternalProgress(resolved[1])).toBe(true); // spans 2
+    expect(sectionShowsInternalProgress(undefined)).toBe(false);
   });
 });
 
