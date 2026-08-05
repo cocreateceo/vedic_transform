@@ -172,34 +172,57 @@ const GRATITUDE: SessionStep = {
   skipLabel: "Skip for now",
 };
 
+// Intention: how you want to show up — within your influence, never a
+// promised outcome. Skipping here skips the whole Manifestation section.
 const INTENTION: SessionStep = {
   id: "intention",
   title: "Set Your Intention",
   type: "input",
-  instruction: "What do you intend to create today?",
+  instruction:
+    "How do you want to show up today? Choose something within your influence — one clear sentence is enough. Added to your journal when you seal the routine.",
   enterAudioSrc: "/audio/morning/manifestation.mp3",
+  // Best-effort transcript of the existing recording — ear-check pending,
+  // alongside hydrate.mp3 and gratitude.mp3.
   enterAudioTranscript: "Visualize your goal. Feel it as already real.",
   continueLabel: "Set My Intention",
   journalField: "intention",
-  inputPlaceholder: "Today I intend to…",
+  inputPlaceholder: "Today, I intend to…",
   skippable: true,
+  skipLabel: "Skip Manifestation",
+  skipScope: "section",
 };
+
+// Visualization focus segments — presentation only, proportional to the
+// variant's duration, remainder to Return.
+export function visualizationSegments(totalSeconds: number): AwarenessSegment[] {
+  const script = [
+    { id: "arrive", label: "Arrive", ratio: 0.12, text: "Read your intention quietly. Let the words settle without forcing an image." },
+    { id: "real-moment", label: "A Real Moment", ratio: 0.25, text: "Picture one ordinary moment today when this intention may matter." },
+    { id: "how-you-act", label: "How You Show Up", ratio: 0.2, text: "Notice your posture, tone, pace, and attention in that moment." },
+    { id: "first-step", label: "First Step", ratio: 0.25, text: "See yourself taking the smallest useful action within your control." },
+    { id: "return", label: "Return", ratio: 0.18, text: "Let the image go. Keep the intention and the next step. You do not need to control every outcome." },
+  ];
+  let at = 0;
+  return script.map((s, i) => {
+    const isLast = i === script.length - 1;
+    const duration = isLast ? totalSeconds - at : Math.floor(totalSeconds * s.ratio);
+    const seg = { id: s.id, label: s.label, text: s.text, atSeconds: at, durationSeconds: duration };
+    at += duration;
+    return seg;
+  });
+}
 
 function visualize(durationSeconds: number): SessionStep {
   return {
     id: "visualize",
-    title: "Visualize",
+    title: "Guided Visualization",
     type: "timer",
     durationSeconds,
     skippable: true,
-    cues: [
-      {
-        id: "vis-start",
-        atSeconds: 1,
-        text: "Close your eyes. See your intention as already real — feel it.",
-        tone: "instruction",
-      },
-    ],
+    requireConfirm: true,
+    continueLabel: "Carry This Intention",
+    enterAudioTranscript:
+      "Read your intention quietly — let the words settle without forcing an image. Picture one ordinary moment today when this intention may matter. Notice your posture, tone, pace, and attention. See yourself taking the smallest useful action within your control. Then let the image go: keep the intention and the next step. You do not need to control every outcome.",
   };
 }
 

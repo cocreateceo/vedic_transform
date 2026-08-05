@@ -8,6 +8,7 @@ import type {
 
 export type SessionSectionStatus =
   | "completed"
+  | "completed-with-skip"
   | "active"
   | "upcoming"
   | "skipped"
@@ -60,9 +61,11 @@ export function getSectionStatus(
   if (sectionIndex === activeSectionIndex) return "active";
   const done = (id: string) => completedStepIds.has(id) || skippedStepIds.has(id);
   if (section.presentStepIds.every(done)) {
-    return section.presentStepIds.every((id) => skippedStepIds.has(id))
-      ? "skipped"
-      : "completed";
+    const allSkipped = section.presentStepIds.every((id) => skippedStepIds.has(id));
+    const anySkipped = section.presentStepIds.some((id) => skippedStepIds.has(id));
+    // A mix of completed and skipped steps is neither fully completed nor
+    // fully skipped — say so distinctly.
+    return allSkipped ? "skipped" : anySkipped ? "completed-with-skip" : "completed";
   }
   if (sectionIndex > activeSectionIndex && !section.allowJumpAhead)
     return "disabled";
@@ -86,7 +89,10 @@ export function canNavigateToSection(
 ): boolean {
   if (status === "active") return false;
   if (status === "disabled") return false;
-  if ((status === "completed" || status === "skipped") && section.canRevisit === false)
+  if (
+    (status === "completed" || status === "completed-with-skip" || status === "skipped") &&
+    section.canRevisit === false
+  )
     return false;
   if (status === "upcoming" && !section.allowJumpAhead) return false;
   return true;

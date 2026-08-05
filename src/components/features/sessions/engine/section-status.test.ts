@@ -52,13 +52,21 @@ describe("getSectionStatus", () => {
     expect(getSectionStatus(resolved[2], 2, 1, completed, skipped)).toBe("disabled");
   });
 
-  test("a fully skipped section reads skipped, mixed reads completed", () => {
+  test("fully skipped reads skipped; a completed/skipped mix reads completed-with-skip", () => {
     expect(
       getSectionStatus(resolved[1], 1, 2, new Set(), new Set(["anchor", "open"])),
     ).toBe("skipped");
     expect(
       getSectionStatus(resolved[1], 1, 2, new Set(["anchor"]), new Set(["open"])),
+    ).toBe("completed-with-skip");
+    expect(
+      getSectionStatus(resolved[1], 1, 2, new Set(["anchor", "open"]), new Set()),
     ).toBe("completed");
+  });
+
+  test("completed-with-skip respects canRevisit like completed", () => {
+    expect(canNavigateToSection("completed-with-skip", resolved[0])).toBe(true);
+    expect(canNavigateToSection("completed-with-skip", resolved[2])).toBe(false);
   });
 });
 

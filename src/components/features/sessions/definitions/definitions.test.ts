@@ -10,6 +10,7 @@ import {
   MORNING_CENTERING,
   awarenessSegments,
   breathworkBookends,
+  visualizationSegments,
 } from "./morning";
 import {
   cycleSeconds,
@@ -242,6 +243,38 @@ describe("session definitions", () => {
     expect(manifest.stepIds).toEqual(["intention", "visualize"]);
   });
 
+  test("Manifestation: grounded two-step section, field preserved, exact segments", () => {
+    for (const v of MORNING_SESSION.durationVariants) {
+      const intent = v.steps.find((s) => s.id === "intention")!;
+      const vis = v.steps.find((s) => s.id === "visualize")!;
+      // Existing persisted field untouched; section-level skip from intention.
+      expect(intent.journalField).toBe("intention");
+      expect(intent.skipScope).toBe("section");
+      expect(intent.skipLabel).toBe("Skip Manifestation");
+      // Visualization waits for explicit confirmation — no auto-advance.
+      expect(vis.requireConfirm).toBe(true);
+      expect(vis.continueLabel).toBe("Carry This Intention");
+      // Segments contiguous and exact for the variant's preserved duration.
+      const segs = visualizationSegments(vis.durationSeconds!);
+      let at = 0;
+      for (const s of segs) {
+        expect(s.atSeconds).toBe(at);
+        expect(s.durationSeconds).toBeGreaterThan(0);
+        at += s.durationSeconds;
+      }
+      expect(at).toBe(vis.durationSeconds);
+    }
+    // Durations preserved exactly.
+    expect(
+      MORNING_SESSION.durationVariants.map(
+        (v) => v.steps.find((s) => s.id === "visualize")!.durationSeconds,
+      ),
+    ).toEqual([60, 120, 180]);
+    // No outcome-promising language in authored content.
+    const vis = MORNING_SESSION.durationVariants[0].steps.find((s) => s.id === "visualize")!;
+    expect(vis.enterAudioTranscript).toContain("You do not need to control every outcome");
+  });
+
   test("Morning steps carry intentional action labels", () => {
     const std = MORNING_SESSION.durationVariants.find((v) => v.id === "12")!;
     const labels = Object.fromEntries(
@@ -254,6 +287,7 @@ describe("session definitions", () => {
       awareness: "I Am Aware",
       gratitude: "Save My Gratitude",
       intention: "Set My Intention",
+      visualize: "Carry This Intention",
     });
   });
 

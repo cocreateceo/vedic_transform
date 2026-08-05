@@ -75,6 +75,9 @@ export interface SessionStep {
    *  Skipping resolves the section for navigation but records it as
    *  skipped, never completed. */
   skipLabel?: string;
+  /** "section": skipping this step skips its whole rail section and jumps
+   *  past it (e.g. Skip Manifestation from the intention step). */
+  skipScope?: "step" | "section";
   /** "split" renders the step's decoration beside the content (40/60) on
    *  desktop instead of stacked above it. Needs a step renderer. */
   layout?: "center" | "split";

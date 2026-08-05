@@ -1,10 +1,10 @@
-"use client";
+﻿"use client";
 
-// The shared Session Phase Rail — one component, every session.
+// The shared Session Phase Rail â€” one component, every session.
 //
 // Purely presentational: it receives resolved items with a status and knows
 // nothing about Meditation, Sleep, or Breathing. It renders macro-sections
-// only — never per-cue, per-cycle, or per-second detail. Semantic
+// only â€” never per-cue, per-cycle, or per-second detail. Semantic
 // <nav><ol> with aria-current="step", visible checkmarks (never color
 // alone), 44px touch targets, and a horizontally scrollable strip that
 // centers the active item (respecting reduced motion).
@@ -91,8 +91,13 @@ export function SessionPhaseRail({
     <nav aria-label="Session progress">
       <ol className="relative flex items-start gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden snap-x">
         {items.map((item, i) => {
-          const Icon = item.status === "completed" ? Check : ICONS[item.icon] ?? Circle;
-          const active = item.status === "active";
+          // completed-with-skip shares the completed treatment plus a
+          // small skip badge â€” never color alone.
+          const status =
+            item.status === "completed-with-skip" ? "completed" : item.status;
+          const withSkip = item.status === "completed-with-skip";
+          const Icon = status === "completed" ? Check : ICONS[item.icon] ?? Circle;
+          const active = status === "active";
           const clickable = !!onSelect && item.canNavigate;
           return (
             <li
@@ -104,9 +109,9 @@ export function SessionPhaseRail({
                 onClick={clickable ? () => onSelect(item.id) : undefined}
                 disabled={!clickable}
                 aria-current={active ? "step" : undefined}
-                aria-disabled={item.status === "disabled" || undefined}
+                aria-disabled={status === "disabled" || undefined}
                 title={
-                  item.status === "disabled"
+                  status === "disabled"
                     ? "Complete the current section first."
                     : item.label
                 }
@@ -117,18 +122,18 @@ export function SessionPhaseRail({
               >
                 <span
                   className={cn(
-                    "w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 shrink-0 border",
+                    "relative w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 shrink-0 border",
                     active
                       ? "bg-gradient-to-br from-orange-500 to-amber-500 text-white border-transparent shadow-lg shadow-orange-500/25"
-                      : item.status === "completed"
+                      : status === "completed"
                         ? dark
                           ? "bg-amber-300/20 text-amber-200 border-amber-300/40"
                           : "bg-amber-100 text-amber-800 border-amber-300"
-                        : item.status === "skipped"
+                        : status === "skipped"
                           ? dark
                             ? "bg-white/10 text-white/50 border-white/20"
                             : "bg-gray-100 text-gray-400 border-gray-200"
-                          : item.status === "disabled"
+                          : status === "disabled"
                             ? dark
                               ? "bg-white/5 text-white/30 border-white/10 opacity-60"
                               : "bg-[var(--color-card-bg)] text-[var(--color-text-secondary)] border-[var(--color-border)] opacity-50"
@@ -137,10 +142,22 @@ export function SessionPhaseRail({
                               : "bg-[var(--color-card-bg)] text-[var(--color-text-secondary)] border-[#DAA520]/40",
                   )}
                 >
-                  {item.status === "skipped" ? (
+                  {status === "skipped" ? (
                     <SkipForward className="w-3.5 h-3.5" />
                   ) : (
                     <Icon className="w-4 h-4" />
+                  )}
+                  {withSkip && (
+                    <span
+                      className={cn(
+                        "absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center border",
+                        dark
+                          ? "bg-[#141235] border-white/30 text-white/70"
+                          : "bg-white border-gray-300 text-gray-500",
+                      )}
+                    >
+                      <SkipForward className="w-2 h-2" />
+                    </span>
                   )}
                 </span>
                 <span
@@ -148,7 +165,7 @@ export function SessionPhaseRail({
                     "text-[11px] leading-tight text-center",
                     active
                       ? cn("font-semibold", dark ? "text-white" : "text-[var(--color-text-primary)]")
-                      : item.status === "disabled"
+                      : status === "disabled"
                         ? dark
                           ? "text-white/35"
                           : "text-[var(--color-text-secondary)] opacity-60"
@@ -163,7 +180,11 @@ export function SessionPhaseRail({
                 <span className="sr-only">
                   {active
                     ? `Current section, step ${i + 1} of ${items.length}`
-                    : `${item.label}: ${item.status}${i < activeIndex ? "" : ""}`}
+                    : `${item.label}: ${
+                        item.status === "completed-with-skip"
+                          ? "completed; some parts skipped"
+                          : item.status
+                      }`}
                 </span>
               </button>
             </li>
@@ -173,3 +194,4 @@ export function SessionPhaseRail({
     </nav>
   );
 }
+

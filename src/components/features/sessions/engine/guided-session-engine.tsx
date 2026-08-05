@@ -78,6 +78,10 @@ export interface StepRenderApi {
   elapsed: number;
   /** The step's duration, 0 when untimed. */
   durationSeconds: number;
+  /** Current reflection/input values by step id (e.g. the committed
+   *  intention shown during visualization). Private text — renderers must
+   *  never log it, send it to analytics, or feed it to TTS. */
+  answers: Record<string, string>;
 }
 
 export type StepRenderers = Record<string, ComponentType<StepRenderApi>>;
@@ -267,27 +271,42 @@ export function GuidedSessionEngine({
         resumedAtRef.current,
       );
       const leaving = steps[stepIndex];
+      // A section-scoped skip resolves every step of the section as
+      // skipped and jumps past it entirely.
+      const sectionSkip = markSkipped && leaving?.skipScope === "section";
+      const section = sectionSkip
+        ? resolveSections(definition.sections, steps).find((s) =>
+            s.presentStepIds.includes(leaving.id),
+          )
+        : undefined;
+      const skipIds = section?.presentStepIds ?? (leaving ? [leaving.id] : []);
+      let targetIndex = stepIndex + 1;
+      if (section) {
+        targetIndex =
+          Math.max(...skipIds.map((id) => steps.findIndex((s) => s.id === id))) + 1;
+      }
       if (leaving) {
-        if (markSkipped) setSkippedIds((prev) => new Set(prev).add(leaving.id));
+        if (markSkipped) setSkippedIds((prev) => new Set([...prev, ...skipIds]));
         else setCompletedIds((prev) => new Set(prev).add(leaving.id));
-        const next = steps[stepIndex + 1];
+        const next = steps[targetIndex];
         setAnnouncement(
           markSkipped
-            ? `${leaving.title} skipped. You can return to it later.`
+            ? `${section ? section.label : leaving.title} skipped. You can return to it later.`
             : `${leaving.title} completed.${next ? ` Moving to ${next.title}.` : ""}`,
         );
       }
-      if (stepIndex >= steps.length - 1) {
+      if (targetIndex >= steps.length) {
         finishSession();
         return;
       }
-      enterStep(stepIndex + 1);
+      enterStep(targetIndex);
       // Forward arrival is the one path that speaks a step's entry clip —
       // revisits and resumes re-enter paused and stay silent.
-      const next = steps[stepIndex + 1];
-      if (next?.enterAudioSrc && voiceOnRef.current) audio().playVoice(next.enterAudioSrc);
+      const arrived = steps[targetIndex];
+      if (arrived?.enterAudioSrc && voiceOnRef.current)
+        audio().playVoice(arrived.enterAudioSrc);
     },
-    [stepIndex, steps, enterStep, finishSession, audio],
+    [stepIndex, steps, enterStep, finishSession, audio, definition.sections],
   );
 
   /** Shared navigation for Back and rail selections: voice stops, the clock
@@ -766,6 +785,7 @@ export function GuidedSessionEngine({
               voiceOn={voiceOn}
               elapsed={stepElapsed}
               durationSeconds={stepDuration}
+              answers={answers}
             />
           </div>
         )}
@@ -800,6 +820,7 @@ export function GuidedSessionEngine({
             voiceOn={voiceOn}
             elapsed={stepElapsed}
             durationSeconds={stepDuration}
+            answers={answers}
           />
         )}
 

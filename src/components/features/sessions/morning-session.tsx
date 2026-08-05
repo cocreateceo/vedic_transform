@@ -14,6 +14,7 @@ import {
   MORNING_CENTERING,
   awarenessSegments,
   breathworkBookends,
+  visualizationSegments,
 } from "./definitions/morning";
 import { SunriseIllustration } from "./sunrise-illustration";
 import { BreathingTrainer } from "./breathing-trainer";
@@ -158,6 +159,86 @@ function GratitudeStage() {
   );
 }
 
+const INTENTION_LENSES = [
+  { id: "show-up", label: "How I show up", prompt: "How do I want to respond, speak, or act today?" },
+  { id: "matters", label: "What matters", prompt: "What deserves my attention today?" },
+  { id: "small-step", label: "One small step", prompt: "What is one practical step I can take?" },
+];
+
+function IntentionStage() {
+  const [lens, setLens] = useState<string | null>(null);
+  const active = INTENTION_LENSES.find((l) => l.id === lens);
+  return (
+    <div className="flex flex-col items-center gap-2 w-full max-w-md">
+      <div className="flex flex-wrap justify-center gap-2">
+        {INTENTION_LENSES.map((l) => (
+          <button
+            key={l.id}
+            onClick={() => setLens(lens === l.id ? null : l.id)}
+            aria-pressed={lens === l.id}
+            className={`px-3 py-2 rounded-lg text-xs font-medium border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+              lens === l.id
+                ? "bg-amber-100 text-amber-800 border-amber-300"
+                : "bg-[var(--color-card-bg)] text-[var(--color-text-secondary)] border-[var(--color-border)] hover:bg-orange-50"
+            }`}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
+      {active && (
+        <p className="text-sm font-medium text-[var(--color-text-primary)]">{active.prompt}</p>
+      )}
+    </div>
+  );
+}
+
+/** Visualization: the committed intention as private real text above five
+ *  clock-derived focus segments and a seed-to-first-step path. The text
+ *  never enters audio, transcripts, or analytics. */
+function VisualizeStage({ elapsed, durationSeconds, answers }: StepRenderApi) {
+  const intention = answers["intention"]?.trim();
+  if (!intention) {
+    return (
+      <p className="max-w-md text-sm text-amber-700">
+        Set an intention before beginning the visualization — go back one step.
+      </p>
+    );
+  }
+  const segments = visualizationSegments(durationSeconds);
+  const current =
+    [...segments].reverse().find((s) => elapsed >= s.atSeconds) ?? segments[0];
+  const idx = segments.findIndex((s) => s.id === current.id);
+  return (
+    <div className="flex flex-col items-center gap-4 w-full max-w-md">
+      <blockquote
+        dir="auto"
+        className="w-full rounded-2xl border border-[#DAA520]/40 bg-[#FFF9F3] px-5 py-4 text-base font-medium italic text-[#8B6914]"
+      >
+        &ldquo;{intention}&rdquo;
+      </blockquote>
+      {/* Seed → path → first step: nearest segment brightens as focus moves. */}
+      <div className="flex items-center gap-1.5" aria-hidden="true">
+        <span className="w-3 h-3 rounded-full bg-gradient-to-br from-orange-400 to-amber-500 shadow shadow-orange-400/40" />
+        {segments.slice(1).map((s, i) => (
+          <span
+            key={s.id}
+            className={`h-1 w-10 rounded-full transition-all duration-700 ${
+              i + 1 <= idx ? "bg-amber-500/80" : "bg-amber-200"
+            }`}
+          />
+        ))}
+      </div>
+      <p className="text-xs font-semibold uppercase tracking-widest text-[#B8860B]">
+        {current.label}
+      </p>
+      <p className="text-sm text-[var(--color-text-secondary)]" aria-live="polite">
+        {current.text}
+      </p>
+    </div>
+  );
+}
+
 export function MorningSession() {
   // Skip-holds is per-run state shared between renders of the trainer.
   const [skipAt, setSkipAt] = useState<number | null>(null);
@@ -168,6 +249,8 @@ export function MorningSession() {
       hydrate: HydrateStage,
       awareness: AwarenessStage,
       gratitude: GratitudeStage,
+      intention: IntentionStage,
+      visualize: VisualizeStage,
       breathwork: function BreathworkStage(api: StepRenderApi) {
         const { prep, closing } = breathworkBookends(api.durationSeconds);
         return (
