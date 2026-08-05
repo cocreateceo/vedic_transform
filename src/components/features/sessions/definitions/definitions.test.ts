@@ -117,6 +117,25 @@ describe("session definitions", () => {
     expect(wakes[0].layout).toBe("split");
   });
 
+  test("Hydrate: one shared untimed action step with a respectful skip", () => {
+    const hydrates = MORNING_SESSION.durationVariants.map(
+      (v) => v.steps.find((s) => s.id === "hydrate")!,
+    );
+    expect(hydrates[0]).toBe(hydrates[1]);
+    expect(hydrates[1]).toBe(hydrates[2]);
+    expect(hydrates[0].type).toBe("instruction");
+    expect(hydrates[0].durationSeconds).toBeUndefined();
+    // Action presentation, not Wake Up's affirmation card.
+    expect(hydrates[0].affirmation).toBeUndefined();
+    expect(hydrates[0].continueLabel).toBe("I Drank My Water");
+    expect(hydrates[0].skippable).toBe(true);
+    expect(hydrates[0].skipLabel).toBe("Skip for now");
+    expect(hydrates[0].enterAudioTranscript).toContain("full glass of water");
+    // No invented amount input — nothing beyond the step itself.
+    expect(hydrates[0].items).toBeUndefined();
+    expect(hydrates[0].journalField).toBeUndefined();
+  });
+
   test("Morning steps carry intentional action labels", () => {
     const std = MORNING_SESSION.durationVariants.find((v) => v.id === "12")!;
     const labels = Object.fromEntries(

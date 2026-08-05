@@ -71,6 +71,10 @@ export interface SessionStep {
   /** Intentional label for the advance button on untimed steps —
    *  "I Am Present", "I Drank My Water" — instead of generic Continue. */
   continueLabel?: string;
+  /** Quiet secondary action for untimed skippable steps ("Skip for now").
+   *  Skipping resolves the section for navigation but records it as
+   *  skipped, never completed. */
+  skipLabel?: string;
   /** "split" renders the step's decoration beside the content (40/60) on
    *  desktop instead of stacked above it. Needs a step renderer. */
   layout?: "center" | "split";

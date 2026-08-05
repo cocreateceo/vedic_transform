@@ -26,17 +26,26 @@ const WAKE: SessionStep = {
     "I am awake and present. Take a deep breath. Feel the gift of a new day.",
 };
 
+// One shared Hydrate across all variants — an untimed real-world action:
+// reach for water, drink at your own pace, confirm, continue. No timer, no
+// amount selector (none has ever been persisted — adding one would need an
+// explicit check-in schema change first), and a respectful skip path for
+// anyone without water nearby.
 const HYDRATE: SessionStep = {
   id: "hydrate",
   title: "Hydrate",
-  type: "checklist",
+  type: "instruction",
   instruction:
-    "Rehydrate your body after sleep — it kickstarts your metabolism and clears your mind.",
-  enterAudioSrc: "/audio/morning/hydrate.mp3",
-  enterAudioTranscript:
-    "Drink a full glass of water to rehydrate your body after sleep.",
+    "Drink a full glass of water to rehydrate your body after sleep. Take a few unhurried sips — notice the temperature, and this simple act of care.",
+  layout: "split",
   continueLabel: "I Drank My Water",
-  items: [{ label: "I drank a full glass of water" }],
+  skippable: true,
+  skipLabel: "Skip for now",
+  enterAudioSrc: "/audio/morning/hydrate.mp3",
+  // Best-effort transcript from the original recording script; verify
+  // word-for-word against hydrate.mp3 before regenerating either side.
+  enterAudioTranscript:
+    "Drink a full glass of water to rehydrate your body after sleep. This kickstarts your metabolism and clears your mind.",
 };
 
 function breathwork(durationSeconds: number): SessionStep {

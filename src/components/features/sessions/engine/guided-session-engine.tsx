@@ -129,6 +129,9 @@ export function GuidedSessionEngine({
   const [sealed, setSealed] = useState(false);
   const [storedRun, setStoredRun] = useState<StoredRun | null>(null);
   const [practicedSeconds, setPracticedSeconds] = useState(0);
+  // One restrained live-region line per section transition — never per
+  // second, never per animation frame.
+  const [announcement, setAnnouncement] = useState("");
 
   // Clock anchors — refs, not state: they change on pause/resume, not per tick.
   const accumulatedRef = useRef(0);
@@ -262,10 +265,16 @@ export function GuidedSessionEngine({
         accumulatedRef.current,
         resumedAtRef.current,
       );
-      const leavingId = steps[stepIndex]?.id;
-      if (leavingId) {
-        if (markSkipped) setSkippedIds((prev) => new Set(prev).add(leavingId));
-        else setCompletedIds((prev) => new Set(prev).add(leavingId));
+      const leaving = steps[stepIndex];
+      if (leaving) {
+        if (markSkipped) setSkippedIds((prev) => new Set(prev).add(leaving.id));
+        else setCompletedIds((prev) => new Set(prev).add(leaving.id));
+        const next = steps[stepIndex + 1];
+        setAnnouncement(
+          markSkipped
+            ? `${leaving.title} skipped. You can return to it later.`
+            : `${leaving.title} completed.${next ? ` Moving to ${next.title}.` : ""}`,
+        );
       }
       if (stepIndex >= steps.length - 1) {
         finishSession();
@@ -358,6 +367,7 @@ export function GuidedSessionEngine({
       setKarmaAwarded(null);
       setMoodAfter(null);
       setPaused(false);
+      setAnnouncement("");
       if (resume) {
         setVariantId(resume.variantId);
         if (resume.moodBefore) setMoodBefore(resume.moodBefore as MoodValue);
@@ -969,6 +979,7 @@ export function GuidedSessionEngine({
               </Button>
             ) : null
           ) : (
+            <>
             <Button
               onClick={() => advance()}
               className="min-w-[140px]"
@@ -994,6 +1005,18 @@ export function GuidedSessionEngine({
                 </>
               )}
             </Button>
+            {step.skipLabel && step.skippable && (
+              <button
+                onClick={() => advance(true)}
+                className={cn(
+                  "text-xs font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded px-2 py-2",
+                  dark ? "text-white/60" : "text-[var(--color-text-secondary)]",
+                )}
+              >
+                {step.skipLabel}
+              </button>
+            )}
+            </>
           )}
         </div>
 
@@ -1041,6 +1064,11 @@ export function GuidedSessionEngine({
         </details>
         )}
       </div>
+
+      {/* Section-transition announcements for screen readers. */}
+      <p className="sr-only" aria-live="polite">
+        {announcement}
+      </p>
     </div>,
   );
 }
