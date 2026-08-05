@@ -108,6 +108,10 @@ export interface StoredRun {
   /** Values actually committed via each step's save action — the journal
    *  source of truth. A draft alone is never committed. */
   committedValues?: Record<string, string>;
+  /** Seal ledger: request keys that already SUCCEEDED (journal:<stepId>,
+   *  checkin). Persisted after every success so a refresh or crash
+   *  mid-seal can never duplicate a journal record on retry. */
+  sealDone?: string[];
 }
 
 const RESUME_TTL_MS = 12 * 60 * 60 * 1000;

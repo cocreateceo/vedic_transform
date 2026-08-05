@@ -280,6 +280,7 @@ export function GuidedSessionEngine({
         count,
         answers,
         committedValues,
+        sealDone: Array.from(sealDoneRef.current),
       };
       localStorage.setItem(
         resumeStorageKey(scope, definition.id),
@@ -486,7 +487,9 @@ export function GuidedSessionEngine({
     (resume: StoredRun | null) => {
       checkinFiredRef.current = false;
       totalPracticedRef.current = 0;
-      sealDoneRef.current = new Set();
+      // A resumed run keeps its seal ledger — successes from a crashed
+      // seal are never re-sent. A fresh run starts clean.
+      sealDoneRef.current = new Set(resume?.sealDone ?? []);
       setSealState("idle");
       setSealed(false);
       setKarmaAwarded(null);
@@ -582,6 +585,9 @@ export function GuidedSessionEngine({
       try {
         await task.send();
         sealDoneRef.current.add(task.key);
+        // Persist the success marker BEFORE the next request, so a refresh
+        // or crash mid-seal restores the ledger and never re-sends this.
+        persistRun();
       } catch {
         failed = true; // no payload details — never log private text
       }
@@ -599,7 +605,7 @@ export function GuidedSessionEngine({
     // Journal write succeeded — only now does the scoped draft go away.
     clearStoredRun();
     setPhase("completed");
-  }, [steps, completedIds, committedValues, definition.pillarSlug, moodBefore, moodAfter, sealed, sealState, clearStoredRun]);
+  }, [steps, completedIds, committedValues, definition.pillarSlug, moodBefore, moodAfter, sealed, sealState, clearStoredRun, persistRun]);
 
   // â”€â”€ Phase rail â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const resolvedSections = useMemo(
