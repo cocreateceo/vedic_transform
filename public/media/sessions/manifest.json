@@ -103,14 +103,13 @@
       "source": "generated",
       "status": "final"
     }
+    ,{ "slug": "fasting", "path": "/media/sessions/fasting/hero.webp", "type": "hero", "alt": "Seated figure with water and a simple bowl beneath a sun and moon arc", "width": 1600, "height": 900, "source": "generated", "status": "final" },
+    { "slug": "movement", "path": "/media/sessions/movement/hero.webp", "type": "hero", "alt": "Figure in a flowing standing stretch by a sunrise window", "width": 1600, "height": 900, "source": "generated", "status": "final" },
+    { "slug": "yoga", "path": "/media/sessions/yoga/hero.webp", "type": "hero", "alt": "Seated yoga posture on a mandala mat before a golden mountain lake", "width": 1600, "height": 900, "source": "generated", "status": "final" },
+    { "slug": "manifest", "path": "/media/sessions/manifest/hero.webp", "type": "hero", "alt": "Person writing in a journal on a stone path toward the sunrise", "width": 1600, "height": 900, "source": "generated", "status": "final" },
+    { "slug": "thought-reset", "path": "/media/sessions/thought-reset/hero.webp", "type": "hero", "alt": "Meditator watching scattered thought clouds clear toward the sun", "width": 1600, "height": 900, "source": "generated", "status": "final", "note": "Session not built yet — art ready" },
+    { "slug": "gratitude", "path": "/media/sessions/gratitude/hero.webp", "type": "hero", "alt": "Person journaling among three luminous petals holding a person, a moment, and everyday support", "width": 1600, "height": 900, "source": "generated", "status": "final", "note": "Session not built yet — art ready" },
+    { "slug": "healing", "path": "/media/sessions/healing/hero.webp", "type": "hero", "alt": "Seated figure with warm light at the heart and hands", "width": 1600, "height": 900, "source": "generated", "status": "final", "note": "Session not built yet — art ready" }
   ],
-  "pending": [
-    "fasting/hero.webp",
-    "movement/hero.webp",
-    "yoga/hero.webp",
-    "manifest/hero.webp",
-    "thought-reset/hero.webp",
-    "gratitude/hero.webp",
-    "healing/hero.webp"
-  ]
+  "pending": []
 }

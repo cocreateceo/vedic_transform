@@ -120,6 +120,8 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
   },
 
   movement: {
+    heroImage: "/media/sessions/movement/hero.webp",
+    heroAlt: "Figure in a flowing standing stretch by a sunrise window",
     eyebrow: "Vyayama · व्यायाम",
     title: "Movement",
     why: "The body is the first pillar — it needs daily movement to stay strong and mobile. This interval session alternates focused effort with recovery to build strength and stamina.",
@@ -168,6 +170,8 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
   },
 
   manifestation: {
+    heroImage: "/media/sessions/manifest/hero.webp",
+    heroAlt: "Person writing in a journal on a stone path toward the sunrise",
     eyebrow: "Sankalpa Shakti · सङ्कल्प शक्ति",
     title: "Divine Manifestation",
     why: "A sankalpa is a clear, heartfelt intention. Naming it, picturing it as already true, and then releasing it trains the mind to notice and move toward what you want.",
@@ -215,6 +219,8 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
   },
 
   fasting: {
+    heroImage: "/media/sessions/fasting/hero.webp",
+    heroAlt: "Seated figure with water and a simple bowl beneath a sun and moon arc",
     eyebrow: "Upavasa · उपवास",
     title: "Intermittent Fasting",
     why: "Time-restricted eating gives the digestive system a daily rest, which supports metabolic health and mental clarity. This timer tracks your eating and fasting windows.",
@@ -263,6 +269,8 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
   },
 
   yoga: {
+    heroImage: "/media/sessions/yoga/hero.webp",
+    heroAlt: "Seated yoga posture on a mandala mat before a golden mountain lake",
     eyebrow: "Asana · आसन",
     title: "Yoga Flow",
     why: "A gentle sequence of postures that stretches and strengthens the whole body, syncs movement with breath, and prepares you to sit comfortably for meditation.",
