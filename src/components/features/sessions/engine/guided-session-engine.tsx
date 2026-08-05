@@ -181,13 +181,33 @@ export function GuidedSessionEngine({
   const { user, isLoading: authLoading } = useAuth();
   const userScope = !authLoading && user ? (user as { id: string }).id : null;
   const userScopeRef = useRef<string | null>(null);
+  // Storage generation: incremented at every auth boundary so any stale
+  // handler (pause, pagehide, beforeunload, queued callback) scheduled
+  // under an earlier identity can never write — even for the same user id
+  // after a sign-out/sign-in cycle.
+  const scopeGenRef = useRef(0);
   useEffect(() => {
-    // Account change without remount: purge the previous user's private
-    // in-memory state before anything renders under the new identity.
+    // Auth boundary (remote sign-out, account switch, revocation — all
+    // arrive here as a resolved user change; a same-user token refresh
+    // keeps the same id and changes nothing): one central reset that
+    // purges EVERY private value from memory and the DOM, stops media,
+    // and returns the engine to idle before the new identity renders.
     if (userScopeRef.current && userScopeRef.current !== userScope) {
+      scopeGenRef.current += 1;
       setAnswers({});
       setCommittedValues({});
+      setCompletedIds(new Set());
+      setSkippedIds(new Set());
       setStoredRun(null);
+      setCaption(null);
+      setAnnouncement("");
+      setMoodBefore(null);
+      setMoodAfter(null);
+      setSealed(false);
+      setSealState("idle");
+      sealDoneRef.current = new Set();
+      setStepIndex(0);
+      setPaused(false);
       setPhase("idle");
       audioRef.current?.stopVoice();
       audioRef.current?.stopAmbience();
@@ -238,10 +258,13 @@ export function GuidedSessionEngine({
   }, [definition.id, userScope]);
 
   const persistRun = useCallback(() => {
-    // Capture the scope now; if the account changed by the time this
-    // executes (or there is none), the private draft is NOT written.
+    // Capture scope AND generation; if either moved by the time this
+    // executes (or there is no scope), the private draft is NOT written —
+    // a stale lifecycle handler can never recreate a purged run.
     const scope = userScope;
-    if (!scope || userScopeRef.current !== scope) return;
+    const gen = scopeGenRef.current;
+    if (!scope || userScopeRef.current !== scope || scopeGenRef.current !== gen)
+      return;
     try {
       const run: StoredRun = {
         variantId: variant.id,

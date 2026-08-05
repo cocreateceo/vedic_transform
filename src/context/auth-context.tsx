@@ -219,6 +219,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem("vedic-user");
   };
 
+  // Cross-tab auth boundary: when another tab signs out or switches
+  // accounts, the native storage event for our token key resolves THIS
+  // tab's auth state too — consumers (like GuidedSessionEngine) react to
+  // the resolved user change, never to raw storage. A same-user token
+  // refresh keeps the same user id, so downstream state is preserved.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== "vedic-token") return;
+      if (e.newValue === null) {
+        // Remote sign-out.
+        setUser(null);
+        setToken(null);
+        return;
+      }
+      // Token changed remotely — re-hydrate the user for that token.
+      setToken(e.newValue);
+      try {
+        const rawUser = localStorage.getItem("vedic-user");
+        setUser(rawUser ? JSON.parse(rawUser) : null);
+      } catch {
+        setUser(null);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   const updateUser = (patch: Partial<User>) => {
     setUser((prev) => {
       if (!prev) return prev;
