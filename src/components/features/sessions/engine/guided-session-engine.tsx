@@ -149,6 +149,10 @@ export function GuidedSessionEngine({
   const [moodAfter, setMoodAfter] = useState<MoodValue | null>(null);
   const [karmaAwarded, setKarmaAwarded] = useState<number | null>(null);
   const [sealed, setSealed] = useState(false);
+  const [sealState, setSealState] = useState<"idle" | "sealing" | "error">("idle");
+  // Per-request success tracking so a Retry only re-sends what failed —
+  // no duplicate journal records.
+  const sealDoneRef = useRef<Set<string>>(new Set());
   const [storedRun, setStoredRun] = useState<StoredRun | null>(null);
   const [practicedSeconds, setPracticedSeconds] = useState(0);
   // One restrained live-region line per section transition â€” never per
@@ -296,7 +300,8 @@ export function GuidedSessionEngine({
     );
     audioRef.current?.stopVoice();
     audioRef.current?.stopAmbience();
-    clearStoredRun();
+    // The scoped StoredRun survives until the journal write SUCCEEDS at
+    // seal — a failed submission must not cost the user their words.
     setPracticedSeconds(totalPracticedRef.current);
     setPhase("completing");
     // A completion voice when the session has one; otherwise a soft bell â€”
@@ -458,6 +463,8 @@ export function GuidedSessionEngine({
     (resume: StoredRun | null) => {
       checkinFiredRef.current = false;
       totalPracticedRef.current = 0;
+      sealDoneRef.current = new Set();
+      setSealState("idle");
       setSealed(false);
       setKarmaAwarded(null);
       setMoodAfter(null);
@@ -508,51 +515,68 @@ export function GuidedSessionEngine({
     [steps, clearStoredRun, resetStepClock],
   );
 
-  const sealSession = useCallback(() => {
-    if (checkinFiredRef.current) return;
-    checkinFiredRef.current = true;
-    setSealed(true);
+  const sealSession = useCallback(async () => {
+    if (sealed || sealState === "sealing") return;
+    setSealState("sealing");
 
-    const tasks: Promise<unknown>[] = [];
-    // Persist journalable inputs (only types the API already accepts).
+    // Only COMMITTED values from completed (never skipped) steps are
+    // journaled. One Gratitude response stays exactly one entry —
+    // gratitude1 carries the full (possibly multiline) text, never split.
+    const tasks: Array<{ key: string; send: () => Promise<unknown> }> = [];
     for (const s of steps) {
-      const text = answers[s.id]?.trim();
-      if (!text || !s.journalField) continue;
-      // Gratitude inputs split on newlines into the API's three slots.
-      const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+      if (!s.journalField || !completedIds.has(s.id)) continue;
+      const text = committedValues[s.id]?.trim();
+      if (!text) continue;
       const body =
         s.journalField === "gratitude"
-          ? {
-              type: "gratitude",
-              gratitude1: lines[0] ?? null,
-              gratitude2: lines[1] ?? null,
-              gratitude3: lines[2] ?? null,
-            }
+          ? { type: "gratitude", gratitude1: text, gratitude2: null, gratitude3: null }
           : { type: "intention", intentionText: text };
-      tasks.push(
-        apiFetch("/data/journal", { method: "POST", body: JSON.stringify(body) }).catch(
-          () => {},
-        ),
-      );
+      tasks.push({
+        key: `journal:${s.id}`,
+        send: () =>
+          apiFetch("/data/journal", { method: "POST", body: JSON.stringify(body) }),
+      });
     }
     if (definition.pillarSlug) {
-      tasks.push(
-        apiFetch("/data/checkin", {
-          method: "POST",
-          body: JSON.stringify({
-            pillarSlug: definition.pillarSlug,
-            durationMinutes: Math.max(1, Math.round(totalPracticedRef.current / 60)),
-            moodBefore: moodLabel(moodBefore),
-            moodAfter: moodLabel(moodAfter),
-          }),
-        })
-          .then((res) => setKarmaAwarded(res?.karmaAwarded ?? 0))
-          .catch(() => {}),
-      );
+      tasks.push({
+        key: "checkin",
+        send: () =>
+          apiFetch("/data/checkin", {
+            method: "POST",
+            body: JSON.stringify({
+              pillarSlug: definition.pillarSlug,
+              durationMinutes: Math.max(1, Math.round(totalPracticedRef.current / 60)),
+              moodBefore: moodLabel(moodBefore),
+              moodAfter: moodLabel(moodAfter),
+            }),
+          }).then((res) => setKarmaAwarded(res?.karmaAwarded ?? 0)),
+      });
     }
-    void Promise.allSettled(tasks);
+
+    let failed = false;
+    for (const task of tasks) {
+      if (sealDoneRef.current.has(task.key)) continue; // retry sends only failures
+      try {
+        await task.send();
+        sealDoneRef.current.add(task.key);
+      } catch {
+        failed = true; // no payload details — never log private text
+      }
+    }
+
+    if (failed) {
+      // Everything is preserved: answers, committed values, and the
+      // user-scoped StoredRun. The lock releases so Retry works.
+      setSealState("error");
+      return;
+    }
+    setSealState("idle");
+    setSealed(true);
+    checkinFiredRef.current = true;
+    // Journal write succeeded — only now does the scoped draft go away.
+    clearStoredRun();
     setPhase("completed");
-  }, [steps, answers, definition.pillarSlug, moodBefore, moodAfter]);
+  }, [steps, completedIds, committedValues, definition.pillarSlug, moodBefore, moodAfter, sealed, sealState, clearStoredRun]);
 
   // â”€â”€ Phase rail â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const resolvedSections = useMemo(
@@ -709,15 +733,62 @@ export function GuidedSessionEngine({
         </p>
 
         {phase === "completing" ? (
-          <div className="flex flex-col items-center gap-5">
+          <div className="flex flex-col items-center gap-5 w-full max-w-md">
+            {/* Review — exactly what sealing will journal. Private text
+                renders here only; it never reaches logs or analytics. */}
+            {steps.some(
+              (s) => s.journalField && completedIds.has(s.id) && committedValues[s.id]?.trim(),
+            ) && (
+              <div
+                className={cn(
+                  "w-full rounded-2xl border p-4 text-left space-y-2",
+                  dark ? "border-white/20 bg-white/[0.06]" : "border-[#DAA520]/40 bg-[#FFF9F3]",
+                )}
+              >
+                <p className={cn("text-xs font-semibold uppercase tracking-wide", tSecondary)}>
+                  Will be added to your journal
+                </p>
+                {steps
+                  .filter(
+                    (s) =>
+                      s.journalField && completedIds.has(s.id) && committedValues[s.id]?.trim(),
+                  )
+                  .map((s) => (
+                    <p key={s.id} dir="auto" className={cn("text-sm", tPrimary)}>
+                      <span className={cn("font-semibold", tSecondary)}>{s.title}: </span>
+                      {committedValues[s.id]}
+                    </p>
+                  ))}
+                {skippedIds.size > 0 && (
+                  <p className={cn("text-xs", tSecondary)}>
+                    Skipped steps are not journaled.
+                  </p>
+                )}
+              </div>
+            )}
             <MoodCheck
               value={moodAfter}
               onChange={setMoodAfter}
               prompt="How do you feel now?"
               light={dark}
             />
-            <Button size="lg" onClick={sealSession} className="min-w-[200px]">
-              <Sparkles className="w-4 h-4 mr-2" /> Seal this session
+            {sealState === "error" && (
+              <p className="text-sm text-red-600 text-center" role="alert">
+                Your words are still here, but they could not be saved. Try again.
+              </p>
+            )}
+            <Button
+              size="lg"
+              onClick={sealSession}
+              disabled={sealState === "sealing"}
+              className="min-w-[200px]"
+            >
+              <Sparkles className="w-4 h-4 mr-2" />
+              {sealState === "sealing"
+                ? "Sealing…"
+                : sealState === "error"
+                  ? "Retry"
+                  : "Seal this session"}
             </Button>
           </div>
         ) : (
