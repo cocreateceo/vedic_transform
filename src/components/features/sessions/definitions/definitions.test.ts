@@ -102,6 +102,34 @@ describe("session definitions", () => {
     }
   });
 
+  test("Wake Up: one shared untimed definition across every Morning variant", () => {
+    const wakes = MORNING_SESSION.durationVariants.map(
+      (v) => v.steps.find((s) => s.id === "wake")!,
+    );
+    // Same object reference — not three copies that could drift.
+    expect(wakes[0]).toBe(wakes[1]);
+    expect(wakes[1]).toBe(wakes[2]);
+    expect(wakes[0].type).toBe("instruction");
+    expect(wakes[0].durationSeconds).toBeUndefined();
+    expect(wakes[0].affirmation).toBe("I am awake and present.");
+    expect(wakes[0].continueLabel).toBe("I Am Present");
+    expect(wakes[0].enterAudioTranscript).toContain("I am awake and present.");
+    expect(wakes[0].layout).toBe("split");
+  });
+
+  test("Morning steps carry intentional action labels", () => {
+    const std = MORNING_SESSION.durationVariants.find((v) => v.id === "12")!;
+    const labels = Object.fromEntries(
+      std.steps.filter((s) => s.continueLabel).map((s) => [s.id, s.continueLabel]),
+    );
+    expect(labels).toEqual({
+      wake: "I Am Present",
+      hydrate: "I Drank My Water",
+      gratitude: "Save My Gratitude",
+      intention: "Set My Intention",
+    });
+  });
+
   test("default duration variant exists on every definition", () => {
     for (const def of ALL) {
       expect(

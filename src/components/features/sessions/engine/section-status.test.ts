@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   canNavigateToSection,
   getSectionStatus,
+  hasMultiStepSections,
   resolveSections,
   sectionIndexForStep,
 } from "./section-status";
@@ -58,6 +59,15 @@ describe("getSectionStatus", () => {
     expect(
       getSectionStatus(resolved[1], 1, 2, new Set(["anchor"]), new Set(["open"])),
     ).toBe("completed");
+  });
+});
+
+describe("hasMultiStepSections", () => {
+  test("true only when a section spans several steps — else the step strip is redundant", () => {
+    const multi = resolveSections(SECTIONS, STEPS);
+    expect(hasMultiStepSections(multi)).toBe(true); // "practice" spans 2 steps
+    const oneToOne = resolveSections(undefined, STEPS);
+    expect(hasMultiStepSections(oneToOne)).toBe(false);
   });
 });
 

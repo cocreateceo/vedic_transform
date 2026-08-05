@@ -65,11 +65,23 @@ export interface SessionStep {
   journalField?: "gratitude" | "intention";
   inputPlaceholder?: string;
   skippable?: boolean;
+  /** Emphasized statement rendered as a quoted affirmation card above the
+   *  instruction (e.g. Wake Up's "I am awake and present."). */
+  affirmation?: string;
+  /** Intentional label for the advance button on untimed steps —
+   *  "I Am Present", "I Drank My Water" — instead of generic Continue. */
+  continueLabel?: string;
+  /** "split" renders the step's decoration beside the content (40/60) on
+   *  desktop instead of stacked above it. Needs a step renderer. */
+  layout?: "center" | "split";
   /** Voice clip played once when the user ARRIVES at this step by moving
    *  forward (Start/Continue/auto-advance). Never played on revisit,
    *  rail navigation, or resume — those re-enter paused, and audio only
    *  follows an explicit user gesture. Timed steps usually prefer `cues`. */
   enterAudioSrc?: string;
+  /** What the entry clip says — shown in the transcript drawer and read by
+   *  the Replay Guidance control's accessible name. */
+  enterAudioTranscript?: string;
 }
 
 /** String icon keys so definitions stay serializable — resolved to lucide

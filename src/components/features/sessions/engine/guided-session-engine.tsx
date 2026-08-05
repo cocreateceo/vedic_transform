@@ -60,6 +60,7 @@ import { SessionPhaseRail, type PhaseRailItem } from "./session-phase-rail";
 import {
   canNavigateToSection,
   getSectionStatus,
+  hasMultiStepSections,
   resolveSections,
   sectionIndexForStep,
 } from "./section-status";
@@ -137,6 +138,7 @@ export function GuidedSessionEngine({
   const totalPracticedRef = useRef(0);
   const checkinFiredRef = useRef(false);
   const audioRef = useRef<SessionAudio | null>(null);
+  const lastAdvanceAtRef = useRef(0);
   const voiceOnRef = useRef(voiceOn);
   useEffect(() => {
     voiceOnRef.current = voiceOn;
@@ -245,6 +247,10 @@ export function GuidedSessionEngine({
 
   const advance = useCallback(
     (markSkipped = false) => {
+      // Idempotence: a double-tap or rapid keyboard repeat is one advance.
+      const now = Date.now();
+      if (now - lastAdvanceAtRef.current < 350) return;
+      lastAdvanceAtRef.current = now;
       // Bank the practiced time of the step we're leaving, and record how it
       // ended — the phase rail reads these to style its sections.
       totalPracticedRef.current += elapsedSeconds(
@@ -636,6 +642,8 @@ export function GuidedSessionEngine({
   const totalSeconds = variantTotalSeconds(variant);
   const StepExtra = stepRenderers?.[step.id];
   const allChecked = step.type === "checklist" && (step.items ?? []).length === checked.size;
+  const split = step.layout === "split" && !!StepExtra;
+  const showStepStrip = hasMultiStepSections(resolvedSections);
 
   return shell(
     <div className="flex flex-col gap-5 py-4">
@@ -685,8 +693,9 @@ export function GuidedSessionEngine({
           navigateToStep, so they can never disagree. */}
       <SessionPhaseRail items={railItems} dark={dark} onSelect={onSelectSection} />
 
-      {/* Thin per-step progress under the rail (the active section may span
-          several engine steps). */}
+      {/* Thin per-step progress under the rail — only when a section spans
+          several engine steps; otherwise it repeats the rail. */}
+      {showStepStrip && (
       <div className="flex items-center gap-1 -mt-2" aria-hidden="true">
         {steps.map((s, i) => (
           <div
@@ -706,20 +715,54 @@ export function GuidedSessionEngine({
           </div>
         ))}
       </div>
+      )}
 
       {/* Stage */}
       <div
         className={cn(
-          "p-6 sm:p-8 min-h-[320px] flex flex-col items-center justify-center gap-5 text-center",
+          "p-6 sm:p-8",
+          split
+            ? "grid gap-6 sm:grid-cols-5 sm:items-center"
+            : "min-h-[320px] flex flex-col items-center justify-center gap-5 text-center",
           dark ? "rounded-2xl bg-white/[0.06] border border-white/10" : "vedic-card",
         )}
       >
+        {split && StepExtra && (
+          <div className="sm:col-span-2 flex items-center justify-center" aria-hidden="true">
+            <StepExtra
+              advance={advance}
+              paused={paused}
+              voiceOn={voiceOn}
+              elapsed={stepElapsed}
+              durationSeconds={stepDuration}
+            />
+          </div>
+        )}
+        <div
+          className={
+            split
+              ? "sm:col-span-3 flex flex-col items-center sm:items-start gap-4 text-center sm:text-left"
+              : "contents"
+          }
+        >
         <h3 className={cn("text-2xl font-bold", tPrimary)}>{step.title}</h3>
+        {step.affirmation && (
+          <blockquote
+            className={cn(
+              "w-full max-w-[540px] rounded-2xl border px-6 py-5 text-lg font-medium italic",
+              dark
+                ? "border-amber-300/30 bg-amber-300/10 text-amber-100"
+                : "border-[#DAA520]/40 bg-[#FFF9F3] text-[#8B6914]",
+            )}
+          >
+            &ldquo;{step.affirmation}&rdquo;
+          </blockquote>
+        )}
         {step.instruction && (
           <p className={cn("max-w-md", tSecondary)}>{step.instruction}</p>
         )}
 
-        {StepExtra && (
+        {!split && StepExtra && (
           <StepExtra
             advance={advance}
             paused={paused}
@@ -849,11 +892,34 @@ export function GuidedSessionEngine({
         >
           {captionsOn && caption ? caption.text : ""}
         </p>
+
+        {/* Quiet manual replay for the step's entry guidance — never changes
+            progress, always a user gesture, ducks ambience like any voice. */}
+        {step.enterAudioSrc && (
+          <button
+            onClick={() => audio().playVoice(step.enterAudioSrc!)}
+            aria-label={`Replay ${step.title} guidance`}
+            className={cn(
+              "inline-flex items-center gap-1.5 text-xs font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded",
+              dark ? "text-white/70" : "text-[var(--color-text-secondary)]",
+            )}
+          >
+            <Play className="w-3 h-3" /> Replay guidance
+          </button>
+        )}
+        </div>
       </div>
 
       {/* Controls */}
       <div className="flex items-center justify-between gap-2">
-        <Button variant="outline" onClick={goBack} disabled={stepIndex === 0}>
+        {/* A Back that can't go anywhere hides on phones; on desktop it
+            stays as reserved space so the layout doesn't jump. */}
+        <Button
+          variant="outline"
+          onClick={goBack}
+          disabled={stepIndex === 0}
+          className={cn(stepIndex === 0 && "hidden sm:inline-flex")}
+        >
           <ChevronLeft className="w-4 h-4 mr-1" /> Back
         </Button>
 
@@ -897,7 +963,11 @@ export function GuidedSessionEngine({
                 (step.type === "checklist" && !allChecked && !step.skippable)
               }
             >
-              {stepIndex === steps.length - 1 ? (
+              {step.continueLabel ? (
+                <>
+                  {step.continueLabel} <ChevronRight className="w-4 h-4 ml-1" />
+                </>
+              ) : stepIndex === steps.length - 1 ? (
                 <>
                   Complete <Check className="w-4 h-4 ml-1" />
                 </>
@@ -910,7 +980,9 @@ export function GuidedSessionEngine({
           )}
         </div>
 
-        {/* Transcript drawer — every cue of the chosen variant, timestamped. */}
+        {/* Transcript drawer — entry-audio lines plus every timed cue of the
+            chosen variant. Hidden entirely when there's nothing to read. */}
+        {steps.some((s) => (s.cues?.length ?? 0) > 0 || s.enterAudioTranscript) && (
         <details className="relative">
           <summary
             className={cn("list-none cursor-pointer inline-flex", controlChip)}
@@ -930,21 +1002,27 @@ export function GuidedSessionEngine({
             <p className={cn("text-xs font-semibold uppercase tracking-wide mb-2", tSecondary)}>
               Transcript · {variant.label} ({formatClock(totalSeconds)})
             </p>
-            {steps.map((s) => (
-              <div key={s.id} className="mb-2">
-                <p className={cn("text-xs font-semibold", tPrimary)}>{s.title}</p>
-                {(s.cues ?? []).map((c) => (
-                  <p key={c.id} className={cn("text-xs", tSecondary)}>
-                    <span className={cn("tabular-nums", dark ? "text-indigo-300" : "text-amber-700")}>
-                      {formatClock(c.atSeconds)}
-                    </span>{" "}
-                    {c.text}
-                  </p>
-                ))}
-              </div>
-            ))}
+            {steps
+              .filter((s) => (s.cues?.length ?? 0) > 0 || s.enterAudioTranscript)
+              .map((s) => (
+                <div key={s.id} className="mb-2">
+                  <p className={cn("text-xs font-semibold", tPrimary)}>{s.title}</p>
+                  {s.enterAudioTranscript && (
+                    <p className={cn("text-xs", tSecondary)}>{s.enterAudioTranscript}</p>
+                  )}
+                  {(s.cues ?? []).map((c) => (
+                    <p key={c.id} className={cn("text-xs", tSecondary)}>
+                      <span className={cn("tabular-nums", dark ? "text-indigo-300" : "text-amber-700")}>
+                        {formatClock(c.atSeconds)}
+                      </span>{" "}
+                      {c.text}
+                    </p>
+                  ))}
+                </div>
+              ))}
           </div>
         </details>
+        )}
       </div>
     </div>,
   );

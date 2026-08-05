@@ -10,13 +10,20 @@
 
 import type { SessionDefinition, SessionStep } from "../engine/types";
 
+// One shared Wake Up across all variants — an arrival, not a task: one
+// breath, one affirmation, one tap. Copy stays matched to the recorded
+// wake.mp3; regenerate the clip before rewording.
 const WAKE: SessionStep = {
   id: "wake",
   title: "Wake Up",
   type: "instruction",
-  instruction:
-    "“I am awake and present.” Take a deep breath. Feel the gift of a new day.",
+  affirmation: "I am awake and present.",
+  instruction: "Take a deep breath. Feel the gift of a new day.",
+  continueLabel: "I Am Present",
+  layout: "split",
   enterAudioSrc: "/audio/morning/wake.mp3",
+  enterAudioTranscript:
+    "I am awake and present. Take a deep breath. Feel the gift of a new day.",
 };
 
 const HYDRATE: SessionStep = {
@@ -26,6 +33,9 @@ const HYDRATE: SessionStep = {
   instruction:
     "Rehydrate your body after sleep — it kickstarts your metabolism and clears your mind.",
   enterAudioSrc: "/audio/morning/hydrate.mp3",
+  enterAudioTranscript:
+    "Drink a full glass of water to rehydrate your body after sleep.",
+  continueLabel: "I Drank My Water",
   items: [{ label: "I drank a full glass of water" }],
 };
 
@@ -75,6 +85,8 @@ const GRATITUDE: SessionStep = {
   instruction:
     "Write three things you are grateful for today — one per line. Saved to your journal when you seal the session.",
   enterAudioSrc: "/audio/morning/gratitude.mp3",
+  enterAudioTranscript: "Write three things you are grateful for today.",
+  continueLabel: "Save My Gratitude",
   journalField: "gratitude",
   inputPlaceholder: "I am grateful for…\nI am grateful for…\nI am grateful for…",
   skippable: true,
@@ -86,6 +98,8 @@ const INTENTION: SessionStep = {
   type: "input",
   instruction: "What do you intend to create today?",
   enterAudioSrc: "/audio/morning/manifestation.mp3",
+  enterAudioTranscript: "Visualize your goal. Feel it as already real.",
+  continueLabel: "Set My Intention",
   journalField: "intention",
   inputPlaceholder: "Today I intend to…",
   skippable: true,

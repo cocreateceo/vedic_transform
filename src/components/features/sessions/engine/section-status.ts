@@ -69,6 +69,12 @@ export function getSectionStatus(
   return "upcoming";
 }
 
+/** When every rail section maps to exactly one engine step, a per-step
+ *  progress strip repeats what the rail already says — hide it. */
+export function hasMultiStepSections(sections: ResolvedSection[]): boolean {
+  return sections.some((s) => s.presentStepIds.length > 1);
+}
+
 /** A section is a navigation target only when it's behind the user (or
  *  jump-ahead is allowed) and revisiting isn't disabled. */
 export function canNavigateToSection(
