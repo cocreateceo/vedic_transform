@@ -106,6 +106,58 @@ function AwarenessStage({ elapsed, durationSeconds }: StepRenderApi) {
   );
 }
 
+// Prompt lenses — presentation metadata only. Switching lenses changes the
+// visible question, never the typed text, and nothing here reaches the
+// journal payload. The three orbs (person / moment / support) are
+// decorative emphasis for the selected lens.
+const GRATITUDE_LENSES = [
+  { id: "person", label: "A person", prompt: "Who has supported, encouraged, or helped you recently?" },
+  { id: "moment", label: "A small moment", prompt: "What small moment felt meaningful, peaceful, or useful?" },
+  { id: "support", label: "Everyday support", prompt: "What is quietly supporting you today?" },
+];
+
+function GratitudeStage() {
+  const [lens, setLens] = useState<string | null>(null);
+  const active = GRATITUDE_LENSES.find((l) => l.id === lens);
+  return (
+    <div className="flex flex-col items-center gap-3 w-full max-w-md">
+      <div className="flex items-center gap-3" aria-hidden="true">
+        {GRATITUDE_LENSES.map((l) => (
+          <span
+            key={l.id}
+            className={`w-3 h-3 rounded-full transition-all duration-500 ${
+              lens === l.id
+                ? "bg-gradient-to-br from-orange-400 to-amber-500 shadow-md shadow-orange-400/40 scale-125"
+                : "bg-amber-200"
+            }`}
+          />
+        ))}
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        {GRATITUDE_LENSES.map((l) => (
+          <button
+            key={l.id}
+            onClick={() => setLens(lens === l.id ? null : l.id)}
+            aria-pressed={lens === l.id}
+            className={`px-3 py-2 rounded-lg text-xs font-medium border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+              lens === l.id
+                ? "bg-amber-100 text-amber-800 border-amber-300"
+                : "bg-[var(--color-card-bg)] text-[var(--color-text-secondary)] border-[var(--color-border)] hover:bg-orange-50"
+            }`}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
+      {active && (
+        <p className="text-sm font-medium text-[var(--color-text-primary)]">
+          {active.prompt}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function MorningSession() {
   // Skip-holds is per-run state shared between renders of the trainer.
   const [skipAt, setSkipAt] = useState<number | null>(null);
@@ -115,6 +167,7 @@ export function MorningSession() {
       wake: WakeStage,
       hydrate: HydrateStage,
       awareness: AwarenessStage,
+      gratitude: GratitudeStage,
       breathwork: function BreathworkStage(api: StepRenderApi) {
         const { prep, closing } = breathworkBookends(api.durationSeconds);
         return (

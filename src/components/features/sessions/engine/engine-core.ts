@@ -102,6 +102,9 @@ export interface StoredRun {
   checked?: number[];
   /** Counter progress in the current step. */
   count?: number;
+  /** Reflection/input drafts, keyed by step id. Drafts survive refresh but
+   *  never imply completion and are journaled only on an explicit save. */
+  answers?: Record<string, string>;
 }
 
 const RESUME_TTL_MS = 12 * 60 * 60 * 1000;

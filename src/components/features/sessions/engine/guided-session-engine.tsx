@@ -200,10 +200,11 @@ export function GuidedSessionEngine({
         savedAtMs: Date.now(),
         checked: Array.from(checked),
         count,
+        answers,
       };
       localStorage.setItem(resumeStorageKey(definition.id), JSON.stringify(run));
     } catch {}
-  }, [definition.id, variant.id, stepIndex, moodBefore, checked, count]);
+  }, [definition.id, variant.id, stepIndex, moodBefore, checked, count, answers]);
 
   // A refresh mid-practice should offer Resume, not lose the run.
   useEffect(() => {
@@ -385,6 +386,7 @@ export function GuidedSessionEngine({
         setCaption(null);
         setCount(resume.count ?? 0);
         setChecked(new Set(resume.checked ?? []));
+        if (resume.answers) setAnswers(resume.answers);
       } else {
         clearStoredRun();
         setStepIndex(0);
@@ -898,6 +900,18 @@ export function GuidedSessionEngine({
           <textarea
             value={answers[step.id] ?? ""}
             onChange={(e) => setAnswers((a) => ({ ...a, [step.id]: e.target.value }))}
+            onKeyDown={(e) => {
+              // Ctrl/Cmd+Enter saves — but never during IME composition,
+              // and never past the validation rule.
+              if (e.nativeEvent.isComposing) return;
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                if (!(step.journalField && step.skipLabel && !(answers[step.id]?.trim())))
+                  advance();
+              }
+            }}
+            dir="auto"
+            aria-label={step.title}
             placeholder={step.inputPlaceholder ?? "Write here…"}
             rows={3}
             className={cn(
@@ -994,7 +1008,13 @@ export function GuidedSessionEngine({
                   !!step.targetCount &&
                   count < step.targetCount &&
                   !step.skippable) ||
-                (step.type === "checklist" && !allChecked && !step.skippable)
+                (step.type === "checklist" && !allChecked && !step.skippable) ||
+                // A journaled input can't save whitespace — only when a
+                // visible skip path exists, so nobody gets trapped.
+                (step.type === "input" &&
+                  !!step.journalField &&
+                  !!step.skipLabel &&
+                  !(answers[step.id]?.trim()))
               }
             >
               {step.continueLabel ? (

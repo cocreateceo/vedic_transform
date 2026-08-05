@@ -220,6 +220,28 @@ describe("session definitions", () => {
     expect(aw.enterAudioTranscript).toContain("natural rhythm");
   });
 
+  test("Gratitude: shared untimed reflection, existing field, honest skip", () => {
+    const grats = MORNING_SESSION.durationVariants.map(
+      (v) => v.steps.find((s) => s.id === "gratitude")!,
+    );
+    expect(grats[0]).toBe(grats[1]);
+    expect(grats[1]).toBe(grats[2]);
+    expect(grats[0].type).toBe("input");
+    expect(grats[0].durationSeconds).toBeUndefined();
+    // The persisted field stays exactly as it was — no renames, no arrays,
+    // no category/score/mood additions.
+    expect(grats[0].journalField).toBe("gratitude");
+    expect(grats[0].continueLabel).toBe("Save My Gratitude");
+    expect(grats[0].skipLabel).toBe("Skip for now");
+    // Truthful save copy: journaled at seal, and the copy says so.
+    expect(grats[0].instruction).toContain("seal");
+    expect(grats[0].enterAudioTranscript).toContain("One honest sentence");
+    // Manifestation's section spans two steps → its internal strip
+    // appears only there after the Gratitude transition.
+    const manifest = MORNING_SESSION.sections!.find((s) => s.id === "manifestation")!;
+    expect(manifest.stepIds).toEqual(["intention", "visualize"]);
+  });
+
   test("Morning steps carry intentional action labels", () => {
     const std = MORNING_SESSION.durationVariants.find((v) => v.id === "12")!;
     const labels = Object.fromEntries(

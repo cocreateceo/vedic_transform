@@ -152,18 +152,24 @@ function awareness(durationSeconds: number): SessionStep {
   };
 }
 
+// One shared Gratitude across variants — a private reflection, never a
+// forced positivity exercise. Saved at Seal (the existing architecture),
+// so the copy says so truthfully. Drafts survive refresh via StoredRun
+// but are journaled only through an explicit save.
 const GRATITUDE: SessionStep = {
   id: "gratitude",
   title: "Gratitude",
   type: "input",
   instruction:
-    "Write three things you are grateful for today — one per line. Saved to your journal when you seal the session.",
+    "What is one thing you genuinely appreciate right now? It can be small, ordinary, or unfinished — one honest sentence is enough. Added to your journal when you seal the routine.",
   enterAudioSrc: "/audio/morning/gratitude.mp3",
-  enterAudioTranscript: "Write three things you are grateful for today.",
+  enterAudioTranscript:
+    "Bring to mind one person, moment, or simple support you appreciate. Notice why it matters to you. When you are ready, write a few words. One honest sentence is enough.",
   continueLabel: "Save My Gratitude",
   journalField: "gratitude",
-  inputPlaceholder: "I am grateful for…\nI am grateful for…\nI am grateful for…",
+  inputPlaceholder: "I appreciate…",
   skippable: true,
+  skipLabel: "Skip for now",
 };
 
 const INTENTION: SessionStep = {
