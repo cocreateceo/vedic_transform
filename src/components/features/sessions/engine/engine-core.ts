@@ -120,6 +120,9 @@ export interface StoredRun {
    *  checkin). Persisted after every success so a refresh or crash
    *  mid-seal can never duplicate a journal record on retry. */
   sealDone?: string[];
+  /** Stable per-run id — the basis of server Idempotency-Keys
+   *  ({runId}:gratitude etc). NEVER regenerated on refresh/resume. */
+  runId?: string;
 }
 
 const RESUME_TTL_MS = 12 * 60 * 60 * 1000;

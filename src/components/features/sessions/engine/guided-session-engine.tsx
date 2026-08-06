@@ -150,7 +150,12 @@ export function GuidedSessionEngine({
   const [moodAfter, setMoodAfter] = useState<MoodValue | null>(null);
   const [karmaAwarded, setKarmaAwarded] = useState<number | null>(null);
   const [sealed, setSealed] = useState(false);
-  const [sealState, setSealState] = useState<"idle" | "sealing" | "error">("idle");
+  const [sealState, setSealState] = useState<
+    "idle" | "sealing" | "error" | "conflict"
+  >("idle");
+  // Stable per-run identity for server idempotency keys. Survives refresh
+  // via StoredRun; never regenerated during restoration.
+  const runIdRef = useRef<string>("");
   // Per-request success tracking so a Retry only re-sends what failed —
   // no duplicate journal records.
   const sealDoneRef = useRef<Set<string>>(new Set());
@@ -282,6 +287,7 @@ export function GuidedSessionEngine({
         answers,
         committedValues,
         sealDone: Array.from(sealDoneRef.current),
+        runId: runIdRef.current || undefined,
       };
       localStorage.setItem(
         resumeStorageKey(scope, definition.id),
@@ -492,6 +498,11 @@ export function GuidedSessionEngine({
       // A resumed run keeps its seal ledger — successes from a crashed
       // seal are never re-sent. A fresh run starts clean.
       sealDoneRef.current = new Set(resume?.sealDone ?? []);
+      runIdRef.current =
+        resume?.runId ??
+        (typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `run-${Math.random().toString(36).slice(2)}`);
       setSealState("idle");
       setSealed(false);
       setKarmaAwarded(null);
@@ -562,7 +573,11 @@ export function GuidedSessionEngine({
       tasks.push({
         key: `journal:${s.id}`,
         send: () =>
-          apiFetch("/data/journal", { method: "POST", body: JSON.stringify(body) }),
+          apiFetch("/data/journal", {
+            method: "POST",
+            headers: { "Idempotency-Key": `${runIdRef.current}:${s.journalField}` },
+            body: JSON.stringify(body),
+          }),
       });
     }
     if (definition.pillarSlug) {
@@ -571,6 +586,7 @@ export function GuidedSessionEngine({
         send: () =>
           apiFetch("/data/checkin", {
             method: "POST",
+            headers: { "Idempotency-Key": `${runIdRef.current}:checkin` },
             body: JSON.stringify({
               pillarSlug: definition.pillarSlug,
               durationMinutes: Math.max(1, Math.round(totalPracticedRef.current / 60)),
@@ -582,6 +598,7 @@ export function GuidedSessionEngine({
     }
 
     let failed = false;
+    let conflict = false;
     for (const task of tasks) {
       if (sealDoneRef.current.has(task.key)) continue; // retry sends only failures
       try {
@@ -590,11 +607,24 @@ export function GuidedSessionEngine({
         // Persist the success marker BEFORE the next request, so a refresh
         // or crash mid-seal restores the ledger and never re-sends this.
         persistRun();
-      } catch {
+      } catch (e) {
         failed = true; // no payload details — never log private text
+        // The server refused the key because it was already used with
+        // DIFFERENT data — never auto-retried, never claimed as success.
+        if (
+          e &&
+          typeof e === "object" &&
+          "status" in e &&
+          (e as { status: number }).status === 409
+        )
+          conflict = true;
       }
     }
 
+    if (conflict) {
+      setSealState("conflict");
+      return;
+    }
     if (failed) {
       // Everything is preserved: answers, committed values, and the
       // user-scoped StoredRun. The lock releases so Retry works.
@@ -808,6 +838,12 @@ export function GuidedSessionEngine({
                 Your words are still here, but they could not be saved. Try again.
               </p>
             )}
+            {sealState === "conflict" && (
+              <p className="text-sm text-amber-700 text-center" role="alert">
+                This routine changed after part of it was already saved. Your
+                words are still here. Review the entries before trying again.
+              </p>
+            )}
             <Button
               size="lg"
               onClick={sealSession}
@@ -819,7 +855,9 @@ export function GuidedSessionEngine({
                 ? "Sealing…"
                 : sealState === "error"
                   ? "Retry"
-                  : "Seal this session"}
+                  : sealState === "conflict"
+                    ? "Try Again"
+                    : "Seal this session"}
             </Button>
           </div>
         ) : (

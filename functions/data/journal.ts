@@ -2,6 +2,25 @@ import { Resource } from 'sst';
 import { createHash } from 'node:crypto';
 import { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
 import { db, ok, err, CORS_HEADERS, getUserFromEvent, generateId ,parseBody } from '../lib/utils';
+import { canonicalPayloadHash, validateIdempotencyKey } from '../lib/idempotency';
+
+/** ok() plus the Idempotency-Replayed marker header. */
+function okIdem(body: Record<string, unknown>, replayed: boolean) {
+  return {
+    statusCode: 200,
+    headers: { ...CORS_HEADERS, 'Idempotency-Replayed': String(replayed) },
+    body: JSON.stringify(body),
+  };
+}
+
+const IDEMPOTENCY_CONFLICT = {
+  statusCode: 409,
+  headers: CORS_HEADERS,
+  body: JSON.stringify({
+    error: 'IDEMPOTENCY_KEY_REUSED',
+    message: 'This request key was already used with different data.',
+  }),
+};
 
 /**
  * Stable, opaque id for a Training-origin entry, derived from the
@@ -106,8 +125,27 @@ export async function handler(event: any) {
     const now = new Date().toISOString();
     const today = todayIso();
 
+    // Optional Seal idempotency: `Idempotency-Key: {runId}:{operation}`,
+    // scoped ALWAYS by the authenticated user (never a client-sent id).
+    // Because gratitude/intention are single-item day-upserts, storing the
+    // key + canonical payload hash on the business row makes the write and
+    // its idempotency marker atomic — a crash after commit replays safely.
+    const rawIdemKey =
+      event.headers?.['idempotency-key'] ?? event.headers?.['Idempotency-Key'];
+    if (rawIdemKey !== undefined && !validateIdempotencyKey(rawIdemKey)) {
+      return err(400, 'Invalid Idempotency-Key');
+    }
+    const idemKey: string | null = rawIdemKey ?? null;
+
     if (op === 'gratitude') {
       const { gratitude1, gratitude2, gratitude3 } = body;
+      const idemHash = idemKey
+        ? canonicalPayloadHash('gratitude', {
+            gratitude1: gratitude1 || null,
+            gratitude2: gratitude2 || null,
+            gratitude3: gratitude3 || null,
+          })
+        : null;
 
       // Upsert by entryDate — previously every save inserted a new row,
       // duplicating today's entry under "Recent Entries" each click.
@@ -120,12 +158,20 @@ export async function handler(event: any) {
       }));
 
       if ((existing.Items || []).length > 0) {
-        const id = existing.Items![0].id;
+        const prior = existing.Items![0];
+        const id = prior.id;
+        if (idemKey && prior.idempotencyKey === idemKey) {
+          // Same key: identical payload replays the stored success;
+          // different payload is a hard conflict, never an overwrite.
+          if (prior.payloadHash === idemHash)
+            return okIdem({ success: true, id, upserted: true }, true);
+          return IDEMPOTENCY_CONFLICT;
+        }
         await db.send(new UpdateCommand({
           TableName: Resource.GratitudeEntries.name,
           Key: { id },
           UpdateExpression:
-            'SET gratitude1 = :g1, gratitude2 = :g2, gratitude3 = :g3, updatedAt = :now',
+            'SET gratitude1 = :g1, gratitude2 = :g2, gratitude3 = :g3, updatedAt = :now, idempotencyKey = :ik, payloadHash = :ph',
           ConditionExpression: 'userId = :userId',
           ExpressionAttributeValues: {
             ':g1': gratitude1 || null,
@@ -133,9 +179,11 @@ export async function handler(event: any) {
             ':g3': gratitude3 || null,
             ':now': now,
             ':userId': user.id,
+            ':ik': idemKey,
+            ':ph': idemHash,
           },
         }));
-        return ok({ success: true, id, upserted: true });
+        return okIdem({ success: true, id, upserted: true }, false);
       }
 
       const id = generateId();
@@ -148,16 +196,21 @@ export async function handler(event: any) {
           gratitude1: gratitude1 || null,
           gratitude2: gratitude2 || null,
           gratitude3: gratitude3 || null,
+          idempotencyKey: idemKey,
+          payloadHash: idemHash,
           createdAt: now,
           updatedAt: now,
         },
       }));
-      return ok({ success: true, id });
+      return okIdem({ success: true, id }, false);
     }
 
     if (op === 'intention') {
       const { intentionText } = body;
       if (!intentionText) return err(400, 'intentionText is required');
+      const idemHash = idemKey
+        ? canonicalPayloadHash('intention', { intentionText })
+        : null;
 
       const existing = await db.send(new QueryCommand({
         TableName: Resource.Intentions.name,
@@ -168,19 +221,28 @@ export async function handler(event: any) {
       }));
 
       if ((existing.Items || []).length > 0) {
-        const id = existing.Items![0].id;
+        const prior = existing.Items![0];
+        const id = prior.id;
+        if (idemKey && prior.idempotencyKey === idemKey) {
+          if (prior.payloadHash === idemHash)
+            return okIdem({ success: true, id, upserted: true }, true);
+          return IDEMPOTENCY_CONFLICT;
+        }
         await db.send(new UpdateCommand({
           TableName: Resource.Intentions.name,
           Key: { id },
-          UpdateExpression: 'SET intentionText = :text, updatedAt = :now',
+          UpdateExpression:
+            'SET intentionText = :text, updatedAt = :now, idempotencyKey = :ik, payloadHash = :ph',
           ConditionExpression: 'userId = :userId',
           ExpressionAttributeValues: {
             ':text': intentionText,
             ':now': now,
             ':userId': user.id,
+            ':ik': idemKey,
+            ':ph': idemHash,
           },
         }));
-        return ok({ success: true, id, upserted: true });
+        return okIdem({ success: true, id, upserted: true }, false);
       }
 
       const id = generateId();
@@ -192,11 +254,13 @@ export async function handler(event: any) {
           intentionDate: today,
           intentionText,
           isCompleted: false,
+          idempotencyKey: idemKey,
+          payloadHash: idemHash,
           createdAt: now,
           updatedAt: now,
         },
       }));
-      return ok({ success: true, id });
+      return okIdem({ success: true, id }, false);
     }
 
     if (op === 'manifestation') {

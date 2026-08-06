@@ -378,7 +378,7 @@ export default $config({
       cors: {
         allowOrigins: allowedOrigins,
         allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allowHeaders: ["Content-Type", "Authorization"],
+        allowHeaders: ["Content-Type", "Authorization", "Idempotency-Key"],
         allowCredentials: false,
         maxAge: "1 day",
       },
