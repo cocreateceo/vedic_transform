@@ -47,6 +47,7 @@ import type { SessionCue, SessionDefinition, SessionStep } from "./types";
 import { useAuth } from "@/context/auth-context";
 import {
   breathPhaseAt,
+  cueEnabledForVariant,
   cuesInWindow,
   elapsedSeconds,
   formatClock,
@@ -439,7 +440,8 @@ export function GuidedSessionEngine({
       const elapsed = elapsedSeconds(now, accumulatedRef.current, resumedAtRef.current);
       setStepElapsed(elapsed);
 
-      const due = cuesInWindow(step.cues, prevElapsedRef.current, elapsed, firedRef.current);
+      const activeCues = step.cues?.filter((c) => cueEnabledForVariant(c, variant.id));
+      const due = cuesInWindow(activeCues, prevElapsedRef.current, elapsed, firedRef.current);
       prevElapsedRef.current = elapsed;
       if (due.length > 0) {
         due.forEach((c) => firedRef.current.add(c.id));

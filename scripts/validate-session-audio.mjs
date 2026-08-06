@@ -15,6 +15,18 @@ const require = createRequire(import.meta.url);
 let pw;
 try { pw = require("playwright"); } catch { pw = require("@playwright/test"); }
 
+// Optional: --base-url http://127.0.0.1:3000 decodes clips over HTTP from a
+// running `npm start` (file:// audio is blocked in bare Chromium contexts —
+// HTTP is the reliable path for the real acceptance run). Also verifies 200s.
+const argIdx = process.argv.findIndex((a) => a === "--base-url" || a.startsWith("--base-url="));
+const baseUrl =
+  argIdx === -1
+    ? null
+    : (process.argv[argIdx].includes("=")
+        ? process.argv[argIdx].split("=")[1]
+        : process.argv[argIdx + 1]
+      )?.replace(/\/$/, "") ?? null;
+
 const manifest = JSON.parse(readFileSync("scripts/session-audio-manifest.json", "utf8"));
 const failures = [];
 const results = [];
@@ -30,7 +42,9 @@ if (present.length) {
   const browser = await pw.chromium.launch();
   const page = await (await browser.newContext()).newPage();
   for (const clip of present) {
-    const url = pathToFileURL(clip.path).href;
+    const url = baseUrl
+      ? `${baseUrl}/${clip.path.replace(/^public\//, "")}`
+      : pathToFileURL(clip.path).href;
     const duration = await page.evaluate(
       (src) =>
         new Promise((resolve) => {

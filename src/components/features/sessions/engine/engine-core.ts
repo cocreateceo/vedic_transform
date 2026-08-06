@@ -27,6 +27,14 @@ export function isTimedStep(step: SessionStep): boolean {
  * jumps — a backgrounded tab that wakes 40s later gets every missed cue in
  * one call, and the caller voices only the last while marking all as fired.
  */
+/** Whether a cue participates in the given duration variant. */
+export function cueEnabledForVariant(
+  cue: SessionCue,
+  variantId: string,
+): boolean {
+  return !cue.enabledForVariants || cue.enabledForVariants.includes(variantId);
+}
+
 export function cuesInWindow(
   cues: readonly SessionCue[] | undefined,
   prevElapsed: number,

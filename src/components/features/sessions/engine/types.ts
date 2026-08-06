@@ -18,6 +18,11 @@ export interface SessionCue {
   /** Prerecorded voice file under /public. Optional: text-only cues are valid. */
   audioSrc?: string;
   tone?: CueTone;
+  /** Restrict this cue to specific duration-variant ids. Omitted = every
+   *  variant. Lets a long recording gate to Extended while a short
+   *  alternate (or captions alone) serves Quick — no component-level
+   *  variant conditionals. */
+  enabledForVariants?: string[];
 }
 
 export type StepType =
