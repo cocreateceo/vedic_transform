@@ -370,7 +370,7 @@ export default $config({
       "http://localhost:3000",
       "http://localhost:3001",
       "https://d3l6jfw1mfhlf1.cloudfront.net",     // production site
-      "https://d1uhicw265qo0d.cloudfront.net",     // dev stage site
+      "https://d1yh6dvtm1f8n4.cloudfront.net",     // dev (staging) stage site
       "https://10x.vedics.net",                    // custom domain
     ];
 
