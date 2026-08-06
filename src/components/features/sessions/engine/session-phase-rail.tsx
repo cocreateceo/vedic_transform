@@ -1,10 +1,10 @@
 ﻿"use client";
 
-// The shared Session Phase Rail â€” one component, every session.
+// The shared Session Phase Rail — one component, every session.
 //
 // Purely presentational: it receives resolved items with a status and knows
 // nothing about Meditation, Sleep, or Breathing. It renders macro-sections
-// only â€” never per-cue, per-cycle, or per-second detail. Semantic
+// only — never per-cue, per-cycle, or per-second detail. Semantic
 // <nav><ol> with aria-current="step", visible checkmarks (never color
 // alone), 44px touch targets, and a horizontally scrollable strip that
 // centers the active item (respecting reduced motion).
@@ -92,7 +92,7 @@ export function SessionPhaseRail({
       <ol className="relative flex items-start gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden snap-x">
         {items.map((item, i) => {
           // completed-with-skip shares the completed treatment plus a
-          // small skip badge â€” never color alone.
+          // small skip badge — never color alone.
           const status =
             item.status === "completed-with-skip" ? "completed" : item.status;
           const withSkip = item.status === "completed-with-skip";
