@@ -2,33 +2,155 @@
   "note": "Generation manifest for the 23 Morning Routine guided-voice clips (20 new + 3 REPLACEMENTS of existing entry clips at their current paths — no parallel filenames). Generate with the SAME external XTTS pipeline/voice used for the existing library (sidecar = 16-hex hash file next to each mp3, e.g. wake.mp3.hash). maxSeconds is the hard budget computed from the SHORTEST session variant, minus the 250ms safety margin; fitNote flags clips that cannot fit every variant and need per-variant cue gating at wiring time. NEVER send user-entered text through TTS.",
   "voiceReference": "Match existing public/audio/morning/*.mp3 (speaker, pace, loudness, mono MP3); no ambience, music, or effects baked in; true peak <= -1 dB; trim XTTS silence rather than time-stretching speech.",
   "clips": [
-    { "path": "public/audio/morning/breathwork-introduction.mp3", "maxSeconds": 8.75, "script": "Sit comfortably and let your shoulders soften. Keep the breath gentle. Inhale for four, pause softly for two, and exhale for six.", "fitNote": "Quick prep window is 9s — this script is borderline; keep pace brisk or gate to Standard/Extended (prep 12s)." },
-    { "path": "public/audio/breathing/inhale.mp3", "maxSeconds": 1.2, "script": "Inhale.", "fitNote": "Replaces the existing legacy clip at this path if regenerated — keep ultra-short." },
-    { "path": "public/audio/breathing/hold-softly.mp3", "maxSeconds": 1.2, "script": "Hold softly.", "fitNote": "Definitions currently point at legacy hold.mp3 — rewire MORNING_CENTERING + BREATH_PATTERNS when this lands." },
-    { "path": "public/audio/breathing/exhale.mp3", "maxSeconds": 1.5, "script": "Exhale slowly." },
-    { "path": "public/audio/morning/breathwork-shoulders-soft.mp3", "maxSeconds": 10, "script": "Let your shoulders remain soft.", "fitNote": "Mid-cycle reminder; 12s cycle window." },
-    { "path": "public/audio/morning/breathwork-comfortable.mp3", "maxSeconds": 10, "script": "Keep the breath comfortable and unforced." },
-    { "path": "public/audio/morning/breathwork-final-cycle.mp3", "maxSeconds": 3.75, "script": "One final cycle. Inhale gently.", "fitNote": "Must finish inside the final cycle's 4s inhale phase." },
-    { "path": "public/audio/morning/breathwork-natural-breath.mp3", "maxSeconds": 5.5, "script": "Release the count now and let your breath return to its natural rhythm.", "fitNote": "Quick closing bookend is 9s and must also host breathwork-closing — gate closing clip to Standard/Extended, or keep both clips <= 4.3s each." },
-    { "path": "public/audio/morning/breathwork-closing.mp3", "maxSeconds": 5.5, "script": "Notice your face, shoulders, chest, and abdomen. Observe how you feel.", "fitNote": "See breathwork-natural-breath — shares the closing window." },
-    { "path": "public/audio/morning/awareness-arrive.mp3", "maxSeconds": 3.75, "script": "Let your breath return to its natural rhythm. Notice this moment without trying to change it.", "fitNote": "DOES NOT FIT Quick (45s: arrive segment is 4s) and is borderline in Standard (6s). Wire per-variant: Extended only, or record a compressed Quick alternate; captions carry Quick." },
-    { "path": "public/audio/morning/awareness-body.mp3", "maxSeconds": 8.75, "script": "Notice where your body meets the surface beneath you. Become aware of your jaw, shoulders, hands, and feet.", "fitNote": "Quick body segment is 9s — borderline; comfortable in Standard (18s)." },
-    { "path": "public/audio/morning/awareness-breath.mp3", "maxSeconds": 6.75, "script": "Notice one natural inhale and one natural exhale. There is no need to control the rhythm.", "fitNote": "Quick breath segment is 7s — borderline." },
-    { "path": "public/audio/morning/awareness-senses.mp3", "maxSeconds": 6.75, "script": "Notice the nearest sound. Then allow your awareness to include a sound farther away.", "fitNote": "Quick senses segment is 7s — borderline." },
-    { "path": "public/audio/morning/awareness-mind.mp3", "maxSeconds": 8.75, "script": "Notice the thought, feeling, or quality of energy that is present. Nothing needs to be fixed." },
-    { "path": "public/audio/morning/awareness-integrate.mp3", "maxSeconds": 8.75, "script": "Body, breath, surroundings, and mind are all part of this moment. Carry this awareness gently into your morning." },
-    { "path": "public/audio/morning/manifest-arrive.mp3", "maxSeconds": 6.75, "script": "Read your intention quietly. Let the words settle without forcing an image.", "fitNote": "Quick visualization arrive segment is 7s." },
-    { "path": "public/audio/morning/manifest-real-moment.mp3", "maxSeconds": 14.75, "script": "Picture one ordinary moment today when this intention may matter." },
-    { "path": "public/audio/morning/manifest-how-you-act.mp3", "maxSeconds": 11.75, "script": "Notice your posture, your tone, your pace, and where you place your attention." },
-    { "path": "public/audio/morning/manifest-first-step.mp3", "maxSeconds": 14.75, "script": "See yourself taking the smallest useful action within your control." },
-    { "path": "public/audio/morning/manifest-return.mp3", "maxSeconds": 10.5, "script": "Let the image go. Keep the intention and the next step. You do not need to control every outcome." },
-    { "path": "public/audio/morning/hydrate.mp3", "maxSeconds": 12, "script": "Take a few unhurried sips. Notice the temperature and this simple act of care.", "fitNote": "REPLACEMENT of the existing entry clip — removes metabolism/cleansing claims. Update enterAudioTranscript to match on integration." },
-    { "path": "public/audio/morning/gratitude.mp3", "maxSeconds": 14, "script": "Bring to mind one person, moment, or simple support you appreciate. When you are ready, write a few words. One honest sentence is enough.", "fitNote": "REPLACEMENT — retires the write-three-things recording. Update enterAudioTranscript to match on integration." },
-    { "path": "public/audio/morning/manifestation.mp3", "maxSeconds": 12, "script": "Choose one intention for how you want to show up today. Keep it within your influence. One clear sentence is enough.", "fitNote": "REPLACEMENT — removes feel-it-as-already-real outcome language. Update enterAudioTranscript to match on integration." }
+    {
+      "path": "public/audio/morning/breathwork-introduction.mp3",
+      "maxSeconds": 9.75,
+      "script": "Sit comfortably and let your shoulders soften. Keep the breath gentle. Inhale for four, pause softly for two, and exhale for six.",
+      "fitNote": "Quick prep bookend widened to 10s to host this 9.1s recording."
+    },
+    {
+      "path": "public/audio/breathing/inhale.mp3",
+      "maxSeconds": 3.75,
+      "script": "Inhale.",
+      "fitNote": "Functional limit: must finish inside the 4s inhale phase."
+    },
+    {
+      "path": "public/audio/breathing/hold-softly.mp3",
+      "maxSeconds": 1.9,
+      "script": "Hold softly.",
+      "fitNote": "Functional limit: must finish inside the 2s hold phase."
+    },
+    {
+      "path": "public/audio/breathing/exhale.mp3",
+      "maxSeconds": 3.75,
+      "script": "Exhale slowly.",
+      "fitNote": "Functional limit: shortest exhale phase (Box) is 4s."
+    },
+    {
+      "path": "public/audio/morning/breathwork-shoulders-soft.mp3",
+      "maxSeconds": 10,
+      "script": "Let your shoulders remain soft.",
+      "fitNote": "Mid-cycle reminder; 12s cycle window."
+    },
+    {
+      "path": "public/audio/morning/breathwork-comfortable.mp3",
+      "maxSeconds": 10,
+      "script": "Keep the breath comfortable and unforced."
+    },
+    {
+      "path": "public/audio/morning/breathwork-final-cycle.mp3",
+      "maxSeconds": 3.9,
+      "script": "One final cycle. Inhale gently.",
+      "fitNote": "Must finish inside the final 4s inhale phase."
+    },
+    {
+      "path": "public/audio/morning/breathwork-natural-breath.mp3",
+      "maxSeconds": 5.5,
+      "script": "Release the count now and let your breath return to its natural rhythm.",
+      "fitNote": "Quick closing bookend is 9s and must also host breathwork-closing — gate closing clip to Standard/Extended, or keep both clips <= 4.3s each."
+    },
+    {
+      "path": "public/audio/morning/breathwork-closing.mp3",
+      "maxSeconds": 6.4,
+      "script": "Notice your face, shoulders, chest, and abdomen. Observe how you feel.",
+      "fitNote": "Cue fires at closingStart+5.5 in the 12s windows (Standard/Extended only)."
+    },
+    {
+      "path": "public/audio/morning/awareness-arrive.mp3",
+      "maxSeconds": 11.75,
+      "script": "Let your breath return to its natural rhythm. Notice this moment without trying to change it.",
+      "fitNote": "Gated to Extended (12s arrive segment); Quick/Standard use the short entry clip."
+    },
+    {
+      "path": "public/audio/morning/awareness-body.mp3",
+      "maxSeconds": 11.75,
+      "script": "Notice where your body meets the surface beneath you. Become aware of your jaw, shoulders, hands, and feet.",
+      "fitNote": "Gated to >=Standard; smallest hosting segment is 12s."
+    },
+    {
+      "path": "public/audio/morning/awareness-breath.mp3",
+      "maxSeconds": 9.75,
+      "script": "Notice one natural inhale and one natural exhale. There is no need to control the rhythm.",
+      "fitNote": "Gated to >=Standard; smallest hosting segment is 10s."
+    },
+    {
+      "path": "public/audio/morning/awareness-senses.mp3",
+      "maxSeconds": 9.75,
+      "script": "Notice the nearest sound. Then allow your awareness to include a sound farther away.",
+      "fitNote": "Gated to >=Standard; smallest hosting segment is 10s."
+    },
+    {
+      "path": "public/audio/morning/awareness-mind.mp3",
+      "maxSeconds": 11.75,
+      "script": "Notice the thought, feeling, or quality of energy that is present. Nothing needs to be fixed.",
+      "fitNote": "Gated to >=Standard; smallest hosting segment is 12s."
+    },
+    {
+      "path": "public/audio/morning/awareness-integrate.mp3",
+      "maxSeconds": 9.75,
+      "script": "Body, breath, surroundings, and mind are all part of this moment. Carry this awareness gently into your morning.",
+      "fitNote": "Gated to >=Standard; smallest hosting segment is 10s."
+    },
+    {
+      "path": "public/audio/morning/manifest-arrive.mp3",
+      "maxSeconds": 6.75,
+      "script": "Read your intention quietly. Let the words settle without forcing an image.",
+      "fitNote": "Quick visualization arrive segment is 7s."
+    },
+    {
+      "path": "public/audio/morning/manifest-real-moment.mp3",
+      "maxSeconds": 14.75,
+      "script": "Picture one ordinary moment today when this intention may matter."
+    },
+    {
+      "path": "public/audio/morning/manifest-how-you-act.mp3",
+      "maxSeconds": 11.75,
+      "script": "Notice your posture, your tone, your pace, and where you place your attention."
+    },
+    {
+      "path": "public/audio/morning/manifest-first-step.mp3",
+      "maxSeconds": 14.75,
+      "script": "See yourself taking the smallest useful action within your control."
+    },
+    {
+      "path": "public/audio/morning/manifest-return.mp3",
+      "maxSeconds": 10.5,
+      "script": "Let the image go. Keep the intention and the next step. You do not need to control every outcome."
+    },
+    {
+      "path": "public/audio/morning/hydrate.mp3",
+      "maxSeconds": 12,
+      "script": "Take a few unhurried sips. Notice the temperature and this simple act of care.",
+      "fitNote": "REPLACEMENT of the existing entry clip — removes metabolism/cleansing claims. Update enterAudioTranscript to match on integration."
+    },
+    {
+      "path": "public/audio/morning/gratitude.mp3",
+      "maxSeconds": 14,
+      "script": "Bring to mind one person, moment, or simple support you appreciate. When you are ready, write a few words. One honest sentence is enough.",
+      "fitNote": "REPLACEMENT — retires the write-three-things recording. Update enterAudioTranscript to match on integration."
+    },
+    {
+      "path": "public/audio/morning/manifestation.mp3",
+      "maxSeconds": 12,
+      "script": "Choose one intention for how you want to show up today. Keep it within your influence. One clear sentence is enough.",
+      "fitNote": "REPLACEMENT — removes feel-it-as-already-real outcome language. Update enterAudioTranscript to match on integration."
+    }
   ],
   "earChecks": [
-    { "path": "public/audio/morning/hydrate.mp3", "currentTranscript": "Drink a full glass of water to rehydrate your body after sleep. This kickstarts your metabolism and clears your mind.", "rule": "Keep if it guides drinking water WITHOUT detox/metabolism/cleansing/mandatory-quantity claims; note the current best-effort transcript itself contains a metabolism line — if the recording says it too, regenerate BOTH." },
-    { "path": "public/audio/morning/gratitude.mp3", "currentTranscript": "Bring to mind one person, moment, or simple support you appreciate. Notice why it matters to you. When you are ready, write a few words. One honest sentence is enough.", "rule": "Recording likely still says the ORIGINAL three-things script — if so, either regenerate to this new script or set the transcript back to the actual words." },
-    { "path": "public/audio/morning/manifestation.mp3", "currentTranscript": "Visualize your goal. Feel it as already real.", "rule": "'Feel it as already real' borders on outcome-promising — recommend regenerating with: 'Choose one intention for how you want to show up today. Keep it within your influence. One clear sentence is enough.' and updating enterAudioTranscript to match." }
+    {
+      "path": "public/audio/morning/hydrate.mp3",
+      "currentTranscript": "Drink a full glass of water to rehydrate your body after sleep. This kickstarts your metabolism and clears your mind.",
+      "rule": "Keep if it guides drinking water WITHOUT detox/metabolism/cleansing/mandatory-quantity claims; note the current best-effort transcript itself contains a metabolism line — if the recording says it too, regenerate BOTH."
+    },
+    {
+      "path": "public/audio/morning/gratitude.mp3",
+      "currentTranscript": "Bring to mind one person, moment, or simple support you appreciate. Notice why it matters to you. When you are ready, write a few words. One honest sentence is enough.",
+      "rule": "Recording likely still says the ORIGINAL three-things script — if so, either regenerate to this new script or set the transcript back to the actual words."
+    },
+    {
+      "path": "public/audio/morning/manifestation.mp3",
+      "currentTranscript": "Visualize your goal. Feel it as already real.",
+      "rule": "'Feel it as already real' borders on outcome-promising — recommend regenerating with: 'Choose one intention for how you want to show up today. Keep it within your influence. One clear sentence is enough.' and updating enterAudioTranscript to match."
+    }
   ]
 }

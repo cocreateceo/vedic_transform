@@ -1,4 +1,4 @@
-// Breathing on the GuidedSessionEngine — pattern catalog + definition builder.
+﻿// Breathing on the GuidedSessionEngine — pattern catalog + definition builder.
 //
 // Four launch patterns, gentlest first. The recommended default has NO
 // breath hold; holds are something a user opts into, never a prerequisite.
@@ -37,7 +37,7 @@ const HOLD_IN = {
   name: "holdAfterInhale" as const,
   label: "Hold softly",
   instruction: "No strain",
-  audioSrc: "/audio/breathing/hold.mp3",
+  audioSrc: "/audio/breathing/hold-softly.mp3",
   fromOpenness: 1,
   toOpenness: 1,
 };
@@ -45,7 +45,7 @@ const HOLD_OUT = {
   name: "holdAfterExhale" as const,
   label: "Rest",
   instruction: "Stay easy",
-  audioSrc: "/audio/breathing/hold.mp3",
+  audioSrc: "/audio/breathing/hold-softly.mp3",
   fromOpenness: 0,
   toOpenness: 0,
 };

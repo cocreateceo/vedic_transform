@@ -271,6 +271,7 @@ export function MorningSession() {
             onResetSkip={() => setSkipAt(null)}
             prepSeconds={prep}
             closingSeconds={closing}
+            finalCycleAudioSrc="/audio/morning/breathwork-final-cycle.mp3"
             prepText="Sit comfortably and let your shoulders soften. Keep the breath gentle — inhale for four, pause softly for two, and exhale for six."
             closingText="Release the count now. Let your breath return to its natural rhythm, and notice your face, shoulders, chest, and abdomen."
           />

@@ -141,7 +141,7 @@ describe("session definitions", () => {
     expect(hydrates[0].continueLabel).toBe("I Drank My Water");
     expect(hydrates[0].skippable).toBe(true);
     expect(hydrates[0].skipLabel).toBe("Skip for now");
-    expect(hydrates[0].enterAudioTranscript).toContain("full glass of water");
+    expect(hydrates[0].enterAudioTranscript).toContain("unhurried sips");
     // No invented amount input — nothing beyond the step itself.
     expect(hydrates[0].items).toBeUndefined();
     expect(hydrates[0].journalField).toBeUndefined();
@@ -168,7 +168,7 @@ describe("session definitions", () => {
     )!;
     expect(bw.requireConfirm).toBe(true);
     expect(bw.continueLabel).toBe("I Am Centered");
-    expect(bw.enterAudioTranscript).toContain("This pattern repeats");
+    expect(bw.enterAudioTranscript).toContain("Inhale for four");
   });
 
   test("Breathwork no-hold mode: whole 10s cycles, remainder to closing, totals exact", () => {

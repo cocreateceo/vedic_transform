@@ -8,7 +8,7 @@
 // scale only the timed portions — quick mornings shorten the breathwork,
 // extended mornings deepen it.
 
-import type { SessionDefinition, SessionStep } from "../engine/types";
+import type { SessionCue, SessionDefinition, SessionStep } from "../engine/types";
 import type { TrainerPattern } from "../engine/breath-frame";
 
 // Morning Centering — one safe rhythm (4 · 2 · 6), holds removable. The
@@ -23,18 +23,19 @@ export const MORNING_CENTERING: TrainerPattern = {
   holdsOptional: true,
   phases: [
     { name: "inhale", durationSeconds: 4, label: "Inhale", instruction: "Breathe in gently", audioSrc: "/audio/breathing/inhale.mp3", fromOpenness: 0, toOpenness: 1 },
-    { name: "holdAfterInhale", durationSeconds: 2, label: "Hold softly", instruction: "No strain — exhale sooner whenever you need", audioSrc: "/audio/breathing/hold.mp3", fromOpenness: 1, toOpenness: 1 },
+    { name: "holdAfterInhale", durationSeconds: 2, label: "Hold softly", instruction: "No strain — exhale sooner whenever you need", audioSrc: "/audio/breathing/hold-softly.mp3", fromOpenness: 1, toOpenness: 1 },
     { name: "exhale", durationSeconds: 6, label: "Exhale", instruction: "Release slowly", audioSrc: "/audio/breathing/exhale.mp3", fromOpenness: 1, toOpenness: 0 },
   ],
 };
 
 /** Bookends per variant duration: totals stay exactly 90/120/240 while the
- *  cycle window always holds whole 12-second cycles (6, 8, 18). */
+ *  cycle window always holds whole 12-second cycles (6, 8, 18). Quick's
+ *  prep is 10s so the 9.1s introduction recording finishes inside it. */
 export function breathworkBookends(durationSeconds: number): {
   prep: number;
   closing: number;
 } {
-  return durationSeconds === 90 ? { prep: 9, closing: 9 } : { prep: 12, closing: 12 };
+  return durationSeconds === 90 ? { prep: 10, closing: 8 } : { prep: 12, closing: 12 };
 }
 
 // One shared Wake Up across all variants — an arrival, not a task: one
@@ -69,27 +70,49 @@ const HYDRATE: SessionStep = {
   skippable: true,
   skipLabel: "Skip for now",
   enterAudioSrc: "/audio/morning/hydrate.mp3",
-  // Best-effort transcript from the original recording script; verify
-  // word-for-word against hydrate.mp3 before regenerating either side.
+  // Verified: transcript matches the regenerated recording exactly.
   enterAudioTranscript:
-    "Drink a full glass of water to rehydrate your body after sleep. This kickstarts your metabolism and clears your mind.",
+    "Take a few unhurried sips. Notice the temperature and this simple act of care.",
 };
 
 function breathwork(durationSeconds: number): SessionStep {
+  const { prep, closing } = breathworkBookends(durationSeconds);
+  const closingStart = durationSeconds - closing;
+  const cues: SessionCue[] = [
+    {
+      id: "bw-natural",
+      atSeconds: closingStart + 0.5,
+      audioSrc: "/audio/morning/breathwork-natural-breath.mp3",
+      text: "Release the count now and let your breath return to its natural rhythm.",
+      tone: "transition" as const,
+    },
+  ];
+  // The Quick closing window (9s) hosts only the natural-breath cue; the
+  // 12s windows fit the body-awareness close as well.
+  if (closing >= 12) {
+    cues.push({
+      id: "bw-close",
+      atSeconds: closingStart + 5.5,
+      audioSrc: "/audio/morning/breathwork-closing.mp3",
+      text: "Notice your face, shoulders, chest, and abdomen. Observe how you feel.",
+      tone: "closing" as const,
+    });
+  }
   return {
     id: "breathwork",
     title: "Breathwork",
     type: "breathing",
     durationSeconds,
     skippable: true,
+    cues,
     // The clock completes, then the user confirms — never yanked out of
     // the closing breath mid-moment.
     requireConfirm: true,
     continueLabel: "I Am Centered",
-    enterAudioSrc: "/audio/morning/breathwork.mp3",
-    // Authored once — not the same phase line repeated per cycle.
+    enterAudioSrc: "/audio/morning/breathwork-introduction.mp3",
+    // Verified: matches breathwork-introduction.mp3 exactly.
     enterAudioTranscript:
-      "Sit comfortably and let your shoulders soften. This pattern repeats: inhale gently for four seconds, hold softly for two, exhale slowly for six. Keep the breath comfortable — skip the hold whenever needed. At the end, release the count and return to your natural breath.",
+      "Sit comfortably and let your shoulders soften. Keep the breath gentle. Inhale for four, pause softly for two, and exhale for six.",
   };
 }
 
@@ -128,6 +151,41 @@ export function awarenessSegments(totalSeconds: number): AwarenessSegment[] {
 }
 
 function awareness(durationSeconds: number): SessionStep {
+  const segs = awarenessSegments(durationSeconds);
+  const cues: SessionCue[] = [];
+  if (durationSeconds >= 120) {
+    // Only Extended's 12s arrive segment fits the full recording; shorter
+    // variants open with the existing short entry clip instead.
+    cues.push({
+      id: "aw-arrive",
+      atSeconds: segs[0].atSeconds + 0.5,
+      audioSrc: "/audio/morning/awareness-arrive.mp3",
+      text: "Let your breath return to its natural rhythm. Notice this moment without trying to change it.",
+      tone: "instruction",
+    });
+  } else {
+    cues.push({
+      id: "aw-start",
+      atSeconds: 1,
+      audioSrc: "/audio/morning/awareness.mp3",
+      // Verified: the actual recorded words of the existing clip.
+      text: "Sit in stillness. Notice your thoughts without judgment. Just observe, and remain present.",
+      tone: "instruction",
+    });
+  }
+  if (durationSeconds >= 60) {
+    for (const seg of segs) {
+      if (seg.id === "arrive") continue;
+      const file = seg.id === "integrate" ? "awareness-integrate" : `awareness-${seg.id}`;
+      cues.push({
+        id: `aw-${seg.id}`,
+        atSeconds: seg.atSeconds + 0.5,
+        audioSrc: `/audio/morning/${file}.mp3`,
+        text: seg.text,
+        tone: seg.id === "integrate" ? "closing" : "instruction",
+      });
+    }
+  }
   return {
     id: "awareness",
     title: "Awareness",
@@ -140,15 +198,7 @@ function awareness(durationSeconds: number): SessionStep {
       "Keep your eyes softly open or closed — whichever feels more comfortable. You may rest your attention on the room, the light, or the sounds around you.",
     enterAudioTranscript:
       "Let your breath return to its natural rhythm. Notice where your body meets the surface beneath you. Notice one natural inhale and one natural exhale without controlling the rhythm. Notice the nearest sound, then a sound farther away. Notice the thought, feeling, or quality of energy that is present — nothing needs to be fixed. Body, breath, surroundings, and mind are all part of this moment. Carry this awareness gently into your morning.",
-    cues: [
-      {
-        id: "aw-start",
-        atSeconds: 1,
-        audioSrc: "/audio/morning/awareness.mp3",
-        text: "Be still. Be present.",
-        tone: "instruction",
-      },
-    ],
+    cues,
   };
 }
 
@@ -163,8 +213,9 @@ const GRATITUDE: SessionStep = {
   instruction:
     "What is one thing you genuinely appreciate right now? It can be small, ordinary, or unfinished — one honest sentence is enough. Added to your journal when you seal the routine.",
   enterAudioSrc: "/audio/morning/gratitude.mp3",
+  // Verified: transcript matches the regenerated recording exactly.
   enterAudioTranscript:
-    "Bring to mind one person, moment, or simple support you appreciate. Notice why it matters to you. When you are ready, write a few words. One honest sentence is enough.",
+    "Bring to mind one person, moment, or simple support you appreciate. When you are ready, write a few words. One honest sentence is enough.",
   continueLabel: "Save My Gratitude",
   journalField: "gratitude",
   inputPlaceholder: "I appreciate…",
@@ -181,9 +232,10 @@ const INTENTION: SessionStep = {
   instruction:
     "How do you want to show up today? Choose something within your influence — one clear sentence is enough. Added to your journal when you seal the routine.",
   enterAudioSrc: "/audio/morning/manifestation.mp3",
-  // Best-effort transcript of the existing recording — ear-check pending,
-  // alongside hydrate.mp3 and gratitude.mp3.
-  enterAudioTranscript: "Visualize your goal. Feel it as already real.",
+  // Verified: transcript matches the regenerated recording exactly —
+  // grounded within-your-influence framing, no outcome promises.
+  enterAudioTranscript:
+    "Choose one intention for how you want to show up today. Keep it within your influence. One clear sentence is enough.",
   continueLabel: "Set My Intention",
   journalField: "intention",
   inputPlaceholder: "Today, I intend to…",
@@ -218,12 +270,28 @@ export function visualizationSegments(totalSeconds: number): AwarenessSegment[] 
 }
 
 function visualize(durationSeconds: number): SessionStep {
+  // One generic clip per focus segment — never the user's private text.
+  const FILES: Record<string, string> = {
+    arrive: "manifest-arrive",
+    "real-moment": "manifest-real-moment",
+    "how-you-act": "manifest-how-you-act",
+    "first-step": "manifest-first-step",
+    return: "manifest-return",
+  };
+  const cues = visualizationSegments(durationSeconds).map((seg) => ({
+    id: `vis-${seg.id}`,
+    atSeconds: seg.atSeconds + 0.5,
+    audioSrc: `/audio/morning/${FILES[seg.id]}.mp3`,
+    text: seg.text,
+    tone: (seg.id === "return" ? "closing" : "instruction") as "closing" | "instruction",
+  }));
   return {
     id: "visualize",
     title: "Guided Visualization",
     type: "timer",
     durationSeconds,
     skippable: true,
+    cues,
     requireConfirm: true,
     continueLabel: "Carry This Intention",
     requiresStepId: "intention",

@@ -25,11 +25,23 @@ import {
 
 export type GuidanceMode = "full" | "light" | "sound-only";
 
-// Caption-only reminders until their audio clips are generated. Keyed by the
-// cycle index they appear on (relative markers resolved per session).
-const REMINDERS: Array<{ at: (total: number) => number; text: string }> = [
-  { at: () => 4, text: "Let your shoulders stay soft as the breath moves lower." },
-  { at: (t) => Math.floor(t / 2), text: "You are halfway through. Continue with an easy, steady rhythm." },
+// Cycle-milestone reminders — voiced where a recording exists, captions
+// always. Keyed by the cycle index they appear on.
+const REMINDERS: Array<{
+  at: (total: number) => number;
+  text: string;
+  audioSrc?: string;
+}> = [
+  {
+    at: () => 4,
+    text: "Let your shoulders remain soft.",
+    audioSrc: "/audio/morning/breathwork-shoulders-soft.mp3",
+  },
+  {
+    at: (t) => Math.floor(t / 2),
+    text: "Keep the breath comfortable and unforced.",
+    audioSrc: "/audio/morning/breathwork-comfortable.mp3",
+  },
   { at: (t) => t - 5, text: "You are entering the final part of the practice." },
 ];
 
@@ -47,6 +59,9 @@ interface TrainerProps extends StepRenderApi {
   closingSeconds?: number;
   prepText?: string;
   closingText?: string;
+  /** Spoken on the FINAL cycle's inhale INSTEAD of the normal inhale clip
+   *  ("One final cycle. Inhale gently.") — never scheduled alongside it. */
+  finalCycleAudioSrc?: string;
 }
 
 /** Frame + display cycle numbers, honoring a mid-run hold-skip that applies
@@ -99,6 +114,7 @@ export function BreathingTrainer({
   closingSeconds = 0,
   prepText,
   closingText,
+  finalCycleAudioSrc,
 }: TrainerProps) {
   const [reminder, setReminder] = useState<string | null>(null);
   const voiceRef = useRef<HTMLAudioElement | null>(null);
@@ -192,7 +208,15 @@ export function BreathingTrainer({
     // phase without replaying its cue from the top.
     if (isFirstObservation && elapsed > 1.5) return;
     if (!voiceOn) return;
-    if (
+    const isFinalCycleInhale =
+      finalCycleAudioSrc &&
+      frame.phase.name === "inhale" &&
+      cycleNumber === totalCycles;
+    if (isFinalCycleInhale) {
+      // Replaces the normal inhale clip — the two are never scheduled
+      // together.
+      playVoice(finalCycleAudioSrc);
+    } else if (
       frame.phase.audioSrc &&
       shouldVoicePhase(guidance, frame.cycleIndex, totalCycles)
     ) {
@@ -200,7 +224,7 @@ export function BreathingTrainer({
     } else {
       playTone(frame.phase);
     }
-  }, [frame.cycleIndex, frame.phase, active.id, paused, inPrep, inClosing, voiceOn, guidance, totalCycles, elapsed, playVoice, playTone]);
+  }, [frame.cycleIndex, frame.phase, active.id, paused, inPrep, inClosing, voiceOn, guidance, totalCycles, cycleNumber, finalCycleAudioSrc, elapsed, playVoice, playTone]);
 
   // Cycle-milestone reminders — caption-first (audio pending generation).
   useEffect(() => {
@@ -208,9 +232,11 @@ export function BreathingTrainer({
     if (reminderCycleRef.current === cycleIdx) return;
     reminderCycleRef.current = cycleIdx;
     const hit = REMINDERS.find((r) => r.at(totalCycles) === cycleIdx);
-    if (hit) setReminder(hit.text);
-    else setReminder(null);
-  }, [cycleNumber, totalCycles]);
+    if (hit) {
+      setReminder(hit.text);
+      if (voiceOn && hit.audioSrc && !inPrep && !inClosing) playVoice(hit.audioSrc);
+    } else setReminder(null);
+  }, [cycleNumber, totalCycles, voiceOn, inPrep, inClosing, playVoice]);
 
   // ── Bookend stages: static ring, no cycle machinery ────────────────
   if (inPrep || inClosing) {
