@@ -17,6 +17,7 @@ import {
   effectivePracticeSeconds,
   withoutHolds,
 } from "../engine/breath-frame";
+import { THOUGHT_RESET_SESSION } from "./thought-reset";
 import { variantTotalSeconds } from "../engine/engine-core";
 import type { SessionDefinition } from "../engine/types";
 
@@ -35,6 +36,8 @@ const TIMED_WITHIN: SessionDefinition[] = [
   // Morning's untimed activities (wake, hydrate, journaling) dominate its
   // stated minutes; only breathwork/awareness/visualize are clocked.
   MORNING_SESSION,
+  // Thought Reset: only Observe is clocked; writing time dominates.
+  THOUGHT_RESET_SESSION,
 ];
 const ALL = [...TIMED_EXACT, ...TIMED_WITHIN];
 
@@ -273,6 +276,31 @@ describe("session definitions", () => {
     // No outcome-promising language in authored content.
     const vis = MORNING_SESSION.durationVariants[0].steps.find((s) => s.id === "visualize")!;
     expect(vis.enterAudioTranscript).toContain("You do not need to control every outcome");
+  });
+
+  test("Thought Reset: private structured entry, user-owned wording, honest save", () => {
+    for (const v of THOUGHT_RESET_SESSION.durationVariants) {
+      const capture = v.steps.find((s) => s.id === "capture")!;
+      const reframe = v.steps.find((s) => s.id === "reframe")!;
+      const act = v.steps.find((s) => s.id === "act")!;
+      const obs = v.steps.find((s) => s.id === "observe")!;
+      // Original + reframe are required text; action is respectfully optional.
+      expect(capture.journalField).toBe("thoughtOriginal");
+      expect(capture.requireText).toBe(true);
+      expect(reframe.journalField).toBe("thoughtReframe");
+      expect(reframe.requireText).toBe(true);
+      expect(act.journalField).toBe("thoughtAction");
+      expect(act.skipLabel).toBe("Save without an action");
+      // Observation never traps: early continue from a short minimum.
+      expect(obs.requireConfirm).toBe(true);
+      expect(obs.minSeconds).toBeLessThan(obs.durationSeconds!);
+      // No invalidating language anywhere in authored copy.
+      const copy = v.steps.map((s) => `${s.instruction} ${(s.cues ?? []).map((c) => c.text).join(" ")}`).join(" ");
+      expect(copy).not.toMatch(/false|only anxiety|ignore the thought/i);
+    }
+    expect(THOUGHT_RESET_SESSION.sealLabel).toBe("Save My Reset");
+    expect(THOUGHT_RESET_SESSION.completeWithoutSaveLabel).toBe("Continue without saving");
+    expect(THOUGHT_RESET_SESSION.pillarSlug).toBe("thoughts-intention");
   });
 
   test("Morning steps carry intentional action labels", () => {

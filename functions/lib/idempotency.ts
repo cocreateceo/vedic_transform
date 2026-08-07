@@ -40,7 +40,7 @@ export function stableStringify(value: unknown): string {
  * the canonical input — it contains the private journal text.
  */
 export function canonicalPayloadHash(
-  operation: 'gratitude' | 'intention' | 'checkin',
+  operation: 'gratitude' | 'intention' | 'checkin' | 'thought-reset',
   payload: Record<string, unknown>,
 ): string {
   return createHash('sha256')

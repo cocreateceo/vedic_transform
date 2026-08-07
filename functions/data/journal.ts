@@ -287,6 +287,68 @@ export async function handler(event: any) {
       return ok({ success: true, id });
     }
 
+    // Structured Thought Reset entry (capture → reframe → optional action).
+    // Repeatable within a day; identity derives from the AUTHENTICATED user
+    // plus the idempotency key, so the business row IS the idempotency
+    // record — write and marker are one atomic put. Never log the fields.
+    if (op === 'thought-reset') {
+      const { originalThought, balancedReframe, nextAction } = body;
+      if (typeof originalThought !== 'string' || !originalThought.trim())
+        return err(400, 'originalThought is required');
+      if (typeof balancedReframe !== 'string' || !balancedReframe.trim())
+        return err(400, 'balancedReframe is required');
+      const action =
+        typeof nextAction === 'string' && nextAction.trim() ? nextAction : null;
+      const idemHash = idemKey
+        ? canonicalPayloadHash('thought-reset', {
+            originalThought,
+            balancedReframe,
+            nextAction: action,
+          })
+        : null;
+      const id = idemKey
+        ? createHash('sha256')
+            .update(`thought-reset|${user.id}|${idemKey}`)
+            .digest('hex')
+            .slice(0, 32)
+        : generateId();
+
+      if (idemKey) {
+        const existing = await db.send(new GetCommand({
+          TableName: Resource.JournalEntries.name,
+          Key: { id },
+        }));
+        const prior = existing.Item;
+        if (prior) {
+          if (prior.userId !== user.id) return err(403, 'Forbidden');
+          if (prior.payloadHash === idemHash)
+            return okIdem({ success: true, id }, true);
+          return IDEMPOTENCY_CONFLICT;
+        }
+      }
+
+      await db.send(new PutCommand({
+        TableName: Resource.JournalEntries.name,
+        Item: {
+          id,
+          userId: user.id,
+          entryDate: today,
+          source: 'thought-reset',
+          originalThought,
+          balancedReframe,
+          nextAction: action,
+          body: balancedReframe,
+          chapterSlug: null,
+          promptIndex: null,
+          idempotencyKey: idemKey,
+          payloadHash: idemHash,
+          createdAt: now,
+          updatedAt: now,
+        },
+      }));
+      return okIdem({ success: true, id }, false);
+    }
+
     // Generic journal entry. `source`/`chapterSlug`/`promptIndex` are optional
     // context — the entry type is "entry", not "reflection", because the table
     // is deliberately generic and Training is only its first caller.
@@ -343,7 +405,7 @@ export async function handler(event: any) {
       return ok({ success: true, id, updated: Boolean(prior) });
     }
 
-    return err(400, 'Invalid type. Use: gratitude, intention, manifestation, entry');
+    return err(400, 'Invalid type. Use: gratitude, intention, manifestation, entry, thought-reset');
   }
 
   if (method === 'PATCH') {

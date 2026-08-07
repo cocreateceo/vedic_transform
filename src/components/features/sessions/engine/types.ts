@@ -67,7 +67,20 @@ export interface SessionStep {
   /** For input/reflection steps: which journal type the text saves as.
    *  Only values the journal API already accepts ("gratitude" | "intention")
    *  are persisted; anything else stays local to the session summary. */
-  journalField?: "gratitude" | "intention";
+  /** Thought-reset fields are grouped into ONE structured journal request
+   *  at seal ({runId}:thought-reset); gratitude/intention post singly. */
+  journalField?:
+    | "gratitude"
+    | "intention"
+    | "thoughtOriginal"
+    | "thoughtReframe"
+    | "thoughtAction";
+  /** The primary action stays disabled until non-whitespace text exists —
+   *  for steps whose value the practice cannot proceed without. */
+  requireText?: boolean;
+  /** Timed requireConfirm steps show their confirm action from this many
+   *  seconds ("Continue when ready") instead of only at full duration. */
+  minSeconds?: number;
   inputPlaceholder?: string;
   skippable?: boolean;
   /** Emphasized statement rendered as a quoted affirmation card above the
@@ -172,6 +185,12 @@ export interface SessionDefinition {
   background?: string;
   completionTitle?: string;
   completionText?: string;
+  /** Seal button copy (default "Seal this session") — e.g. "Save My Reset". */
+  sealLabel?: string;
+  /** When set, the completing screen offers this as a quiet secondary
+   *  action that finishes the practice with ONLY the check-in — no journal
+   *  writes, drafts discarded with the run. */
+  completeWithoutSaveLabel?: string;
   /** Voice clip on finishing the last step (replaces the closing bell). */
   completionAudioSrc?: string;
   /** Macro-sections for the phase rail. When absent, each step renders as

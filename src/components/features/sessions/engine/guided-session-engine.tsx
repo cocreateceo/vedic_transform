@@ -554,7 +554,7 @@ export function GuidedSessionEngine({
     [steps, clearStoredRun, resetStepClock],
   );
 
-  const sealSession = useCallback(async () => {
+  const sealSession = useCallback(async (withJournal = true) => {
     if (sealed || sealState === "sealing") return;
     setSealState("sealing");
 
@@ -562,10 +562,17 @@ export function GuidedSessionEngine({
     // journaled. One Gratitude response stays exactly one entry —
     // gratitude1 carries the full (possibly multiline) text, never split.
     const tasks: Array<{ key: string; send: () => Promise<unknown> }> = [];
+    const thought: Record<string, string> = {};
     for (const s of steps) {
+      if (!withJournal) break;
       if (!s.journalField || !completedIds.has(s.id)) continue;
       const text = committedValues[s.id]?.trim();
       if (!text) continue;
+      // Thought-reset fields collect into one structured request below.
+      if (s.journalField.startsWith("thought")) {
+        thought[s.journalField] = text;
+        continue;
+      }
       const body =
         s.journalField === "gratitude"
           ? { type: "gratitude", gratitude1: text, gratitude2: null, gratitude3: null }
@@ -577,6 +584,22 @@ export function GuidedSessionEngine({
             method: "POST",
             headers: { "Idempotency-Key": `${runIdRef.current}:${s.journalField}` },
             body: JSON.stringify(body),
+          }),
+      });
+    }
+    if (thought.thoughtOriginal && thought.thoughtReframe) {
+      tasks.push({
+        key: "journal:thought-reset",
+        send: () =>
+          apiFetch("/data/journal", {
+            method: "POST",
+            headers: { "Idempotency-Key": `${runIdRef.current}:thought-reset` },
+            body: JSON.stringify({
+              type: "thought-reset",
+              originalThought: thought.thoughtOriginal,
+              balancedReframe: thought.thoughtReframe,
+              nextAction: thought.thoughtAction ?? null,
+            }),
           }),
       });
     }
@@ -846,7 +869,7 @@ export function GuidedSessionEngine({
             )}
             <Button
               size="lg"
-              onClick={sealSession}
+              onClick={() => sealSession()}
               disabled={sealState === "sealing"}
               className="min-w-[200px]"
             >
@@ -857,8 +880,19 @@ export function GuidedSessionEngine({
                   ? "Retry"
                   : sealState === "conflict"
                     ? "Try Again"
-                    : "Seal this session"}
+                    : (definition.sealLabel ?? "Seal this session")}
             </Button>
+            {definition.completeWithoutSaveLabel && sealState === "idle" && (
+              <button
+                onClick={() => sealSession(false)}
+                className={cn(
+                  "text-xs font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded px-2 py-2",
+                  dark ? "text-white/60" : "text-[var(--color-text-secondary)]",
+                )}
+              >
+                {definition.completeWithoutSaveLabel}
+              </button>
+            )}
           </div>
         ) : (
           <div className="flex flex-col items-center gap-4">
@@ -1156,7 +1190,13 @@ export function GuidedSessionEngine({
               if (e.nativeEvent.isComposing) return;
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                 e.preventDefault();
-                if (!(step.journalField && step.skipLabel && !(answers[step.id]?.trim())))
+                if (
+                  !(
+                    step.journalField &&
+                    (step.skipLabel || step.requireText) &&
+                    !(answers[step.id]?.trim())
+                  )
+                )
                   advance();
               }
             }}
@@ -1217,9 +1257,14 @@ export function GuidedSessionEngine({
         </Button>
 
         <div className="flex items-center gap-2">
-          {timed && step.requireConfirm && stepElapsed >= stepDuration ? (
+          {timed &&
+          step.requireConfirm &&
+          stepElapsed >= (step.minSeconds ?? stepDuration) ? (
             <Button onClick={() => advance()} className="min-w-[160px]">
-              {step.continueLabel ?? "Continue"} <ChevronRight className="w-4 h-4 ml-1" />
+              {stepElapsed >= stepDuration
+                ? (step.continueLabel ?? "Continue")
+                : "Continue When Ready"}{" "}
+              <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
           ) : timed ? (
             <>
@@ -1263,7 +1308,7 @@ export function GuidedSessionEngine({
                 // visible skip path exists, so nobody gets trapped.
                 (step.type === "input" &&
                   !!step.journalField &&
-                  !!step.skipLabel &&
+                  (!!step.skipLabel || !!step.requireText) &&
                   !(answers[step.id]?.trim()))
               }
             >

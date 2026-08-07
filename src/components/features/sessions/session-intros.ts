@@ -19,7 +19,8 @@ export type SessionIntroKey =
   | "nidra"
   | "dinacharya"
   | "mantra"
-  | "manasic";
+  | "manasic"
+  | "thought-reset";
 
 export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
   manasic: {
@@ -342,6 +343,29 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
     mediaSlug: "morning-ambient",
   },
 
+  "thought-reset": {
+    heroImage: "/media/sessions/thought-reset/hero.webp",
+    heroAlt: "Meditator watching scattered thought clouds clear toward the sun",
+    eyebrow: "Vritti Nirodha · वृत्ति निरोध",
+    title: "Thought Reset",
+    why: "A short practice for a thought that keeps pulling at your attention: write it down as it is, watch it as a mental event, find steadier wording in your own voice, and choose one small next step.",
+    benefits: [
+      "Name the thought instead of circling it",
+      "A balanced reframe in your own words",
+      "One practical action within your control",
+      "Saved privately to your journal",
+    ],
+    feel: "The thought usually loosens its grip once it is written, watched, and answered — not argued with.",
+    setup: [
+      "Somewhere you can type a few honest sentences",
+      "Two or three undisturbed minutes",
+      "No need to feel calm first",
+    ],
+    caution:
+      "This is a reflection practice, not therapy. If distressing thoughts feel overwhelming or persistent, please reach out to a mental-health professional.",
+    formatLabel: "3–10 min · seated · writing",
+    beginLabel: "Begin",
+  },
   mantra: {
     heroImage: "/media/sessions/mantra/hero.webp",
     heroAlt: "Mala beads and glowing Om symbol with radiating sound waves",

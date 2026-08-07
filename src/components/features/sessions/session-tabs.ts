@@ -13,6 +13,7 @@ import {
   Sun,
   Timer,
   Wind,
+  RefreshCw,
   UtensilsCrossed,
   Dumbbell,
   SunMedium,
@@ -42,6 +43,7 @@ import { DinacharyaPractice } from "./dinacharya-practice";
 import { MantraPractice } from "./mantra-practice";
 import { ManasicPractice } from "./manasic-practice";
 import { DoshaQuiz } from "./dosha-quiz";
+import { ThoughtResetSession } from "./thought-reset-session";
 
 export interface SessionTab {
   name: string;
@@ -73,6 +75,7 @@ export const SESSION_TABS: SessionTab[] = [
   { name: "Mantra", icon: Music2, component: MantraPractice, slug: "mantra", duration: "11 min" },
   { name: "Manasic Puja", icon: Flame, component: ManasicPractice, slug: "manasic", duration: "5–10 min" },
   { name: "Dosha Quiz", icon: Leaf, component: DoshaQuiz, slug: "dosha", duration: "3 min" },
+  { name: "Thought Reset", icon: RefreshCw, component: ThoughtResetSession, slug: "thought-reset", duration: "3–10 min" },
 ];
 
 /**
