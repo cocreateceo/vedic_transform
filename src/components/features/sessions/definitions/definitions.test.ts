@@ -18,6 +18,7 @@ import {
   withoutHolds,
 } from "../engine/breath-frame";
 import { THOUGHT_RESET_SESSION } from "./thought-reset";
+import { STANDALONE_GRATITUDE_SESSION } from "./standalone-gratitude";
 import { variantTotalSeconds } from "../engine/engine-core";
 import type { SessionDefinition } from "../engine/types";
 
@@ -38,6 +39,8 @@ const TIMED_WITHIN: SessionDefinition[] = [
   MORNING_SESSION,
   // Thought Reset: only Observe is clocked; writing time dominates.
   THOUGHT_RESET_SESSION,
+  // Standalone Gratitude: only Savor is clocked.
+  STANDALONE_GRATITUDE_SESSION,
 ];
 const ALL = [...TIMED_EXACT, ...TIMED_WITHIN];
 
@@ -301,6 +304,40 @@ describe("session definitions", () => {
     expect(THOUGHT_RESET_SESSION.sealLabel).toBe("Save My Reset");
     expect(THOUGHT_RESET_SESSION.completeWithoutSaveLabel).toBe("Continue without saving");
     expect(THOUGHT_RESET_SESSION.pillarSlug).toBe("thoughts-intention");
+  });
+
+  test("Standalone Gratitude: positional fields, variant rails, honest savor", () => {
+    const variants = STANDALONE_GRATITUDE_SESSION.durationVariants;
+    // Quick: one entry → gratitude1 only. Standard adds gratitude2.
+    // Extended adds gratitude3. Fields are positional, never compacted.
+    const fieldsOf = (v: (typeof variants)[0]) =>
+      v.steps.map((s) => s.journalField).filter((f) => /^gratitude[123]$/.test(f ?? ""));
+    expect(fieldsOf(variants[0])).toEqual(["gratitude1"]);
+    expect(fieldsOf(variants[1])).toEqual(["gratitude1", "gratitude2"]);
+    expect(fieldsOf(variants[2])).toEqual(["gratitude1", "gratitude2", "gratitude3"]);
+    for (const v of variants) {
+      // Variant rails only show phases the variant actually contains.
+      const sectionStepIds = v.sections!.flatMap((s) => s.stepIds);
+      for (const id of sectionStepIds)
+        expect(v.steps.some((s) => s.id === id), `${v.id}/${id}`).toBe(true);
+      // Every entry is skippable and commits via Keep This Gratitude.
+      for (const s of v.steps.filter((s) => s.journalField)) {
+        expect(s.continueLabel).toBe("Keep This Gratitude");
+        expect(s.skipLabel).toBe("Skip this prompt");
+        expect(s.invalidatesOnChange).toEqual(["savor"]);
+      }
+      // Savor: timed, early-continue, auto-skipped when nothing committed.
+      const savor = v.steps.find((s) => s.id === "savor")!;
+      expect(savor.minSeconds).toBeLessThan(savor.durationSeconds!);
+      expect(savor.autoSkipIfNoneCommitted!.length).toBeGreaterThan(0);
+    }
+    expect(STANDALONE_GRATITUDE_SESSION.sealLabel).toBe("Save My Gratitude");
+    expect(STANDALONE_GRATITUDE_SESSION.completeWithoutSaveLabel).toBe(
+      "Complete Without Saving",
+    );
+    // No coercive copy.
+    const copy = variants.flatMap((v) => v.steps.map((s) => s.instruction ?? "")).join(" ");
+    expect(copy.toLowerCase()).toContain("you do not need to force a feeling");
   });
 
   test("Morning steps carry intentional action labels", () => {

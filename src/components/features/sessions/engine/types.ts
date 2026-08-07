@@ -69,12 +69,22 @@ export interface SessionStep {
    *  are persisted; anything else stays local to the session summary. */
   /** Thought-reset fields are grouped into ONE structured journal request
    *  at seal ({runId}:thought-reset); gratitude/intention post singly. */
+  /** Positional gratitude1..3 fields group into ONE append-only
+   *  standalone-gratitude request at seal ({runId}:standalone-gratitude);
+   *  skipped steps leave their exact field null — never compacted. */
   journalField?:
     | "gratitude"
     | "intention"
     | "thoughtOriginal"
     | "thoughtReframe"
-    | "thoughtAction";
+    | "thoughtAction"
+    | "gratitude1"
+    | "gratitude2"
+    | "gratitude3";
+  /** Timed step: resolve as skipped on arrival (no timer, no audio) when
+   *  none of these steps has a committed value — e.g. Savor with nothing
+   *  to savor. */
+  autoSkipIfNoneCommitted?: string[];
   /** The primary action stays disabled until non-whitespace text exists —
    *  for steps whose value the practice cannot proceed without. */
   requireText?: boolean;
@@ -164,6 +174,10 @@ export interface SessionDurationVariant {
   label: string;
   totalMinutes: number;
   steps: SessionStep[];
+  /** Variant-specific rail sections (e.g. Quick shows one Gratitude phase,
+   *  Extended shows three) — falls back to the definition's sections.
+   *  Never renders empty placeholders for absent phases. */
+  sections?: SessionSectionDefinition[];
 }
 
 export interface SessionDefinition {

@@ -349,6 +349,76 @@ export async function handler(event: any) {
       return okIdem({ success: true, id }, false);
     }
 
+    // Standalone Gratitude practice — APPEND-ONLY, deliberately separate
+    // from the Morning day-upsert 'gratitude' op so a standalone run can
+    // never overwrite the day's Morning entry. Positional fields: a skipped
+    // prompt stays null in its exact slot; multiline text is never split.
+    // Row id derives from the authenticated user + idempotency key, so the
+    // business row is the idempotency record (atomic put, replay, 409).
+    if (op === 'standalone-gratitude') {
+      const { gratitude1, gratitude2, gratitude3, variantId } = body;
+      const g = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null);
+      const g1 = g(gratitude1);
+      const g2 = g(gratitude2);
+      const g3 = g(gratitude3);
+      if (!g1 && !g2 && !g3)
+        return err(400, 'At least one gratitude entry is required');
+      const variant =
+        typeof variantId === 'string' && variantId.length <= 20 ? variantId : null;
+      const idemHash = idemKey
+        ? canonicalPayloadHash('standalone-gratitude', {
+            schemaVersion: 1,
+            variantId: variant,
+            gratitude1: g1,
+            gratitude2: g2,
+            gratitude3: g3,
+          })
+        : null;
+      const id = idemKey
+        ? createHash('sha256')
+            .update(`standalone-gratitude|${user.id}|${idemKey}`)
+            .digest('hex')
+            .slice(0, 32)
+        : generateId();
+
+      if (idemKey) {
+        const existing = await db.send(new GetCommand({
+          TableName: Resource.JournalEntries.name,
+          Key: { id },
+        }));
+        const prior = existing.Item;
+        if (prior) {
+          if (prior.userId !== user.id) return err(403, 'Forbidden');
+          if (prior.payloadHash === idemHash)
+            return okIdem({ success: true, id }, true);
+          return IDEMPOTENCY_CONFLICT;
+        }
+      }
+
+      await db.send(new PutCommand({
+        TableName: Resource.JournalEntries.name,
+        Item: {
+          id,
+          userId: user.id,
+          entryDate: today,
+          source: 'standalone-gratitude',
+          variantId: variant,
+          gratitude1: g1,
+          gratitude2: g2,
+          gratitude3: g3,
+          // Generic-renderer fallback: non-null entries in order.
+          body: [g1, g2, g3].filter(Boolean).join('\n\n'),
+          chapterSlug: null,
+          promptIndex: null,
+          idempotencyKey: idemKey,
+          payloadHash: idemHash,
+          createdAt: now,
+          updatedAt: now,
+        },
+      }));
+      return okIdem({ success: true, id }, false);
+    }
+
     // Generic journal entry. `source`/`chapterSlug`/`promptIndex` are optional
     // context — the entry type is "entry", not "reflection", because the table
     // is deliberately generic and Training is only its first caller.

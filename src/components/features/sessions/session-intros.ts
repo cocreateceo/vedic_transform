@@ -20,7 +20,8 @@ export type SessionIntroKey =
   | "dinacharya"
   | "mantra"
   | "manasic"
-  | "thought-reset";
+  | "thought-reset"
+  | "standalone-gratitude";
 
 export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
   manasic: {
@@ -343,6 +344,29 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
     mediaSlug: "morning-ambient",
   },
 
+  "standalone-gratitude": {
+    heroImage: "/media/sessions/gratitude/hero.webp",
+    heroAlt: "Person journaling among three luminous petals holding a person, a moment, and everyday support",
+    eyebrow: "Kṛtajñatā · कृतज्ञता",
+    title: "Gratitude",
+    why: "A quiet writing practice: one to three honest reflections — a person, a small moment, an everyday support — a brief pause to notice why they matter, and a private save to your journal.",
+    benefits: [
+      "One to three reflections, your choice of depth",
+      "A short savoring pause after writing",
+      "Saved privately — nothing is shared",
+      "Skip any prompt without penalty",
+    ],
+    feel: "Ordinary things, written honestly, tend to feel quietly steadier than forced positivity ever does.",
+    setup: [
+      "Somewhere you can type a few sentences",
+      "Three to ten unhurried minutes",
+      "No need to feel grateful first",
+    ],
+    tradition:
+      "Kṛtajñatā — gratitude as remembering what carries you, not performing happiness.",
+    formatLabel: "3–10 min · seated · writing",
+    beginLabel: "Begin",
+  },
   "thought-reset": {
     heroImage: "/media/sessions/thought-reset/hero.webp",
     heroAlt: "Meditator watching scattered thought clouds clear toward the sun",

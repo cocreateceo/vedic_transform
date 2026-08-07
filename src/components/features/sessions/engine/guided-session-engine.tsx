@@ -89,6 +89,9 @@ export interface StepRenderApi {
    *  intention shown during visualization). Private text — renderers must
    *  never log it, send it to analytics, or feed it to TTS. */
   answers: Record<string, string>;
+  /** Values explicitly committed via each step's save action (same privacy
+   *  rules as answers). Savor-style steps display THESE, never drafts. */
+  committedValues: Record<string, string>;
 }
 
 export type StepRenderers = Record<string, ComponentType<StepRenderApi>>;
@@ -362,8 +365,8 @@ export function GuidedSessionEngine({
       // skipped and jumps past it entirely.
       const sectionSkip = markSkipped && leaving?.skipScope === "section";
       const section = sectionSkip
-        ? resolveSections(definition.sections, steps).find((s) =>
-            s.presentStepIds.includes(leaving.id),
+        ? resolveSections(variant.sections ?? definition.sections, steps).find(
+            (s) => s.presentStepIds.includes(leaving.id),
           )
         : undefined;
       const skipIds = section?.presentStepIds ?? (leaving ? [leaving.id] : []);
@@ -371,6 +374,23 @@ export function GuidedSessionEngine({
       if (section) {
         targetIndex =
           Math.max(...skipIds.map((id) => steps.findIndex((s) => s.id === id))) + 1;
+      }
+      // Steps that require SOMETHING committed to be meaningful (Savor with
+      // nothing to savor) resolve as skipped on arrival — no empty timer.
+      // Includes the value being committed right now (state is async).
+      const effCommitted: Record<string, string> = { ...committedValues };
+      if (!markSkipped && leaving?.journalField)
+        effCommitted[leaving.id] = answers[leaving.id] ?? "";
+      while (targetIndex < steps.length) {
+        const t = steps[targetIndex];
+        if (
+          t.autoSkipIfNoneCommitted?.length &&
+          !t.autoSkipIfNoneCommitted.some((id) => !!effCommitted[id]?.trim())
+        ) {
+          skipIds.push(t.id);
+          setSkippedIds((prev) => new Set(prev).add(t.id));
+          targetIndex += 1;
+        } else break;
       }
       if (leaving) {
         let invalidated = false;
@@ -415,7 +435,7 @@ export function GuidedSessionEngine({
       if (arrived?.enterAudioSrc && voiceOnRef.current)
         audio().playVoice(arrived.enterAudioSrc);
     },
-    [stepIndex, steps, enterStep, finishSession, audio, definition.sections, answers, committedValues],
+    [stepIndex, steps, enterStep, finishSession, audio, definition.sections, variant.sections, answers, committedValues],
   );
 
   /** Shared navigation for Back and rail selections: voice stops, the clock
@@ -463,7 +483,7 @@ export function GuidedSessionEngine({
       }
     }, TICK_MS);
     return () => clearInterval(interval);
-  }, [phase, paused, step, advance, audio]);
+  }, [phase, paused, step, advance, audio, variant.id]);
 
   // Ambience follows the running/paused state and its own toggle.
   useEffect(() => {
@@ -551,7 +571,7 @@ export function GuidedSessionEngine({
       }
       setPhase("running");
     },
-    [steps, clearStoredRun, resetStepClock],
+    [steps, clearStoredRun, resetStepClock, audio],
   );
 
   const sealSession = useCallback(async (withJournal = true) => {
@@ -568,11 +588,13 @@ export function GuidedSessionEngine({
       if (!s.journalField || !completedIds.has(s.id)) continue;
       const text = committedValues[s.id]?.trim();
       if (!text) continue;
-      // Thought-reset fields collect into one structured request below.
+      // Thought-reset and positional gratitude fields collect into single
+      // structured requests below.
       if (s.journalField.startsWith("thought")) {
         thought[s.journalField] = text;
         continue;
       }
+      if (/^gratitude[123]$/.test(s.journalField)) continue;
       const body =
         s.journalField === "gratitude"
           ? { type: "gratitude", gratitude1: text, gratitude2: null, gratitude3: null }
@@ -586,6 +608,38 @@ export function GuidedSessionEngine({
             body: JSON.stringify(body),
           }),
       });
+    }
+    // Positional standalone gratitude: skipped prompts keep their exact
+    // field null — values are never compacted forward, newlines intact.
+    const positional = (field: string): string | null => {
+      const s = steps.find((x) => x.journalField === field);
+      if (!s || !completedIds.has(s.id)) return null;
+      return committedValues[s.id]?.trim() ? committedValues[s.id] : null;
+    };
+    if (withJournal && steps.some((s) => /^gratitude[123]$/.test(s.journalField ?? ""))) {
+      const g1 = positional("gratitude1");
+      const g2 = positional("gratitude2");
+      const g3 = positional("gratitude3");
+      if (g1 || g2 || g3) {
+        tasks.push({
+          key: "journal:standalone-gratitude",
+          send: () =>
+            apiFetch("/data/journal", {
+              method: "POST",
+              headers: {
+                "Idempotency-Key": `${runIdRef.current}:standalone-gratitude`,
+              },
+              body: JSON.stringify({
+                type: "standalone-gratitude",
+                schemaVersion: 1,
+                variantId: variant.id,
+                gratitude1: g1,
+                gratitude2: g2,
+                gratitude3: g3,
+              }),
+            }),
+        });
+      }
     }
     if (thought.thoughtOriginal && thought.thoughtReframe) {
       tasks.push({
@@ -660,12 +714,12 @@ export function GuidedSessionEngine({
     // Journal write succeeded — only now does the scoped draft go away.
     clearStoredRun();
     setPhase("completed");
-  }, [steps, completedIds, committedValues, definition.pillarSlug, moodBefore, moodAfter, sealed, sealState, clearStoredRun, persistRun]);
+  }, [steps, completedIds, committedValues, definition.pillarSlug, moodBefore, moodAfter, sealed, sealState, clearStoredRun, persistRun, variant.id]);
 
   // â”€â”€ Phase rail â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const resolvedSections = useMemo(
-    () => resolveSections(definition.sections, steps),
-    [definition.sections, steps],
+    () => resolveSections(variant.sections ?? definition.sections, steps),
+    [variant.sections, definition.sections, steps],
   );
   const activeSectionIndex = step ? sectionIndexForStep(resolvedSections, step.id) : -1;
 
@@ -867,6 +921,29 @@ export function GuidedSessionEngine({
                 words are still here. Review the entries before trying again.
               </p>
             )}
+            {/* Nothing committed + an explicit no-save path: never send an
+                all-null journal request — completing IS the action. */}
+            {!steps.some(
+              (s) => s.journalField && completedIds.has(s.id) && committedValues[s.id]?.trim(),
+            ) && definition.completeWithoutSaveLabel ? (
+              <>
+                <p className={cn("text-sm text-center", tSecondary)}>
+                  No entries are ready to save. You can return to a prompt from
+                  the rail, or complete without saving.
+                </p>
+                <Button
+                  size="lg"
+                  onClick={() => sealSession(false)}
+                  disabled={sealState === "sealing"}
+                  className="min-w-[200px]"
+                >
+                  {sealState === "sealing"
+                    ? "Completing…"
+                    : definition.completeWithoutSaveLabel}
+                </Button>
+              </>
+            ) : (
+            <>
             <Button
               size="lg"
               onClick={() => sealSession()}
@@ -892,6 +969,8 @@ export function GuidedSessionEngine({
               >
                 {definition.completeWithoutSaveLabel}
               </button>
+            )}
+            </>
             )}
           </div>
         ) : (
@@ -1048,6 +1127,7 @@ export function GuidedSessionEngine({
               elapsed={stepElapsed}
               durationSeconds={stepDuration}
               answers={answers}
+              committedValues={committedValues}
             />
           </div>
         )}
@@ -1084,6 +1164,7 @@ export function GuidedSessionEngine({
             elapsed={stepElapsed}
             durationSeconds={stepDuration}
             answers={answers}
+            committedValues={committedValues}
           />
         )}
 
