@@ -21,7 +21,8 @@ export type SessionIntroKey =
   | "mantra"
   | "manasic"
   | "thought-reset"
-  | "standalone-gratitude";
+  | "standalone-gratitude"
+  | "healing";
 
 export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
   manasic: {
@@ -365,6 +366,29 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
     tradition:
       "Kṛtajñatā — gratitude as remembering what carries you, not performing happiness.",
     formatLabel: "3–10 min · seated · writing",
+    beginLabel: "Begin",
+  },
+  healing: {
+    heroImage: "/media/sessions/healing/hero.webp",
+    heroAlt: "Figure resting supported inside soft warm light and two sheltering golden arcs",
+    eyebrow: "Karuṇā · करुणा",
+    title: "Healing",
+    why: "A gentle self-compassion practice: settle into a supported position, notice your natural breath, and respond to this moment with patience rather than pressure.",
+    benefits: [
+      "Notice your present state without judging it",
+      "Feel the support that is already beneath you",
+      "Respond to difficulty with patience and kindness",
+      "Choose one small, practical next step",
+    ],
+    feel: "You do not have to feel better immediately. The practice is simply an opportunity to meet this moment with a little more support and kindness.",
+    setup: [
+      "A position that feels supported — seated or lying down",
+      "Eyes open or closed, whichever feels comfortable",
+      "If focusing inward feels uncomfortable, place your attention on the room, the light, or the sounds around you",
+    ],
+    caution:
+      "This is a reflective wellness practice, not medical or mental-health treatment. Choose what feels comfortable — keep your eyes open, move, skip a section, or end the practice at any time.",
+    formatLabel: "5–20 min · seated or lying",
     beginLabel: "Begin",
   },
   "thought-reset": {

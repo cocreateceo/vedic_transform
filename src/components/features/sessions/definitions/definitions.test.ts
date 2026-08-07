@@ -19,6 +19,12 @@ import {
 } from "../engine/breath-frame";
 import { THOUGHT_RESET_SESSION } from "./thought-reset";
 import { STANDALONE_GRATITUDE_SESSION } from "./standalone-gratitude";
+import {
+  HEALING_SESSION,
+  HEALING_COPY,
+  compassionSegments,
+} from "./healing";
+import { SESSION_INTROS } from "../session-intros";
 import { variantTotalSeconds } from "../engine/engine-core";
 import type { SessionDefinition } from "../engine/types";
 
@@ -41,6 +47,8 @@ const TIMED_WITHIN: SessionDefinition[] = [
   THOUGHT_RESET_SESSION,
   // Standalone Gratitude: only Savor is clocked.
   STANDALONE_GRATITUDE_SESSION,
+  // Healing: Check In and Reflect are user-paced; the middle four are timed.
+  HEALING_SESSION,
 ];
 const ALL = [...TIMED_EXACT, ...TIMED_WITHIN];
 
@@ -338,6 +346,184 @@ describe("session definitions", () => {
     // No coercive copy.
     const copy = variants.flatMap((v) => v.steps.map((s) => s.instruction ?? "")).join(" ");
     expect(copy.toLowerCase()).toContain("you do not need to force a feeling");
+  });
+
+  test("Healing: exact timed cores, minimums, and one shared six-section rail", () => {
+    const variants = HEALING_SESSION.durationVariants;
+    expect(variants.map((v) => v.id)).toEqual(["quick", "standard", "extended"]);
+    expect(variants.map((v) => v.totalMinutes)).toEqual([5, 10, 20]);
+    // Timed cores are exact: 4:30 / 9:00 / 18:00.
+    expect(variants.map(variantTotalSeconds)).toEqual([270, 540, 1080]);
+    // Per-section durations and early-continue minimums match the spec.
+    const timings = (vId: string) =>
+      Object.fromEntries(
+        variants
+          .find((v) => v.id === vId)!
+          .steps.filter((s) => s.durationSeconds)
+          .map((s) => [s.id, [s.durationSeconds, s.minSeconds]]),
+      );
+    expect(timings("quick")).toEqual({
+      settle: [45, 15],
+      breathe: [60, 20],
+      compassion: [120, 45],
+      integrate: [45, 15],
+    });
+    expect(timings("standard")).toEqual({
+      settle: [60, 20],
+      breathe: [90, 30],
+      compassion: [300, 90],
+      integrate: [90, 30],
+    });
+    expect(timings("extended")).toEqual({
+      settle: [120, 30],
+      breathe: [180, 45],
+      compassion: [600, 120],
+      integrate: [180, 45],
+    });
+    // Every variant carries the same six rail sections, in order, and every
+    // timed section stays skippable without requireConfirm (the full
+    // duration auto-advances; minSeconds is only an early floor).
+    expect(HEALING_SESSION.sections!.map((s) => s.id)).toEqual([
+      "check-in",
+      "settle",
+      "breathe",
+      "compassion",
+      "integrate",
+      "reflect",
+    ]);
+    for (const v of variants) {
+      expect(v.sections).toBeUndefined();
+      expect(v.steps.map((s) => s.id)).toEqual(HEALING_SESSION.sections!.map((s) => s.id));
+      for (const s of v.steps.filter((s) => s.durationSeconds)) {
+        expect(s.type).toBe("silence");
+        expect(s.skippable).toBe(true);
+        expect(s.requireConfirm).toBeUndefined();
+        expect(s.minSeconds!).toBeLessThan(s.durationSeconds!);
+      }
+    }
+  });
+
+  test("Healing: Check In and Reflect are optional private choices, never journaled", () => {
+    for (const v of HEALING_SESSION.durationVariants) {
+      const checkIn = v.steps.find((s) => s.id === "check-in")!;
+      const reflect = v.steps.find((s) => s.id === "reflect")!;
+      for (const step of [checkIn, reflect]) {
+        expect(step.type).toBe("choice");
+        expect(step.durationSeconds).toBeUndefined();
+        // The hard privacy invariant: never in any payload, never a
+        // journal field, always resolvable without a selection.
+        expect(step.includeInPayload).toBe(false);
+        expect(step.journalField).toBeUndefined();
+        expect(step.skipLabel).toBeTruthy();
+      }
+      expect(checkIn.options!.map((o) => o.id)).toEqual([
+        "tension",
+        "tiredness",
+        "restlessness",
+        "emotional-heaviness",
+        "uncertainty",
+        "something-else",
+      ]);
+      expect(checkIn.skipLabel).toBe("Continue without choosing");
+      expect(checkIn.instruction).toContain("This is not a diagnosis");
+      expect(reflect.options!.map((o) => o.id)).toEqual([
+        "rest-briefly",
+        "drink-water",
+        "step-outside",
+        "stretch-gently",
+        "talk-with-someone",
+        "one-small-task",
+        "no-action",
+      ]);
+      expect(reflect.skipLabel).toBe("Complete without choosing");
+      // NO step in Healing journals anything — the whole practice writes
+      // only the generic check-in at completion.
+      expect(v.steps.every((s) => !s.journalField)).toBe(true);
+    }
+    expect(HEALING_SESSION.sealLabel).toBe("Complete Practice");
+    // No no-save fork exists because there is nothing to save — the seal
+    // screen must show the single Complete Practice action.
+    expect(HEALING_SESSION.completeWithoutSaveLabel).toBeUndefined();
+    expect(HEALING_SESSION.pillarSlug).toBe("healing-meditation");
+    // The completion card may echo the Reflect choice by its fixed label.
+    expect(HEALING_SESSION.completionChoiceNote).toEqual({
+      stepId: "reflect",
+      prefix: "Your next support:",
+    });
+  });
+
+  test("Healing: compassion focus segments are contiguous, exact, remainder to Quiet Rest", () => {
+    const expectAllocations = (total: number, expected: number[]) => {
+      const segs = compassionSegments(total);
+      expect(segs.map((s) => s.id)).toEqual([
+        "notice",
+        "makeRoom",
+        "respondKindly",
+        "offerSupport",
+        "quietRest",
+      ]);
+      expect(segs.map((s) => s.endSeconds - s.startSeconds)).toEqual(expected);
+      let at = 0;
+      for (const s of segs) {
+        expect(s.startSeconds).toBe(at);
+        at = s.endSeconds;
+      }
+      expect(at).toBe(total);
+    };
+    expectAllocations(120, [18, 24, 36, 24, 18]);
+    expectAllocations(300, [45, 60, 90, 60, 45]);
+    expectAllocations(600, [90, 120, 180, 120, 90]);
+    // Integer-rounding remainder lands in Quiet Rest, coverage stays exact.
+    const odd = compassionSegments(101);
+    expect(odd[4].endSeconds - odd[4].startSeconds).toBe(16);
+    expect(odd[4].endSeconds).toBe(101);
+  });
+
+  test("Healing: content guardrails — no medical, guaranteed-result, or coercive claims", () => {
+    const authored = [
+      JSON.stringify(HEALING_SESSION),
+      JSON.stringify(HEALING_COPY),
+      JSON.stringify(compassionSegments(300)),
+      JSON.stringify(SESSION_INTROS.healing),
+    ].join(" ");
+    for (const banned of [
+      /\bcures?\b/i,
+      /\btreats\b/i,
+      /\brepairs?\b/i,
+      /damaged tissue/i,
+      /\btrauma\b/i,
+      /remov\w* pain/i,
+      /pain relief/i,
+      /detox/i,
+      /cleanse/i,
+      /guarantee/i,
+      /nervous system/i,
+      /replaces? (medical|professional)/i,
+      /\bhealed\b/i,
+      /must relax/i,
+      /let go of (all|every)/i,
+      /feel better now/i,
+      /release all tension/i,
+      /completely relax/i,
+    ]) {
+      expect(authored).not.toMatch(banned);
+    }
+    // The practice defines itself as reflective wellness, not treatment.
+    expect(SESSION_INTROS.healing.caution).toContain(
+      "not medical or mental-health treatment",
+    );
+    // Non-coercive anchors are present.
+    expect(JSON.stringify(compassionSegments(300))).toContain(
+      "You do not have to feel better immediately",
+    );
+    expect(HEALING_COPY.settle.alternative).toContain("Keep your eyes open");
+    // Breathe has no hold, no retention, no box pattern, no mandatory count.
+    const breatheCopy = Object.values(HEALING_COPY.breathe).join(" ");
+    expect(breatheCopy).not.toMatch(/\bhold\b|\bretain\b|\bbox\b/i);
+    expect(breatheCopy).toContain("There is no required count");
+    for (const v of HEALING_SESSION.durationVariants) {
+      expect(v.steps.find((s) => s.id === "breathe")!.breath).toBeUndefined();
+    }
   });
 
   test("Morning steps carry intentional action labels", () => {

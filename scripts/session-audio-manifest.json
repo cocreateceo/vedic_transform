@@ -1,5 +1,5 @@
 {
-  "note": "Generation manifest for the 23 Morning Routine guided-voice clips (20 new + 3 REPLACEMENTS of existing entry clips at their current paths — no parallel filenames). Generate with the SAME external XTTS pipeline/voice used for the existing library (sidecar = 16-hex hash file next to each mp3, e.g. wake.mp3.hash). maxSeconds is the hard budget computed from the SHORTEST session variant, minus the 250ms safety margin; fitNote flags clips that cannot fit every variant and need per-variant cue gating at wiring time. NEVER send user-entered text through TTS.",
+  "note": "Generation manifest for guided-voice clips: the 23 Morning Routine clips (20 new + 3 REPLACEMENTS of existing entry clips at their current paths — no parallel filenames) plus the 7 Healing practice clips (authored work order; NOT yet generated or wired — Healing runs caption-guided until real validated files exist; never create placeholder mp3 or .hash files). Generate with the SAME external XTTS pipeline/voice used for the existing library (sidecar = 16-hex hash file next to each mp3, e.g. wake.mp3.hash). maxSeconds is the hard budget computed from the SHORTEST session variant, minus the 250ms safety margin; fitNote flags clips that cannot fit every variant and need per-variant cue gating at wiring time. NEVER send user-entered text through TTS.",
   "voiceReference": "Match existing public/audio/morning/*.mp3 (speaker, pace, loudness, mono MP3); no ambience, music, or effects baked in; true peak <= -1 dB; trim XTTS silence rather than time-stretching speech.",
   "clips": [
     {
@@ -134,6 +134,48 @@
       "maxSeconds": 12,
       "script": "Choose one intention for how you want to show up today. Keep it within your influence. One clear sentence is enough.",
       "fitNote": "REPLACEMENT — removes feel-it-as-already-real outcome language. Update enterAudioTranscript to match on integration."
+    },
+    {
+      "path": "public/audio/healing/healing-arrive.mp3",
+      "maxSeconds": 12,
+      "script": "Notice what feels most present right now. You do not need to diagnose it, explain it, or make it disappear.",
+      "fitNote": "HEALING (not yet wired — captions carry all guidance until validated files exist). Entry clip for the untimed Check In step. Gate to standard+extended via enabledForVariants; Quick stays caption-only here."
+    },
+    {
+      "path": "public/audio/healing/healing-settle.mp3",
+      "maxSeconds": 12,
+      "script": "Find a position that feels supported. Let the surface beneath you hold some of your weight.",
+      "fitNote": "HEALING. Quick Settle window is 45s — all variants may use this clip."
+    },
+    {
+      "path": "public/audio/healing/healing-breathe.mp3",
+      "maxSeconds": 12,
+      "script": "Let the inhale arrive naturally. Allow the exhale to soften without pushing. There is no required count.",
+      "fitNote": "HEALING. Quick Breathe window is 60s — all variants may use this clip. No hold or count language permitted."
+    },
+    {
+      "path": "public/audio/healing/healing-compassion-notice.mp3",
+      "maxSeconds": 8,
+      "script": "Bring gentle attention to what feels difficult. There is no need to analyze it.",
+      "fitNote": "HEALING. Functional limit: must finish inside Quick's 18s Notice focus segment (compassionSegments ratios)."
+    },
+    {
+      "path": "public/audio/healing/healing-compassion-kindness.mp3",
+      "maxSeconds": 12,
+      "script": "Respond as you might respond to someone you care about — with honesty, patience, and no demand to feel better immediately.",
+      "fitNote": "HEALING. Gate to standard+extended (Quick keeps captions and silence). Fires at the Respond Kindly segment start; Standard's segment is 90s."
+    },
+    {
+      "path": "public/audio/healing/healing-integrate.mp3",
+      "maxSeconds": 10,
+      "script": "Let your breathing return fully to its natural rhythm. Notice the support beneath you, the room, the light, and the sounds around you.",
+      "fitNote": "HEALING. Quick Integrate window is 45s — all variants may use this clip."
+    },
+    {
+      "path": "public/audio/healing/healing-reflect.mp3",
+      "maxSeconds": 12,
+      "script": "Choose one kind and practical way to support yourself after this practice. A small step is enough.",
+      "fitNote": "HEALING. Entry clip for the untimed Reflect step. Gate to standard+extended. NEVER synthesize the user's selected choice — fixed script only."
     }
   ],
   "earChecks": [

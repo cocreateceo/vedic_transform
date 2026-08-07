@@ -347,7 +347,10 @@ export function GuidedSessionEngine({
   }, [clearStoredRun, dark, definition.completionAudioSrc, audio]);
 
   const advance = useCallback(
-    (markSkipped = false) => {
+    // valueOverride replaces the step's draft at commit time — the choice
+    // steps' "continue without choosing" passes "" so a stale selection
+    // can never ride along through React's async state.
+    (markSkipped = false, valueOverride?: string) => {
       // Real idempotence: reject any advance that originates from a step
       // that already has one in flight. State, not a time window.
       const fromStepId = steps[stepIndex]?.id ?? null;
@@ -394,8 +397,10 @@ export function GuidedSessionEngine({
       }
       if (leaving) {
         let invalidated = false;
-        if (!markSkipped && leaving.journalField) {
-          const value = answers[leaving.id] ?? "";
+        if (!markSkipped && (leaving.journalField || leaving.type === "choice")) {
+          const value = valueOverride ?? answers[leaving.id] ?? "";
+          if (valueOverride !== undefined)
+            setAnswers((a) => ({ ...a, [leaving.id]: valueOverride }));
           const prevCommitted = committedValues[leaving.id];
           // Re-saving a CHANGED value resets the steps that depended on the
           // old one (normalized comparison — an unchanged save resets
@@ -585,6 +590,9 @@ export function GuidedSessionEngine({
     const thought: Record<string, string> = {};
     for (const s of steps) {
       if (!withJournal) break;
+      // includeInPayload: false is a hard refusal — even a step that
+      // (wrongly) carried a journalField could never be sent.
+      if (s.includeInPayload === false) continue;
       if (!s.journalField || !completedIds.has(s.id)) continue;
       const text = committedValues[s.id]?.trim();
       if (!text) continue;
@@ -848,6 +856,19 @@ export function GuidedSessionEngine({
 
   if (phase === "completing" || phase === "completed") {
     const minutes = Math.max(1, Math.round(practicedSeconds / 60));
+    // A practice with no journalable steps completes — it never "seals words".
+    const journalCapable = steps.some(
+      (s) => s.journalField && s.includeInPayload !== false,
+    );
+    // Definition-label echo of one committed choice (e.g. "Your next
+    // support: Rest briefly"). Fixed option labels only — never user text.
+    const choiceNoteStep = definition.completionChoiceNote
+      ? steps.find((s) => s.id === definition.completionChoiceNote!.stepId)
+      : undefined;
+    const choiceNoteValue = choiceNoteStep ? committedValues[choiceNoteStep.id] : "";
+    const choiceNoteLabel = choiceNoteStep?.options?.find(
+      (o) => o.id === choiceNoteValue,
+    )?.label;
     return shell(
       <div className="flex flex-col items-center gap-6 py-12">
         <div className="w-full">
@@ -869,6 +890,12 @@ export function GuidedSessionEngine({
           {definition.completionText ??
             `You practiced for ${minutes} minute${minutes === 1 ? "" : "s"}. Take a breath before you return.`}
         </p>
+        {definition.completionChoiceNote && choiceNoteLabel && (
+          <p className={cn("text-sm", tSecondary)}>
+            {definition.completionChoiceNote.prefix}{" "}
+            <span className={cn("font-semibold", tPrimary)}>{choiceNoteLabel}</span>
+          </p>
+        )}
 
         {phase === "completing" ? (
           <div className="flex flex-col items-center gap-5 w-full max-w-md">
@@ -912,7 +939,9 @@ export function GuidedSessionEngine({
             />
             {sealState === "error" && (
               <p className="text-sm text-red-600 text-center" role="alert">
-                Your words are still here, but they could not be saved. Try again.
+                {journalCapable
+                  ? "Your words are still here, but they could not be saved. Try again."
+                  : "Your practice could not be recorded, but nothing is lost. Try again."}
               </p>
             )}
             {sealState === "conflict" && (
@@ -952,7 +981,9 @@ export function GuidedSessionEngine({
             >
               <Sparkles className="w-4 h-4 mr-2" />
               {sealState === "sealing"
-                ? "Sealing…"
+                ? journalCapable
+                  ? "Sealing…"
+                  : "Completing…"
                 : sealState === "error"
                   ? "Retry"
                   : sealState === "conflict"
@@ -1261,6 +1292,56 @@ export function GuidedSessionEngine({
           </div>
         )}
 
+        {step.type === "choice" && (
+          <div
+            role="group"
+            aria-label={step.title}
+            className="w-full max-w-md grid grid-cols-1 sm:grid-cols-2 gap-2"
+          >
+            {(step.options ?? []).map((o) => {
+              const selected = answers[step.id] === o.id;
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() =>
+                    // Tapping the selected option deselects it — choosing
+                    // is always reversible, never required.
+                    setAnswers((a) => ({ ...a, [step.id]: selected ? "" : o.id }))
+                  }
+                  className={cn(
+                    "min-h-[44px] px-4 py-2.5 rounded-xl border text-sm font-medium transition-colors text-left",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500",
+                    selected
+                      ? "border-orange-500 bg-orange-50 text-orange-800 dark:bg-orange-500/15"
+                      : dark
+                        ? "border-white/20 bg-white/[0.06] text-white/85 hover:bg-white/10"
+                        : "border-[var(--color-border)] bg-[var(--color-card-bg)] text-[var(--color-text-secondary)] hover:bg-orange-50",
+                  )}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center",
+                        selected
+                          ? "border-orange-500 bg-orange-500"
+                          : dark
+                            ? "border-white/40"
+                            : "border-[var(--color-border)]",
+                      )}
+                    >
+                      {selected && <Check className="w-2.5 h-2.5 text-white" />}
+                    </span>
+                    {o.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {(step.type === "input" || step.type === "reflection") && (
           <textarea
             value={answers[step.id] ?? ""}
@@ -1349,7 +1430,24 @@ export function GuidedSessionEngine({
             </Button>
           ) : timed ? (
             <>
-              <Button onClick={togglePause} className="min-w-[120px]">
+              {/* minSeconds WITHOUT requireConfirm: an early-continue floor.
+                  The clock still auto-advances at the full duration. */}
+              {step.minSeconds !== undefined &&
+                stepElapsed >= step.minSeconds &&
+                stepElapsed < stepDuration && (
+                  <Button onClick={() => advance()} className="min-w-[160px]">
+                    Continue When Ready <ChevronRight className="w-4 h-4 ml-1" />
+                  </Button>
+                )}
+              <Button
+                variant={
+                  step.minSeconds !== undefined && stepElapsed >= step.minSeconds
+                    ? "outline"
+                    : "primary"
+                }
+                onClick={togglePause}
+                className="min-w-[120px]"
+              >
                 {paused ? (
                   <>
                     <Play className="w-4 h-4 mr-2" /> Resume
@@ -1390,7 +1488,10 @@ export function GuidedSessionEngine({
                 (step.type === "input" &&
                   !!step.journalField &&
                   (!!step.skipLabel || !!step.requireText) &&
-                  !(answers[step.id]?.trim()))
+                  !(answers[step.id]?.trim())) ||
+                // A choice primary needs a selection; the quiet
+                // continue-without-choosing path is always available.
+                (step.type === "choice" && !(answers[step.id]?.trim()))
               }
             >
               {step.continueLabel ? (
@@ -1407,7 +1508,19 @@ export function GuidedSessionEngine({
                 </>
               )}
             </Button>
-            {step.skipLabel && step.skippable && (
+            {step.type === "choice" ? (
+              // Resolves the step WITHOUT a selection — completed, never
+              // styled or announced as a negative skip.
+              <button
+                onClick={() => advance(false, "")}
+                className={cn(
+                  "text-xs font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded px-2 py-2",
+                  dark ? "text-white/60" : "text-[var(--color-text-secondary)]",
+                )}
+              >
+                {step.skipLabel ?? "Continue without choosing"}
+              </button>
+            ) : step.skipLabel && step.skippable ? (
               <button
                 onClick={() => advance(true)}
                 className={cn(
@@ -1417,7 +1530,7 @@ export function GuidedSessionEngine({
               >
                 {step.skipLabel}
               </button>
-            )}
+            ) : null}
             </>
           )}
         </div>

@@ -45,7 +45,8 @@ import { ManasicPractice } from "./manasic-practice";
 import { DoshaQuiz } from "./dosha-quiz";
 import { ThoughtResetSession } from "./thought-reset-session";
 import { StandaloneGratitudeSession } from "./standalone-gratitude-session";
-import { Heart } from "lucide-react";
+import { HealingSession } from "./healing-session";
+import { Heart, HeartHandshake } from "lucide-react";
 
 export interface SessionTab {
   name: string;
@@ -79,6 +80,7 @@ export const SESSION_TABS: SessionTab[] = [
   { name: "Dosha Quiz", icon: Leaf, component: DoshaQuiz, slug: "dosha", duration: "3 min" },
   { name: "Thought Reset", icon: RefreshCw, component: ThoughtResetSession, slug: "thought-reset", duration: "3–10 min" },
   { name: "Gratitude", icon: Heart, component: StandaloneGratitudeSession, slug: "gratitude-practice", duration: "About 3–10 min" },
+  { name: "Healing", icon: HeartHandshake, component: HealingSession, slug: "healing", duration: "About 5–20 min" },
 ];
 
 /**

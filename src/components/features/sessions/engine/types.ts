@@ -34,8 +34,17 @@ export type StepType =
   | "checklist"   // untimed — ritual items to tick off; advances when all done
   | "input"       // untimed — free text, optionally journaled
   | "reflection"  // untimed — closing free text
+  | "choice"      // untimed — optional single-select from fixed options
   | "custom"      // untimed — rendered by a stepRenderer the wrapper provides
   | "transition"; // timed — short bridge between practices/steps
+
+/** A fixed option on a choice step. Labels come from the definition, never
+ *  from user input — so a selection can be shown anywhere without carrying
+ *  user-authored text. */
+export interface SessionChoiceOption {
+  id: string;
+  label: string;
+}
 
 export interface ChecklistItem {
   label: string;
@@ -81,6 +90,15 @@ export interface SessionStep {
     | "gratitude1"
     | "gratitude2"
     | "gratitude3";
+  /** For choice steps: the selectable options. Selecting is always optional
+   *  — the step also offers a "continue without choosing" path. */
+  options?: SessionChoiceOption[];
+  /** Declared invariant for choice steps holding private session context
+   *  (mood-adjacent check-ins, next-step picks): MUST be false. The seal
+   *  only ever reads journalField steps, and additionally refuses any step
+   *  with this flag set to false — the selection never enters the journal,
+   *  the generic check-in, analytics, logs, or any request. */
+  includeInPayload?: boolean;
   /** Timed step: resolve as skipped on arrival (no timer, no audio) when
    *  none of these steps has a committed value — e.g. Savor with nothing
    *  to savor. */
@@ -89,7 +107,10 @@ export interface SessionStep {
    *  for steps whose value the practice cannot proceed without. */
   requireText?: boolean;
   /** Timed requireConfirm steps show their confirm action from this many
-   *  seconds ("Continue when ready") instead of only at full duration. */
+   *  seconds ("Continue when ready") instead of only at full duration.
+   *  On a timed step WITHOUT requireConfirm, the same early-continue action
+   *  appears from this moment while the clock still auto-advances at the
+   *  full duration — a floor, not a gate. */
   minSeconds?: number;
   inputPlaceholder?: string;
   skippable?: boolean;
@@ -212,4 +233,9 @@ export interface SessionDefinition {
    *  completing/completed phases; override its label here. */
   sections?: SessionSectionDefinition[];
   reflectSectionLabel?: string;
+  /** Surface one committed CHOICE selection on the completion card, e.g.
+   *  "Your next support: Rest briefly". Renders the option's definition
+   *  label (never user text) and only in the DOM — the value itself stays
+   *  private session context. */
+  completionChoiceNote?: { stepId: string; prefix: string };
 }
