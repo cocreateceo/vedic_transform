@@ -21,13 +21,13 @@ import { RegistrationForm } from "./registration-form";
 export const metadata = pageMetadata({
   title: "Register — 10x Vedic Live Cohort",
   description:
-    "Register for the 10x Vedic live cohort — a guided 48-day, 11-chapter training starting Monday, August 17, 2026. $399, with discounts available through service exchange.",
+    "Register for the 10x Vedic live cohort — a guided 48-day, 11-chapter training starting Monday, September 14, 2026. $399, with discounts available through service exchange.",
   path: "/10x-vedic/register",
 });
 
 const HERO_BENEFITS = [
-  "Starts Monday, August 17, 2026",
-  "48-day guided journey — ends October 3",
+  "Starts Monday, September 14, 2026",
+  "48-day guided journey — ends October 31",
   "All 11 chapters of the 10x Vedic framework",
   "Live sessions and weekly Q&A",
   "Private community of fellow seekers",
@@ -82,7 +82,7 @@ const FAQS = [
   },
   {
     q: "When does it start and how long does it run?",
-    a: "The cohort starts Monday, August 17, 2026 and runs 48 days, ending October 3, 2026.",
+    a: "The cohort starts Monday, September 14, 2026 and runs 48 days, ending October 31, 2026.",
   },
   {
     q: "What happens after I register?",
