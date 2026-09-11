@@ -2,6 +2,7 @@ import { Resource } from 'sst';
 import { QueryCommand, PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { db, ok, err, CORS_HEADERS, getUserFromEvent, generateId ,parseBody } from '../lib/utils';
 import { resolvePillar } from '../../shared/journey-domain/pillars';
+import { getActivity } from '../../shared/journey-domain/activities';
 import { BADGES, parseRequirement, type BadgeDef } from '../lib/badges';
 import { emit, EventType } from '../lib/events';
 import { displayJourneyDay } from '../../shared/journey-domain/journey-day';
@@ -246,6 +247,10 @@ export async function handler(event: any) {
 
     const pillar = resolvePillar({ pillarId, pillarSlug });
     if (!pillar) return err(400, 'pillarId or pillarSlug is required and must reference a known pillar');
+
+    if (completionFields && getActivity(completionFields.activityId)?.pillar !== pillar.slug) {
+      return err(400, 'activityId does not credit this pillar');
+    }
 
     const checkinDate = now.toISOString().split('T')[0];
 

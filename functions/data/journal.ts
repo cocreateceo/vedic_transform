@@ -5,6 +5,7 @@ import { db, ok, err, CORS_HEADERS, getUserFromEvent, generateId ,parseBody } fr
 import { canonicalPayloadHash, validateIdempotencyKey } from '../lib/idempotency';
 import {
   CompletionValidationError,
+  JOURNAL_OP_ACTIVITY,
   parseCompletionFields,
   recordCompletion,
 } from '../lib/activity-completion';
@@ -138,6 +139,9 @@ export async function handler(event: any) {
     } catch (e) {
       if (e instanceof CompletionValidationError) return err(400, e.message);
       throw e;
+    }
+    if (completionFields && JOURNAL_OP_ACTIVITY[op] !== completionFields.activityId) {
+      return err(400, 'activityId does not match this journal operation');
     }
     const ledger = async (): Promise<boolean | undefined> => {
       if (!completionFields) return undefined;

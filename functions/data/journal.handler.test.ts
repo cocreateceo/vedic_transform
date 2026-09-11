@@ -221,4 +221,10 @@ describe("journal + ledger", () => {
     expect(res.statusCode).toBe(200);
     expect(JSON.parse(res.body).completionRecorded).toBe(false);
   });
+
+  test("an activityId that doesn't match the journal operation is a 400 before any write", async () => {
+    const res = await post({ type: "intention", intentionText: "x", activityId: "yoga-nidra" });
+    expect(res.statusCode).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+  });
 });

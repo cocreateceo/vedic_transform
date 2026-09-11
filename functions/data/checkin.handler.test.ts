@@ -81,4 +81,10 @@ describe("check-in + ledger", () => {
     expect(res.statusCode).toBe(200);
     expect(JSON.parse(res.body).completionRecorded).toBe(false);
   });
+
+  test("an activityId that doesn't credit the given pillar is a 400 before any write", async () => {
+    const res = await post({ pillarSlug: "movement", activityId: "meditation" });
+    expect(res.statusCode).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+  });
 });

@@ -81,6 +81,14 @@ export function sourceForCheckin(activityId: ActivityId): 'session' | 'checkin' 
   return getActivity(activityId)?.destination.kind === 'session' ? 'session' : 'checkin';
 }
 
+/** Journal op -> the one activity that op fulfils. */
+export const JOURNAL_OP_ACTIVITY: Record<string, ActivityId> = {
+  gratitude: 'gratitude-journal',
+  intention: 'intention',
+  'thought-reset': 'thought-reset',
+  'standalone-gratitude': 'gratitude',
+};
+
 async function currentJourneyDay(userId: string, now: Date): Promise<number> {
   const res = await db.send(new QueryCommand({
     TableName: Resource.Journeys.name,
