@@ -67,7 +67,7 @@ export function RegistrationForm() {
         <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
         <h3 className="mt-4 text-xl font-semibold">You&rsquo;re in!</h3>
         <p className="mt-2 text-base text-[#64748b] leading-relaxed">
-          The cohort starts Monday, August 17, 2026. We&rsquo;ll email you the
+          The cohort starts Monday, September 14, 2026. We&rsquo;ll email you the
           joining and payment details before we begin.
         </p>
         <p className="mt-4 text-base text-[#64748b]">
@@ -91,7 +91,7 @@ export function RegistrationForm() {
       <div className="text-center mb-2">
         <h2 className="text-2xl font-semibold">Reserve Your Seat</h2>
         <p className="mt-1 text-sm text-[#64748b]">
-          $399 · Starts Monday, August 17, 2026
+          $399 · Starts Monday, September 14, 2026
         </p>
         <p className="mt-1 text-xs text-[#94a3b8]">
           Refer friends and save $100 each · service-exchange discounts too

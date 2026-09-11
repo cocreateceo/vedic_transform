@@ -4,7 +4,6 @@ import { introSerif } from "@/lib/fonts";
 import { ClientOnlyProviders } from "@/components/ui/client-only-providers";
 import { AuthProvider } from "@/context/auth-context";
 import { AudioPlayerProvider } from "@/context/audio-player-context";
-import { VedicAssistant } from "@/components/features/chat/vedic-assistant";
 import { MiniPlayer } from "@/components/features/audio/mini-player";
 
 export const viewport: Viewport = {
@@ -89,7 +88,6 @@ export default function RootLayout({
           <AudioPlayerProvider>
             {children}
             <MiniPlayer />
-            <VedicAssistant />
           </AudioPlayerProvider>
         </AuthProvider>
         <ClientOnlyProviders />

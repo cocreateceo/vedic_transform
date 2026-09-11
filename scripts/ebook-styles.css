@@ -1,0 +1,341 @@
+/* 10x Vedic Transformation ebook — warm print-first book design.
+   Palette: cream page, deep navy ink, saffron/gold accents (brand). */
+
+:root {
+  --ink: #26221b;
+  --ink-soft: #5b5344;
+  --navy: #1e3a5f;
+  --gold: #b8860b;
+  --gold-soft: #daa520;
+  --cream: #fffdf8;
+  --cream-deep: #fff6e9;
+  --line: #e7dcc8;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { font-size: 17px; }
+body {
+  font-family: Charter, "Iowan Old Style", Georgia, Cambria, "Times New Roman", serif;
+  color: var(--ink);
+  background: var(--cream);
+  line-height: 1.65;
+}
+
+/* ── Cover ─────────────────────────────────────────────────────────── */
+.cover {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 30%, #2c4a75 0%, var(--navy) 55%, #14263f 100%);
+  color: #f6ecd9;
+  page-break-after: always;
+}
+.cover-inner { padding: 3rem 2rem; max-width: 34rem; }
+.cover-brand {
+  font-size: 0.85rem;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  margin-bottom: 2.2rem;
+}
+.cover h1 {
+  font-size: 3.1rem;
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.cover-subtitle {
+  margin-top: 1.1rem;
+  font-size: 1.18rem;
+  font-style: italic;
+  color: #e8dcc2;
+}
+.cover-rule {
+  width: 72px;
+  height: 2px;
+  background: var(--gold-soft);
+  margin: 2.2rem auto;
+}
+.cover-author { font-size: 1.05rem; letter-spacing: 0.18em; text-transform: uppercase; }
+.cover-tag { margin-top: 0.7rem; font-size: 0.8rem; color: #bfae8d; letter-spacing: 0.12em; }
+
+/* ── Copyright page ────────────────────────────────────────────────── */
+.copyright-page {
+  min-height: 90vh;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  page-break-after: always;
+}
+.copyright-inner {
+  max-width: 34rem;
+  padding: 3rem 1.5rem 4rem;
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+  line-height: 1.7;
+}
+.copyright-title {
+  font-weight: 700;
+  color: var(--navy);
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+}
+.copyright-subtitle {
+  font-style: italic;
+  margin-bottom: 2rem;
+}
+.copyright-block p { margin-bottom: 0.9rem; }
+.copyright-block p:first-child { font-weight: 700; color: var(--ink); }
+.copyright-meta {
+  margin-top: 2rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.8rem;
+}
+.copyright-meta p { margin-bottom: 0.2rem; }
+
+/* ── Contents ──────────────────────────────────────────────────────── */
+.toc-page {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 4.5rem 1.5rem 3rem;
+  page-break-after: always;
+}
+.toc-page h1 {
+  font-size: 2rem;
+  color: var(--navy);
+  margin-bottom: 1.8rem;
+  border-bottom: 2px solid var(--gold-soft);
+  padding-bottom: 0.6rem;
+}
+.toc { list-style: none; }
+.toc li + li { border-top: 1px solid var(--line); }
+.toc a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.62rem 0.2rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.toc a:hover .toc-label { color: var(--gold); }
+.toc-days {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  color: var(--navy);
+  background: var(--cream-deep);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.12rem 0.65rem;
+}
+
+/* ── Chapters ──────────────────────────────────────────────────────── */
+.chapter {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 0 1.5rem 3.5rem;
+  page-break-before: always;
+}
+.chapter-opener {
+  text-align: center;
+  padding: 4.6rem 0 2.4rem;
+}
+.chapter-opener.plain { padding-top: 3.6rem; }
+.chapter-count {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.38em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 0.9rem;
+}
+.chapter-opener h1 {
+  font-size: 2.25rem;
+  line-height: 1.18;
+  color: var(--navy);
+  font-weight: 700;
+}
+.chapter-days {
+  display: inline-block;
+  margin-top: 1rem;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  color: var(--navy);
+  background: var(--cream-deep);
+  border: 1px solid var(--gold-soft);
+  border-radius: 999px;
+  padding: 0.25rem 1rem;
+}
+
+.epigraph {
+  margin: 0.4rem auto 2.2rem;
+  max-width: 34rem;
+  text-align: center;
+  font-style: italic;
+  font-size: 1.08rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+  position: relative;
+  padding-top: 1.4rem;
+}
+.epigraph::before {
+  content: "❝";
+  display: block;
+  font-size: 1.6rem;
+  color: var(--gold-soft);
+  margin-bottom: 0.4rem;
+  font-style: normal;
+}
+
+.chapter h2 {
+  font-size: 1.45rem;
+  color: var(--navy);
+  margin: 2.4rem 0 0.9rem;
+  line-height: 1.3;
+}
+.chapter h3 {
+  font-size: 1.13rem;
+  color: var(--ink);
+  margin: 1.8rem 0 0.6rem;
+}
+.chapter h4 {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin: 1.6rem 0 0.5rem;
+}
+.chapter p { margin: 0 0 1.05rem; }
+.chapter ul { margin: 0 0 1.05rem 1.4rem; }
+.chapter li { margin-bottom: 0.45rem; }
+
+.plate-line {
+  text-align: center;
+  margin: 0.35rem 0 !important;
+  color: var(--ink-soft);
+}
+.plate-line strong { color: var(--navy); font-size: 1.15rem; }
+.plate-label {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin: 1.2rem 0 0.6rem !important;
+}
+
+.kicker {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin: 2rem 0 0.6rem;
+}
+
+/* ── Callout cards ─────────────────────────────────────────────────── */
+.card {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--cream-deep);
+  padding: 1.4rem 1.5rem 1.1rem;
+  margin: 1.6rem 0;
+  break-inside: avoid;
+}
+.card-label {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  margin-bottom: 0.8rem !important;
+  color: var(--gold);
+}
+.card p { margin-bottom: 0.7rem; }
+.card ul { margin: 0 0 0.7rem 1.2rem; }
+.card p:last-child, .card ul:last-child { margin-bottom: 0.2rem; }
+
+.card-practices { border-left: 4px solid var(--gold-soft); }
+.card-reflection { border-left: 4px solid var(--navy); background: #f7f5ef; }
+.card-reflection .card-label { color: var(--navy); }
+.card-assessment { border-left: 4px solid #7c6f9f; background: #f8f6fb; }
+.card-assessment .card-label { color: #5d5382; }
+.card-takeaway {
+  background: var(--navy);
+  color: #f4ead3;
+  border-color: var(--navy);
+  text-align: center;
+  padding: 1.6rem 1.7rem 1.3rem;
+}
+.card-takeaway .card-label { color: var(--gold-soft); }
+.card-takeaway p { font-size: 1.06rem; line-height: 1.6; }
+.card-seed {
+  border: 1.5px dashed var(--gold-soft);
+  background: #fffaf0;
+}
+.card-rhythm { border-left: 4px solid #4f7d5d; background: #f4f8f4; }
+.card-rhythm .card-label { color: #3d6549; }
+
+/* ── Tables ────────────────────────────────────────────────────────── */
+.table-wrap { overflow-x: auto; margin: 1.6rem 0; break-inside: avoid; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+th {
+  background: var(--navy);
+  color: #f4ead3;
+  text-align: left;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+th, td { border: 1px solid var(--line); padding: 0.55rem 0.7rem; vertical-align: top; }
+tr:nth-child(even) td { background: var(--cream-deep); }
+
+/* ── Images ────────────────────────────────────────────────────────── */
+.doc-image { margin: 1.8rem 0; text-align: center; break-inside: avoid; }
+.doc-image img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 3px 18px rgba(30, 58, 95, 0.14);
+}
+
+/* ── Colophon ──────────────────────────────────────────────────────── */
+.colophon {
+  text-align: center;
+  padding: 3rem 1rem 2.5rem;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  border-top: 1px solid var(--line);
+  margin-top: 2rem;
+}
+
+/* ── Print ─────────────────────────────────────────────────────────── */
+@page { size: A4; margin: 18mm 16mm; }
+@media print {
+  html { font-size: 11.2pt; }
+  body { background: white; }
+  .cover { min-height: 96vh; border-radius: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .card, .card-takeaway, th, .toc-days, .chapter-days {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .chapter { max-width: none; padding-bottom: 1.5rem; }
+  a { color: inherit; text-decoration: none; }
+  .doc-image img { box-shadow: none; max-height: 210mm; }
+}

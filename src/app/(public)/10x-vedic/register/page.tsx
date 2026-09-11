@@ -17,17 +17,18 @@ import {
 import { pageMetadata } from "@/lib/seo";
 import { SERIF_CLASS } from "@/lib/fonts";
 import { RegistrationForm } from "./registration-form";
+import { MethodPoster } from "./method-poster";
 
 export const metadata = pageMetadata({
   title: "Register — 10x Vedic Live Cohort",
   description:
-    "Register for the 10x Vedic live cohort — a guided 48-day, 11-chapter training starting Monday, August 17, 2026. $399, with discounts available through service exchange.",
+    "Register for the 10x Vedic live cohort — a guided 48-day, 11-chapter training starting Monday, September 14, 2026. $399, with discounts available through service exchange.",
   path: "/10x-vedic/register",
 });
 
 const HERO_BENEFITS = [
-  "Starts Monday, August 17, 2026",
-  "48-day guided journey — ends October 3",
+  "Starts Monday, September 14, 2026",
+  "48-day guided journey — ends October 31",
   "All 11 chapters of the 10x Vedic framework",
   "Live sessions and weekly Q&A",
   "Private community of fellow seekers",
@@ -82,7 +83,7 @@ const FAQS = [
   },
   {
     q: "When does it start and how long does it run?",
-    a: "The cohort starts Monday, August 17, 2026 and runs 48 days, ending October 3, 2026.",
+    a: "The cohort starts Monday, September 14, 2026 and runs 48 days, ending October 31, 2026.",
   },
   {
     q: "What happens after I register?",
@@ -151,6 +152,22 @@ export default function CohortRegisterPage() {
               {text}
             </span>
           ))}
+        </div>
+      </section>
+
+      {/* ═══ The method at a glance — brand one-pager ═══ */}
+      <section className="py-14 bg-[#FFF9F3]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className={`text-3xl font-semibold text-center ${SERIF_CLASS}`}>
+            The 10x Vedic method <span className="text-[#E8860D]">at a glance</span>
+          </h2>
+          <p className="mt-3 text-base text-[#64748b] text-center max-w-2xl mx-auto leading-relaxed">
+            Where you are today, what you&rsquo;ll experience, and the four
+            steps of the journey — on one page.
+          </p>
+          <div className="mt-8">
+            <MethodPoster />
+          </div>
         </div>
       </section>
 
