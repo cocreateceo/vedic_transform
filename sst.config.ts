@@ -533,6 +533,17 @@ export default $config({
       handler: "functions/data/journal.handler",
       link: journalLink,
     });
+
+    // Activity completion ledger (read today's rows; complete screenless activities)
+    const activityCompletionLink = [activityCompletions, journeys, jwtSecret];
+    api.route("GET /data/activity-completion", {
+      handler: "functions/data/activity-completion.handler",
+      link: activityCompletionLink,
+    });
+    api.route("POST /data/activity-completion", {
+      handler: "functions/data/activity-completion.handler",
+      link: activityCompletionLink,
+    });
     api.route("PATCH /data/journal", {
       handler: "functions/data/journal.handler",
       link: journalLink,
