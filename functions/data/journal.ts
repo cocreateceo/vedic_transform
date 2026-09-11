@@ -3,6 +3,11 @@ import { createHash } from 'node:crypto';
 import { QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
 import { db, ok, err, CORS_HEADERS, getUserFromEvent, generateId ,parseBody } from '../lib/utils';
 import { canonicalPayloadHash, validateIdempotencyKey } from '../lib/idempotency';
+import {
+  CompletionValidationError,
+  parseCompletionFields,
+  recordCompletion,
+} from '../lib/activity-completion';
 
 /** ok() plus the Idempotency-Replayed marker header. */
 function okIdem(body: Record<string, unknown>, replayed: boolean) {
@@ -125,6 +130,26 @@ export async function handler(event: any) {
     const now = new Date().toISOString();
     const today = todayIso();
 
+    // Optional ledger fields. Validated up front; written only after the
+    // journal write succeeds (never on a 409 conflict).
+    let completionFields;
+    try {
+      completionFields = parseCompletionFields(body);
+    } catch (e) {
+      if (e instanceof CompletionValidationError) return err(400, e.message);
+      throw e;
+    }
+    const ledger = async (): Promise<boolean | undefined> => {
+      if (!completionFields) return undefined;
+      const r = await recordCompletion({
+        userId: user.id,
+        fields: completionFields,
+        source: 'journal',
+        now: new Date(now),
+      });
+      return r.recorded;
+    };
+
     // Optional Seal idempotency: `Idempotency-Key: {runId}:{operation}`,
     // scoped ALWAYS by the authenticated user (never a client-sent id).
     // Because gratitude/intention are single-item day-upserts, storing the
@@ -164,7 +189,7 @@ export async function handler(event: any) {
           // Same key: identical payload replays the stored success;
           // different payload is a hard conflict, never an overwrite.
           if (prior.payloadHash === idemHash)
-            return okIdem({ success: true, id, upserted: true }, true);
+            return okIdem({ success: true, id, upserted: true, completionRecorded: await ledger() }, true);
           return IDEMPOTENCY_CONFLICT;
         }
         await db.send(new UpdateCommand({
@@ -183,7 +208,7 @@ export async function handler(event: any) {
             ':ph': idemHash,
           },
         }));
-        return okIdem({ success: true, id, upserted: true }, false);
+        return okIdem({ success: true, id, upserted: true, completionRecorded: await ledger() }, false);
       }
 
       const id = generateId();
@@ -202,7 +227,7 @@ export async function handler(event: any) {
           updatedAt: now,
         },
       }));
-      return okIdem({ success: true, id }, false);
+      return okIdem({ success: true, id, completionRecorded: await ledger() }, false);
     }
 
     if (op === 'intention') {
@@ -225,7 +250,7 @@ export async function handler(event: any) {
         const id = prior.id;
         if (idemKey && prior.idempotencyKey === idemKey) {
           if (prior.payloadHash === idemHash)
-            return okIdem({ success: true, id, upserted: true }, true);
+            return okIdem({ success: true, id, upserted: true, completionRecorded: await ledger() }, true);
           return IDEMPOTENCY_CONFLICT;
         }
         await db.send(new UpdateCommand({
@@ -242,7 +267,7 @@ export async function handler(event: any) {
             ':ph': idemHash,
           },
         }));
-        return okIdem({ success: true, id, upserted: true }, false);
+        return okIdem({ success: true, id, upserted: true, completionRecorded: await ledger() }, false);
       }
 
       const id = generateId();
@@ -260,7 +285,7 @@ export async function handler(event: any) {
           updatedAt: now,
         },
       }));
-      return okIdem({ success: true, id }, false);
+      return okIdem({ success: true, id, completionRecorded: await ledger() }, false);
     }
 
     if (op === 'manifestation') {
@@ -322,7 +347,7 @@ export async function handler(event: any) {
         if (prior) {
           if (prior.userId !== user.id) return err(403, 'Forbidden');
           if (prior.payloadHash === idemHash)
-            return okIdem({ success: true, id }, true);
+            return okIdem({ success: true, id, completionRecorded: await ledger() }, true);
           return IDEMPOTENCY_CONFLICT;
         }
       }
@@ -346,7 +371,7 @@ export async function handler(event: any) {
           updatedAt: now,
         },
       }));
-      return okIdem({ success: true, id }, false);
+      return okIdem({ success: true, id, completionRecorded: await ledger() }, false);
     }
 
     // Standalone Gratitude practice — APPEND-ONLY, deliberately separate
@@ -390,7 +415,7 @@ export async function handler(event: any) {
         if (prior) {
           if (prior.userId !== user.id) return err(403, 'Forbidden');
           if (prior.payloadHash === idemHash)
-            return okIdem({ success: true, id }, true);
+            return okIdem({ success: true, id, completionRecorded: await ledger() }, true);
           return IDEMPOTENCY_CONFLICT;
         }
       }
@@ -416,7 +441,7 @@ export async function handler(event: any) {
           updatedAt: now,
         },
       }));
-      return okIdem({ success: true, id }, false);
+      return okIdem({ success: true, id, completionRecorded: await ledger() }, false);
     }
 
     // Generic journal entry. `source`/`chapterSlug`/`promptIndex` are optional

@@ -15,6 +15,8 @@ vi.mock("sst", () => ({
     GratitudeEntries: { name: "GratitudeEntries" },
     Intentions: { name: "Intentions" },
     Manifestations: { name: "Manifestations" },
+    Journeys: { name: "Journeys" },
+    ActivityCompletions: { name: "ActivityCompletions" },
   },
 }));
 
@@ -170,6 +172,38 @@ describe("standalone-gratitude handler", () => {
       { type: "standalone-gratitude", gratitude1: " ", gratitude2: null, gratitude3: null },
       KEY,
     );
+    expect(res.statusCode).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("journal + ledger", () => {
+  test("gratitude with ledger fields writes the row after the journal write", async () => {
+    send.mockResolvedValueOnce({ Items: [] }); // existing-entry query
+    send.mockResolvedValueOnce({});            // gratitude put
+    send.mockResolvedValueOnce({});            // ledger put
+    const res = await post({
+      type: "gratitude",
+      gratitude1: "sun",
+      activityId: "gratitude-journal",
+      occurrenceId: "d06:evening:gratitude-journal",
+    });
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body).completionRecorded).toBe(true);
+    const ledger = send.mock.calls[2][0].input;
+    expect(ledger.TableName).toBe("ActivityCompletions");
+    expect(ledger.Item.source).toBe("journal");
+  });
+  test("intention without ledger fields is unchanged", async () => {
+    send.mockResolvedValueOnce({ Items: [] });
+    send.mockResolvedValueOnce({});
+    const res = await post({ type: "intention", intentionText: "steady" });
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body).completionRecorded).toBeUndefined();
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+  test("bad ledger fields are a 400 before any write", async () => {
+    const res = await post({ type: "intention", intentionText: "x", activityId: "nope" });
     expect(res.statusCode).toBe(400);
     expect(send).not.toHaveBeenCalled();
   });

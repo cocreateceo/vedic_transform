@@ -524,7 +524,7 @@ export default $config({
     });
 
     // Journal (gratitude, intentions, manifestations)
-    const journalLink = [gratitudeEntries, intentions, manifestations, journalEntries, jwtSecret];
+    const journalLink = [gratitudeEntries, intentions, manifestations, journalEntries, jwtSecret, journeys, activityCompletions];
     api.route("GET /data/journal", {
       handler: "functions/data/journal.handler",
       link: journalLink,
