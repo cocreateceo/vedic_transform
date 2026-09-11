@@ -15,8 +15,11 @@ import { MoodCheck, moodLabel, type MoodValue } from "./mood-check";
 import { SessionIntro } from "./session-intro";
 import { SESSION_INTROS } from "./session-intros";
 import { hapticTap, playBeadClick } from "@/lib/utils/haptics";
+import { usePrescribedOccurrence } from "@/lib/hooks/use-prescribed-occurrence";
+import type { ActivityId } from "@domain/activities";
 
 const SESSION_PILLAR = "brahman-connection";
+const ACTIVITY_ID: ActivityId = "mantra";
 const GOAL = 108;
 
 interface Mantra {
@@ -71,6 +74,7 @@ export function MantraPractice() {
   const [moodBefore, setMoodBefore] = useState<MoodValue | null>(null);
   const [moodAfter, setMoodAfter] = useState<MoodValue | null>(null);
   const [karmaAwarded, setKarmaAwarded] = useState<number | null>(null);
+  const occurrenceId = usePrescribedOccurrence(ACTIVITY_ID);
 
   const mantra = MANTRAS[mantraIdx];
   const isComplete = count >= GOAL;
@@ -91,6 +95,8 @@ export function MantraPractice() {
         pillarSlug: SESSION_PILLAR,
         moodBefore: moodLabel(moodBefore),
         moodAfter: moodLabel(moodAfter),
+        activityId: ACTIVITY_ID,
+        occurrenceId,
       }),
     })
       .then((res) => setKarmaAwarded(res?.karmaAwarded ?? 0))

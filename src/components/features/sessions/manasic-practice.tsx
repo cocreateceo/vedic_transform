@@ -15,8 +15,11 @@ import { MoodCheck, moodLabel, type MoodValue } from "./mood-check";
 import { SessionIntro } from "./session-intro";
 import { SESSION_INTROS } from "./session-intros";
 import { hapticTap } from "@/lib/utils/haptics";
+import { usePrescribedOccurrence } from "@/lib/hooks/use-prescribed-occurrence";
+import type { ActivityId } from "@domain/activities";
 
 const SESSION_PILLAR = "brahman-connection";
+const ACTIVITY_ID: ActivityId = "manasic-puja";
 
 interface Upachara {
   sanskrit: string;
@@ -84,6 +87,7 @@ export function ManasicPractice() {
   const [moodBefore, setMoodBefore] = useState<MoodValue | null>(null);
   const [moodAfter, setMoodAfter] = useState<MoodValue | null>(null);
   const [karmaAwarded, setKarmaAwarded] = useState<number | null>(null);
+  const occurrenceId = usePrescribedOccurrence(ACTIVITY_ID);
 
   const offering = OFFERINGS[step];
   const isLast = step >= OFFERINGS.length - 1;
@@ -102,6 +106,8 @@ export function ManasicPractice() {
         pillarSlug: SESSION_PILLAR,
         moodBefore: moodLabel(moodBefore),
         moodAfter: moodLabel(moodAfter),
+        activityId: ACTIVITY_ID,
+        occurrenceId,
       }),
     })
       .then((res) => setKarmaAwarded(res?.karmaAwarded ?? 0))

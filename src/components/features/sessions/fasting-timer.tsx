@@ -9,6 +9,8 @@ import { PexelsVideo } from "@/components/ui/pexels-video";
 import { NextPracticeCta } from "./next-practice-cta";
 import { SessionIntro } from "./session-intro";
 import { SESSION_INTROS } from "./session-intros";
+import { usePrescribedOccurrence } from "@/lib/hooks/use-prescribed-occurrence";
+import type { ActivityId } from "@domain/activities";
 
 // Eating-window presets the user can pick before starting. Fasting window is
 // always 24 - eating. 16:8 stays the default because it's the most common
@@ -24,6 +26,7 @@ const DEFAULT_PRESET: Preset = PRESETS[1];
 
 const STORAGE_KEY = "fasting-session-v1";
 const SESSION_PILLAR = "nutrition-fasting";
+const ACTIVITY_ID: ActivityId = "fasting-window";
 
 // CEO voice cues for fasting milestones. Empty src silently skipped.
 const VOICE = {
@@ -58,6 +61,7 @@ export function FastingTimer() {
   const targetHitFiredRef = useRef(false);
   const midwayFiredRef = useRef(false);
   const checkinFiredRef = useRef(false);
+  const occurrenceId = usePrescribedOccurrence(ACTIVITY_ID);
 
   const playVoice = useCallback((src: string) => {
     if (!soundEnabled) return;
@@ -174,12 +178,12 @@ export function FastingTimer() {
       checkinFiredRef.current = true;
       apiFetch("/data/checkin", {
         method: "POST",
-        body: JSON.stringify({ pillarSlug: SESSION_PILLAR }),
+        body: JSON.stringify({ pillarSlug: SESSION_PILLAR, activityId: ACTIVITY_ID, occurrenceId }),
       })
         .then((res) => setKarmaAwarded(res?.karmaAwarded ?? 0))
         .catch(() => {});
     }
-  }, [elapsedSeconds, targetSeconds, isRunning, isFasting, fastingHours, preset.eatingHours, playChime, playVoice]);
+  }, [elapsedSeconds, targetSeconds, isRunning, isFasting, fastingHours, preset.eatingHours, playChime, playVoice, occurrenceId]);
 
   const startSession = useCallback(
     (fasting: boolean) => {

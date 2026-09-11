@@ -13,8 +13,11 @@ import { NextPracticeCta } from "./next-practice-cta";
 import { MoodCheck, moodLabel, type MoodValue } from "./mood-check";
 import { SessionIntro } from "./session-intro";
 import { SESSION_INTROS } from "./session-intros";
+import { usePrescribedOccurrence } from "@/lib/hooks/use-prescribed-occurrence";
+import type { ActivityId } from "@domain/activities";
 
 const SESSION_PILLAR = "divine-manifestation";
+const ACTIVITY_ID: ActivityId = "manifestation";
 
 type Step = "write" | "visualize" | "seal";
 
@@ -29,6 +32,7 @@ export function ManifestationPractice() {
   const [sealed, setSealed] = useState(false);
   const checkinFiredRef = useRef(false);
   const journalSavedRef = useRef(false);
+  const occurrenceId = usePrescribedOccurrence(ACTIVITY_ID);
 
   // Tick during visualization. At 60s, advance to seal.
   useEffect(() => {
@@ -69,11 +73,13 @@ export function ManifestationPractice() {
         pillarSlug: SESSION_PILLAR,
         moodBefore: moodLabel(moodBefore),
         moodAfter: moodLabel(moodAfter),
+        activityId: ACTIVITY_ID,
+        occurrenceId,
       }),
     })
       .then((res) => setKarmaAwarded(res?.karmaAwarded ?? 0))
       .catch(() => {});
-  }, [moodBefore, moodAfter]);
+  }, [moodBefore, moodAfter, occurrenceId]);
 
   const reset = () => {
     setIntention("");

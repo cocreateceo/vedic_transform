@@ -10,8 +10,11 @@ import { apiFetch } from "@/lib/api";
 import { NextPracticeCta } from "./next-practice-cta";
 import { SessionIntro } from "./session-intro";
 import { SESSION_INTROS } from "./session-intros";
+import { usePrescribedOccurrence } from "@/lib/hooks/use-prescribed-occurrence";
+import type { ActivityId } from "@domain/activities";
 
 const SESSION_PILLAR = "morning-initiation";
+const ACTIVITY_ID: ActivityId = "dinacharya";
 
 interface Step {
   id: number;
@@ -41,6 +44,7 @@ export function DinacharyaPractice() {
   const [hydrated, setHydrated] = useState(false);
   const [karmaAwarded, setKarmaAwarded] = useState<number | null>(null);
   const checkinFiredRef = useRef(false);
+  const occurrenceId = usePrescribedOccurrence(ACTIVITY_ID);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -66,11 +70,11 @@ export function DinacharyaPractice() {
     checkinFiredRef.current = true;
     apiFetch("/data/checkin", {
       method: "POST",
-      body: JSON.stringify({ pillarSlug: SESSION_PILLAR }),
+      body: JSON.stringify({ pillarSlug: SESSION_PILLAR, activityId: ACTIVITY_ID, occurrenceId }),
     })
       .then((res) => setKarmaAwarded(res?.karmaAwarded ?? 0))
       .catch(() => {});
-  }, [done]);
+  }, [done, occurrenceId]);
 
   const toggle = (id: number) => {
     setDone((prev) => {

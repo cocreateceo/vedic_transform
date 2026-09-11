@@ -15,8 +15,11 @@ import { NextPracticeCta } from "./next-practice-cta";
 import { MoodCheck, moodLabel, type MoodValue } from "./mood-check";
 import { SessionIntro } from "./session-intro";
 import { SESSION_INTROS } from "./session-intros";
+import { usePrescribedOccurrence } from "@/lib/hooks/use-prescribed-occurrence";
+import type { ActivityId } from "@domain/activities";
 
 const SESSION_PILLAR = "movement";
+const ACTIVITY_ID: ActivityId = "yoga-flow";
 
 interface Pose {
   name: string;
@@ -48,6 +51,7 @@ export function YogaFlow() {
   const [moodAfter, setMoodAfter] = useState<MoodValue | null>(null);
   const [karmaAwarded, setKarmaAwarded] = useState<number | null>(null);
   const checkinFiredRef = useRef(false);
+  const occurrenceId = usePrescribedOccurrence(ACTIVITY_ID);
 
   const pose = POSES[idx];
   const nextPose = POSES[idx + 1];
@@ -90,11 +94,13 @@ export function YogaFlow() {
         durationMinutes: totalMin,
         moodBefore: moodLabel(moodBefore),
         moodAfter: moodLabel(moodAfter),
+        activityId: ACTIVITY_ID,
+        occurrenceId,
       }),
     })
       .then((res) => setKarmaAwarded(res?.karmaAwarded ?? 0))
       .catch(() => {});
-  }, [moodBefore, moodAfter]);
+  }, [moodBefore, moodAfter, occurrenceId]);
 
   const reset = () => {
     setIdx(0);

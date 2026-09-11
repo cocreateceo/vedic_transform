@@ -11,8 +11,11 @@ import { MoodCheck, moodLabel, type MoodValue } from "./mood-check";
 import { SessionIntro } from "./session-intro";
 import { SESSION_INTROS } from "./session-intros";
 import { MOVEMENT_EXERCISES, exerciseForRound } from "./movement-exercises";
+import { usePrescribedOccurrence } from "@/lib/hooks/use-prescribed-occurrence";
+import type { ActivityId } from "@domain/activities";
 
 const SESSION_PILLAR = "movement";
+const ACTIVITY_ID: ActivityId = "movement";
 
 const VOICE = {
   start:    "/audio/movement/start.mp3",
@@ -42,6 +45,7 @@ export function MovementTimer() {
   const audioCtxRef = useRef<AudioContext | null>(null);
   const voiceRef = useRef<HTMLAudioElement | null>(null);
   const checkinFiredRef = useRef(false);
+  const occurrenceId = usePrescribedOccurrence(ACTIVITY_ID);
 
   const playVoice = useCallback((src: string) => {
     if (!soundEnabled) return;
@@ -135,11 +139,13 @@ export function MovementTimer() {
         durationMinutes: Math.max(1, Math.round((totalRounds * (workTime + restTime)) / 60)),
         moodBefore: moodLabel(moodBefore),
         moodAfter: moodLabel(moodAfter),
+        activityId: ACTIVITY_ID,
+        occurrenceId,
       }),
     })
       .then((res) => setKarmaAwarded(res?.karmaAwarded ?? 0))
       .catch(() => {});
-  }, [totalRounds, workTime, restTime, moodBefore, moodAfter]);
+  }, [totalRounds, workTime, restTime, moodBefore, moodAfter, occurrenceId]);
 
   useEffect(() => {
     if (!isActive || phase === "idle" || phase === "complete") return;

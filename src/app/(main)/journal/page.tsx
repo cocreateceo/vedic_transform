@@ -14,6 +14,7 @@ import {
 } from "@/lib/journal-context";
 import { markTrainingActivity } from "@/lib/training-progress";
 import { cn } from "@/lib/utils/cn";
+import { usePrescribedOccurrence } from "@/lib/hooks/use-prescribed-occurrence";
 
 // Best-effort pillar check-in after a journal save. Same-day server dedupe
 // makes this safe to call repeatedly.
@@ -56,6 +57,8 @@ function JournalClient() {
   const context = parseJournalContext(searchParams);
   const gratitudeRef = useRef<HTMLDivElement | null>(null);
   const intentionRef = useRef<HTMLDivElement | null>(null);
+  const gratitudeOcc = usePrescribedOccurrence("gratitude-journal");
+  const intentionOcc = usePrescribedOccurrence("intention");
 
   const [journalEntries, setJournalEntries] = useState<any[]>([]);
   const [gratitudeEntries, setGratitudeEntries] = useState<any[]>([]);
@@ -192,6 +195,8 @@ function JournalClient() {
           gratitude1: g1 || null,
           gratitude2: g2 || null,
           gratitude3: g3 || null,
+          activityId: "gratitude-journal",
+          occurrenceId: gratitudeOcc,
         }),
       });
       // Credit the pillar — Gratitude Practice ("kritajnata") — when at least
@@ -219,6 +224,8 @@ function JournalClient() {
         body: JSON.stringify({
           type: "intention",
           intentionText,
+          activityId: "intention",
+          occurrenceId: intentionOcc,
         }),
       });
       // Credit the "Thoughts & Intention Reset" pillar.
