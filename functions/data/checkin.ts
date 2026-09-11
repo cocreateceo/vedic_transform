@@ -5,6 +5,12 @@ import { resolvePillar } from '../../shared/journey-domain/pillars';
 import { BADGES, parseRequirement, type BadgeDef } from '../lib/badges';
 import { emit, EventType } from '../lib/events';
 import { displayJourneyDay } from '../../shared/journey-domain/journey-day';
+import {
+  CompletionValidationError,
+  parseCompletionFields,
+  recordCompletion,
+  sourceForCheckin,
+} from '../lib/activity-completion';
 
 /**
  * Evaluate the badge catalog against the user's current state and award any
@@ -209,10 +215,31 @@ export async function handler(event: any) {
     const body = parseBody(event);
     const { pillarId, pillarSlug, durationMinutes, notes, moodBefore, moodAfter } = body;
 
+    // Optional ledger fields (activityId, occurrenceId, runId). Validated
+    // before any write so a bad request never half-completes.
+    let completionFields;
+    try {
+      completionFields = parseCompletionFields(body);
+    } catch (e) {
+      if (e instanceof CompletionValidationError) return err(400, e.message);
+      throw e;
+    }
+    const now = new Date();
+    const ledger = async (): Promise<boolean | undefined> => {
+      if (!completionFields) return undefined;
+      const r = await recordCompletion({
+        userId: user.id,
+        fields: completionFields,
+        source: sourceForCheckin(completionFields.activityId),
+        durationMinutes: typeof durationMinutes === 'number' ? durationMinutes : null,
+        now,
+      });
+      return r.recorded;
+    };
+
     const pillar = resolvePillar({ pillarId, pillarSlug });
     if (!pillar) return err(400, 'pillarId or pillarSlug is required and must reference a known pillar');
 
-    const now = new Date();
     const checkinDate = now.toISOString().split('T')[0];
 
     // Idempotency — silently dedupe same-pillar, same-day check-ins so a
@@ -237,6 +264,7 @@ export async function handler(event: any) {
         alreadyCheckedIn: true,
         streakEvent: null,
         streak: null,
+        completionRecorded: await ledger(),
       });
     }
 
@@ -421,6 +449,7 @@ export async function handler(event: any) {
         description: b.description,
         karmaBonus: b.karmaBonus,
       })),
+      completionRecorded: await ledger(),
     });
   }
 

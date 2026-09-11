@@ -476,7 +476,7 @@ export default $config({
     });
 
     // Checkin
-    const checkinLink = [dailyCheckins, streaks, karmaTransactions, userBadges, journeys, jwtSecret, events];
+    const checkinLink = [dailyCheckins, streaks, karmaTransactions, userBadges, journeys, jwtSecret, events, activityCompletions];
     api.route("GET /data/checkin", {
       handler: "functions/data/checkin.handler",
       link: checkinLink,
