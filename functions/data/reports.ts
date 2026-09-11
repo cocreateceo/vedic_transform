@@ -1,7 +1,7 @@
 import { Resource } from 'sst';
 import { QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { db, ok, err, CORS_HEADERS, getUserFromEvent } from '../lib/utils';
-import { TOTAL_PILLARS } from '../lib/pillars';
+import { TOTAL_PILLARS } from '../../shared/journey-domain/pillars';
 import { BADGES } from '../lib/badges';
 import { analyzeInsights } from '../lib/insights';
 

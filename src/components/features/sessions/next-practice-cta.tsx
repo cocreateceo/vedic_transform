@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
-import { PILLARS, getPillarBySlug } from "@/constants/pillars";
+import { PILLARS, getPillarBySlug, type PillarSlug } from "@/constants/pillars";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, BookOpen, CheckCircle2, Home, Sparkles } from "lucide-react";
 import { practiceRouteForPillar } from "@/lib/practice-routes";
@@ -23,7 +23,7 @@ import { useTrainingReturn } from "./training-return-provider";
 interface NextPracticeCtaProps {
   /** Slug of the pillar the user just finished. Treated as completed for
    *  purposes of the "next" calculation even if the GSI hasn't caught up. */
-  justCompletedPillarSlug: string;
+  justCompletedPillarSlug: PillarSlug;
 }
 
 interface FocusPillarRow {
@@ -92,14 +92,14 @@ export function NextPracticeCta({ justCompletedPillarSlug }: NextPracticeCtaProp
       .then(([focusRes, checkinRes]) => {
         if (!alive) return;
 
-        const focusSlugs: string[] = ((focusRes?.focusPillars ?? []) as FocusPillarRow[])
+        const focusSlugs: PillarSlug[] = ((focusRes?.focusPillars ?? []) as FocusPillarRow[])
           .slice()
           .sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99))
           .map((fp) => {
             const idNum = Number(fp.pillarId);
             return PILLARS.find((p) => p.id === idNum)?.slug;
           })
-          .filter((s): s is string => Boolean(s));
+          .filter((s): s is PillarSlug => Boolean(s));
 
         const completed = new Set<string>(checkinRes?.completedPillars ?? []);
         // The check-in for the timer we just finished may not be visible

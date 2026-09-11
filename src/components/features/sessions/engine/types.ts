@@ -6,6 +6,8 @@
 // inside UI components, so a practice can be rewritten without touching the
 // engine and the engine can be tested without any practice.
 
+import type { PillarSlug } from "@/constants/pillars";
+
 export type CueTone = "instruction" | "transition" | "encouragement" | "closing";
 
 export interface SessionCue {
@@ -206,7 +208,7 @@ export interface SessionDefinition {
   title: string;
   /** Pillar credited on seal via /data/checkin — same field the bespoke
    *  sessions already send, so progress data stays backward compatible. */
-  pillarSlug?: string;
+  pillarSlug?: PillarSlug;
   durationVariants: SessionDurationVariant[];
   defaultDurationId: string;
   /** Background ambience while running. "drone" is the tambura-like pad the

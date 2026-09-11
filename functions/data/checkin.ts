@@ -1,7 +1,7 @@
 import { Resource } from 'sst';
 import { QueryCommand, PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { db, ok, err, CORS_HEADERS, getUserFromEvent, generateId ,parseBody } from '../lib/utils';
-import { resolvePillar } from '../lib/pillars';
+import { resolvePillar } from '../../shared/journey-domain/pillars';
 import { BADGES, parseRequirement, type BadgeDef } from '../lib/badges';
 import { emit, EventType } from '../lib/events';
 import { displayJourneyDay } from '../../shared/journey-domain/journey-day';

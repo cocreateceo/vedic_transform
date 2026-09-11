@@ -17,7 +17,7 @@ import {
   type TrainingChapter,
   getTrainingChapterBySlug,
 } from "@/data/training-book";
-import { PILLARS, type Pillar } from "@/constants/pillars";
+import { PILLARS, type Pillar, type PillarSlug, isPillarSlug } from "@/constants/pillars";
 import {
   PILLAR_TO_JOURNAL,
   PILLAR_TO_SESSION,
@@ -103,6 +103,7 @@ export function chaptersForPillar(
   pillarSlug: string,
   { includeUnpublished = false } = {},
 ): TrainingChapter[] {
+  if (!isPillarSlug(pillarSlug)) return [];
   return TRAINING_CHAPTERS.filter(
     (c) =>
       (c.relatedPillarSlugs?.includes(pillarSlug) ?? false) &&

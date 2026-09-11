@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch } from "@/lib/api";
-import { getPillarBySlug, PILLARS } from "@/constants/pillars";
+import { getPillarBySlug, PILLARS, isPillarSlug } from "@/constants/pillars";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { BreathingVisualizer } from "@/components/features/pillars/breathing-visualizer";
@@ -57,7 +57,7 @@ export function PillarDetailClient({ pillarId }: { pillarId: string }) {
   const pillar = getPillarBySlug(pillarId);
   const pillarPosters = getPostersByPillar(pillarId);
   // Published only — never links to a chapter still in writing.
-  const trainingChapter = chapterForPillar(pillarId);
+  const trainingChapter = isPillarSlug(pillarId) ? chapterForPillar(pillarId) : undefined;
   const router = useRouter();
 
   const [isCompleted, setIsCompleted] = useState(false);
