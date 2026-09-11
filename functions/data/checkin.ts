@@ -368,7 +368,7 @@ export async function handler(event: any) {
     }
 
     // Add karma transaction — points are pillar-specific (karmaPointsBase from
-    // src/constants/pillars.ts, mirrored in functions/lib/pillars.ts).
+    // shared/journey-domain/pillars.ts).
     try {
       await db.send(new PutCommand({
         TableName: Resource.KarmaTransactions.name,
