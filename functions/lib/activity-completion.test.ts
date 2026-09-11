@@ -140,6 +140,29 @@ describe("recordCompletion", () => {
     });
     expect(r.completion.occurrenceId).toBe("d00:anytime:dosha-quiz");
   });
+  test("durationMinutes: 0 is kept; null is omitted", async () => {
+    send.mockResolvedValueOnce({});
+    const zero = await recordCompletion({
+      userId: "user-a",
+      fields: { activityId: "meditation", occurrenceId: "d08:morning:meditation", runId: null },
+      source: "session",
+      durationMinutes: 0,
+      now: NOW,
+    });
+    expect(zero.completion.durationMinutes).toBe(0);
+    expect(send.mock.calls[0][0].input.Item).toHaveProperty("durationMinutes", 0);
+
+    send.mockResolvedValueOnce({});
+    const nullDuration = await recordCompletion({
+      userId: "user-a",
+      fields: { activityId: "meditation", occurrenceId: "d08:morning:meditation", runId: null },
+      source: "session",
+      durationMinutes: null,
+      now: NOW,
+    });
+    expect(nullDuration.completion).not.toHaveProperty("durationMinutes");
+    expect(send.mock.calls[1][0].input.Item).not.toHaveProperty("durationMinutes");
+  });
 });
 
 describe("listCompletions", () => {

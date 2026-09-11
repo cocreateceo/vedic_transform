@@ -127,7 +127,7 @@ export async function recordCompletion(args: {
     window: parsed.window,
     source: args.source,
     ...(runId ? { runId } : {}),
-    ...(args.durationMinutes ? { durationMinutes: args.durationMinutes } : {}),
+    ...(typeof args.durationMinutes === 'number' ? { durationMinutes: args.durationMinutes } : {}),
     occurredAt: now.toISOString(),
   };
 
