@@ -84,3 +84,6 @@ test-output.log
 # Ad-hoc screenshots dropped into the repo root during review.
 /image.png
 /image copy*.png
+
+# Claude Code worktrees (nested checkouts)
+.claude/worktrees/
