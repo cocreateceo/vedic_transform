@@ -351,12 +351,14 @@ authored against them:
 resolveCurriculum(journeyDay: number): CurriculumEntry[]
 ```
 
-Pure. Finds the phase, takes `defaults`, adds every introduction whose
-`fromDay <= journeyDay` (introductions from EARLIER phases carry forward
-unless a later phase's defaults already contain the activity), adds
-`specialDays` for that exact day, then de-duplicates by
-`(activityId, window)` keeping the highest priority. Day 49 and later resolve
-to the Completion phase's defaults so post-journey users still get a day.
+Pure. Finds the phase, takes `defaults`, adds every introduction of the
+current phase whose `fromDay <= journeyDay`; for activities the current
+phase does not mention at all, carries the entry from the most recent
+earlier phase that mentions it (defaults or introductions), so a later
+phase's demotion or promotion sticks, adds `specialDays` for that exact day,
+then de-duplicates by `(activityId, window)` keeping the highest priority.
+Day 49 and later resolve to the Completion phase's defaults so post-journey
+users still get a day.
 
 The phase reflection is scheduled on the LAST day of each phase (7, 15, 23,
 31, 41, 48) as a `weekly-reflection` special-day entry. Today

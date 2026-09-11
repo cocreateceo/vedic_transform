@@ -5,9 +5,12 @@
 // Resolution for a day:
 //   own     = phase.defaults + introductions reached + specialDays for the day,
 //             de-duplicated by (activity, window), highest priority wins
-//   carried = introductions from EARLIER phases, for activities the current
-//             phase does not mention at all (so a later phase can demote or
-//             drop an activity by naming it, or inherit it by staying silent)
+//   carried = for activities the current phase does not mention at all, the
+//             entry from the MOST RECENT earlier phase that mentions it (its
+//             defaults or its introductions, all fully reached since that
+//             phase is past) - so a later phase can demote or drop an
+//             activity by naming it, or inherit it by staying silent, and a
+//             demotion made by one phase is not undone once that phase ends
 //   result  = own + carried
 
 import { getActivity, type ActivityId, type DayWindow } from "./activities";
@@ -192,11 +195,17 @@ export function resolveCurriculum(journeyDay: number): CurriculumEntry[] {
   const mentioned = new Set(own.map((entry) => entry.activityId));
 
   const currentOrdinal = ALL_PHASES.find((p) => p.id === phaseId)!.ordinal;
-  const carried = dedupe(
-    CURRICULUM.filter((c) => ALL_PHASES.find((p) => p.id === c.phaseId)!.ordinal < currentOrdinal)
-      .flatMap((c) => c.introductions.map((i) => i.entry))
-      .filter((entry) => !mentioned.has(entry.activityId)),
-  );
+  const carriedByActivity = new Map<ActivityId, CurriculumEntry>();
+  const earlier = CURRICULUM.filter(
+    (c) => ALL_PHASES.find((p) => p.id === c.phaseId)!.ordinal < currentOrdinal,
+  ); // ascending phase order, so later iterations overwrite earlier ones
+  for (const c of earlier) {
+    const mentions = dedupe([...c.defaults, ...c.introductions.map((i) => i.entry)]);
+    for (const entry of mentions) {
+      if (!mentioned.has(entry.activityId)) carriedByActivity.set(entry.activityId, entry);
+    }
+  }
+  const carried = Array.from(carriedByActivity.values());
 
   return [...own, ...carried];
 }

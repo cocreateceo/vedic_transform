@@ -109,4 +109,15 @@ describe("resolveCurriculum", () => {
     expect(PRIORITY_RANK.core).toBeLessThan(PRIORITY_RANK.recommended);
     expect(PRIORITY_RANK.recommended).toBeLessThan(PRIORITY_RANK.optional);
   });
+  test("a demotion sticks after the demoting phase ends", () => {
+    expect(find(resolveCurriculum(24), "breath-reset")?.priority).toBe("recommended"); // Integration's default, not Foundation's core
+    expect(find(resolveCurriculum(32), "healing")?.priority).toBe("recommended");      // Expansion's default, not Integration's core
+    expect(find(resolveCurriculum(48), "healing")?.priority).toBe("recommended");
+  });
+  test("one activity carries exactly one window", () => {
+    for (let day = 1; day <= 49; day++) {
+      const ids = resolveCurriculum(day).map((e) => e.activityId);
+      expect(new Set(ids).size, `day ${day}`).toBe(ids.length);
+    }
+  });
 });
