@@ -12,7 +12,7 @@ import { Resource } from 'sst';
 import { GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { db } from './utils';
 import { resolvePillar, TOTAL_PILLARS } from './pillars';
-import { getJourneyPhase, type PhaseId } from './journey-phases';
+import { getJourneyPhase, type PhaseId } from '../../shared/journey-domain/phases';
 import {
   DAY_MS,
   TOTAL_JOURNEY_DAYS,
