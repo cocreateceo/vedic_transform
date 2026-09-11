@@ -231,6 +231,16 @@ export default $config({
       },
     });
 
+    // Activity completion ledger: one row per (user, date, occurrence).
+    // Keyed so "today's completions" is a single Query with begins_with.
+    const activityCompletions = new sst.aws.Dynamo("ActivityCompletions", {
+      fields: {
+        userId: "string",
+        sk: "string",
+      },
+      primaryIndex: { hashKey: "userId", rangeKey: "sk" },
+    });
+
     const userInsights = new sst.aws.Dynamo("UserInsights", {
       fields: {
         id: "string",
