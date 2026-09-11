@@ -4,8 +4,7 @@ import { db, ok, err, CORS_HEADERS, getUserFromEvent, generateId ,parseBody } fr
 import { resolvePillar } from '../lib/pillars';
 import { BADGES, parseRequirement, type BadgeDef } from '../lib/badges';
 import { emit, EventType } from '../lib/events';
-
-const TOTAL_JOURNEY_DAYS = 48;
+import { displayJourneyDay } from '../../shared/journey-domain/journey-day';
 
 /**
  * Evaluate the badge catalog against the user's current state and award any
@@ -71,15 +70,7 @@ async function evaluateAndAwardBadges(args: {
   const pillarsAt10Plus = Array.from(pillarCounts.values()).filter((c) => c >= 10).length;
 
   const activeJourney = (journeysRes.Items || []).find((j: any) => j.isActive);
-  let journeyDay = 0;
-  if (activeJourney?.startDate) {
-    journeyDay = Math.min(
-      Math.floor(
-        (Date.now() - new Date(activeJourney.startDate).getTime()) / 86400000,
-      ) + 1,
-      TOTAL_JOURNEY_DAYS,
-    );
-  }
+  const journeyDay = displayJourneyDay(activeJourney?.startDate ?? null, new Date());
 
   const newlyEarned: BadgeDef[] = [];
   const nowIso = new Date().toISOString();
