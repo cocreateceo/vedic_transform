@@ -491,3 +491,9 @@ unprescribed occurrences.
    bespoke-practice fields (5).
 5. Curriculum data and resolver with tests (6).
 6. Dev-stage smoke (8), then the planner spec.
+
+## 11. Contract for the planner (added after the final review)
+
+- Completions are matched to a plan by `(dateKey, activityId, window)`, never by the full occurrence id. The journey day inside an occurrence id is what the client sent when the plan was generated; the server stores it but does not verify it, and a seal after UTC midnight legitimately carries yesterday's day under today's dateKey.
+- The planner computes the journey day with `journeyDayFor` (uncapped), matching what the ledger's fallback stores for unprescribed completions after day 48.
+- `weekly-reflection` completions arrive with `source: "inline"` (the enum has no `route` value); readers must not infer the destination kind from `source`.

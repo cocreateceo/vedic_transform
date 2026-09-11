@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Land the four data-layer contracts (shared domain source, activity registry, completion ledger, curriculum) that a 48-day daily planner and a Today screen will be built on, without changing any user-visible behaviour except the homepage pillar list.
+**Goal:** Land the four data-layer contracts (shared domain source, activity registry, completion ledger, curriculum) that a 48-day daily planner and a Today screen will be built on. User-visible changes are limited to the homepage pillar strip (names, descriptions and order now come from the pillar table) and the phase reflection card, which now opens on the last day of each phase instead of the first day of the next.
 
 **Architecture:** A new `shared/journey-domain/` folder holds pure TypeScript data and functions imported by both the Next.js app (via a `@domain/*` alias) and the Lambdas (via relative paths). A new `ActivityCompletions` DynamoDB table records what a user did per occurrence (day + window + activity), written server-side from the existing check-in and journal handlers plus one new endpoint. Curriculum is a data table on the existing six phases with a pure resolver.
 
