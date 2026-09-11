@@ -18,8 +18,8 @@ import { hapticTap, playBeadClick } from "@/lib/utils/haptics";
 import { usePrescribedOccurrence } from "@/lib/hooks/use-prescribed-occurrence";
 import type { ActivityId } from "@domain/activities";
 
-const SESSION_PILLAR = "brahman-connection";
-const ACTIVITY_ID: ActivityId = "mantra";
+export const SESSION_PILLAR = "brahman-connection";
+export const ACTIVITY_ID: ActivityId = "mantra";
 const GOAL = 108;
 
 interface Mantra {

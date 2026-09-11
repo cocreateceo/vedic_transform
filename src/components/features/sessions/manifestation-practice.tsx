@@ -16,8 +16,8 @@ import { SESSION_INTROS } from "./session-intros";
 import { usePrescribedOccurrence } from "@/lib/hooks/use-prescribed-occurrence";
 import type { ActivityId } from "@domain/activities";
 
-const SESSION_PILLAR = "divine-manifestation";
-const ACTIVITY_ID: ActivityId = "manifestation";
+export const SESSION_PILLAR = "divine-manifestation";
+export const ACTIVITY_ID: ActivityId = "manifestation";
 
 type Step = "write" | "visualize" | "seal";
 

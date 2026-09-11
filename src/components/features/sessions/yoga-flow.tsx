@@ -18,8 +18,8 @@ import { SESSION_INTROS } from "./session-intros";
 import { usePrescribedOccurrence } from "@/lib/hooks/use-prescribed-occurrence";
 import type { ActivityId } from "@domain/activities";
 
-const SESSION_PILLAR = "movement";
-const ACTIVITY_ID: ActivityId = "yoga-flow";
+export const SESSION_PILLAR = "movement";
+export const ACTIVITY_ID: ActivityId = "yoga-flow";
 
 interface Pose {
   name: string;

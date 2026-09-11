@@ -18,8 +18,8 @@ import { hapticTap } from "@/lib/utils/haptics";
 import { usePrescribedOccurrence } from "@/lib/hooks/use-prescribed-occurrence";
 import type { ActivityId } from "@domain/activities";
 
-const SESSION_PILLAR = "brahman-connection";
-const ACTIVITY_ID: ActivityId = "manasic-puja";
+export const SESSION_PILLAR = "brahman-connection";
+export const ACTIVITY_ID: ActivityId = "manasic-puja";
 
 interface Upachara {
   sanskrit: string;

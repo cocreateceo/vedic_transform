@@ -13,8 +13,8 @@ import { SESSION_INTROS } from "./session-intros";
 import { usePrescribedOccurrence } from "@/lib/hooks/use-prescribed-occurrence";
 import type { ActivityId } from "@domain/activities";
 
-const SESSION_PILLAR = "morning-initiation";
-const ACTIVITY_ID: ActivityId = "dinacharya";
+export const SESSION_PILLAR = "morning-initiation";
+export const ACTIVITY_ID: ActivityId = "dinacharya";
 
 interface Step {
   id: number;

@@ -25,8 +25,8 @@ type Preset = (typeof PRESETS)[number];
 const DEFAULT_PRESET: Preset = PRESETS[1];
 
 const STORAGE_KEY = "fasting-session-v1";
-const SESSION_PILLAR = "nutrition-fasting";
-const ACTIVITY_ID: ActivityId = "fasting-window";
+export const SESSION_PILLAR = "nutrition-fasting";
+export const ACTIVITY_ID: ActivityId = "fasting-window";
 
 // CEO voice cues for fasting milestones. Empty src silently skipped.
 const VOICE = {

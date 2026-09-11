@@ -14,6 +14,14 @@ import { MORNING_SESSION } from "./definitions/morning";
 import { THOUGHT_RESET_SESSION } from "./definitions/thought-reset";
 import { STANDALONE_GRATITUDE_SESSION } from "./definitions/standalone-gratitude";
 import { HEALING_SESSION } from "./definitions/healing";
+import * as Dinacharya from "./dinacharya-practice";
+import * as Fasting from "./fasting-timer";
+import * as Manasic from "./manasic-practice";
+import * as Manifestation from "./manifestation-practice";
+import * as Mantra from "./mantra-practice";
+import * as Movement from "./movement-timer";
+import * as Yoga from "./yoga-flow";
+import { getActivity } from "@domain/activities";
 
 describe("registry <-> sessions index", () => {
   test("every session destination is a real practice token", () => {
@@ -38,6 +46,12 @@ describe("registry <-> sessions index", () => {
     ];
     for (const [token, def] of pairs) {
       expect(activityForPractice(token)?.pillar, token).toBe(def.pillarSlug);
+    }
+  });
+  test("bespoke practices credit the pillar their registry activity credits", () => {
+    const modules = [Dinacharya, Fasting, Manasic, Manifestation, Mantra, Movement, Yoga];
+    for (const m of modules) {
+      expect(getActivity(m.ACTIVITY_ID)?.pillar, m.ACTIVITY_ID).toBe(m.SESSION_PILLAR);
     }
   });
 });

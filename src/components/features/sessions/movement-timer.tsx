@@ -14,8 +14,8 @@ import { MOVEMENT_EXERCISES, exerciseForRound } from "./movement-exercises";
 import { usePrescribedOccurrence } from "@/lib/hooks/use-prescribed-occurrence";
 import type { ActivityId } from "@domain/activities";
 
-const SESSION_PILLAR = "movement";
-const ACTIVITY_ID: ActivityId = "movement";
+export const SESSION_PILLAR = "movement";
+export const ACTIVITY_ID: ActivityId = "movement";
 
 const VOICE = {
   start:    "/audio/movement/start.mp3",
