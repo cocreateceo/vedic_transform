@@ -13,9 +13,11 @@ import { GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { db } from './utils';
 import { resolvePillar, TOTAL_PILLARS } from './pillars';
 import { getJourneyPhase, type PhaseId } from './journey-phases';
-
-const TOTAL_JOURNEY_DAYS = 48;
-const DAY_MS = 86400000;
+import {
+  DAY_MS,
+  TOTAL_JOURNEY_DAYS,
+  displayJourneyDay,
+} from '../../shared/journey-domain/journey-day';
 
 export type LifecycleState =
   | 'registered'
@@ -279,12 +281,7 @@ export async function getUserContextPack(userId: string): Promise<UserContextPac
   let journeyDay = 0;
   let journeyStatus: 'not-started' | 'active' | 'completed' = 'not-started';
   if (activeJourney?.startDate) {
-    journeyDay = Math.min(
-      Math.floor(
-        (now.getTime() - new Date(activeJourney.startDate).getTime()) / DAY_MS,
-      ) + 1,
-      TOTAL_JOURNEY_DAYS,
-    );
+    journeyDay = displayJourneyDay(activeJourney.startDate, now);
     journeyStatus = journeyDay >= TOTAL_JOURNEY_DAYS ? 'completed' : 'active';
   } else if (journeyItems.length > 0) {
     journeyStatus = 'completed';

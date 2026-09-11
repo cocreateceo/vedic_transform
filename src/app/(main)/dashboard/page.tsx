@@ -25,6 +25,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DailyWisdomPopup } from "@/components/features/dashboard/daily-wisdom-popup";
 import { getJourneyPhase } from "@/lib/journey-phases";
+import { displayJourneyDay, journeyDayFor } from "@domain/journey-day";
 import { cn } from "@/lib/utils/cn";
 
 export default function DashboardPage() {
@@ -67,12 +68,8 @@ export default function DashboardPage() {
         if (journeyData?.journey) {
           setJourney(journeyData.journey);
 
-          const startMs = new Date(journeyData.journey.startDate).getTime();
-          const day = Math.min(
-            Math.floor((new Date().getTime() - startMs) / (1000 * 60 * 60 * 24)) + 1,
-            48,
-          );
-          setCurrentDay(day);
+          const startDate: string = journeyData.journey.startDate;
+          setCurrentDay(displayJourneyDay(startDate, new Date()));
 
           // Derive the set of day numbers (1..48) that have ANY check-in.
           // Each check-in row has a checkinDate (YYYY-MM-DD); convert that
@@ -81,9 +78,7 @@ export default function DashboardPage() {
           const days = new Set<number>();
           for (const r of rows) {
             if (!r.checkinDate) continue;
-            const t = new Date(r.checkinDate).getTime();
-            if (!Number.isFinite(t)) continue;
-            const d = Math.floor((t - startMs) / (1000 * 60 * 60 * 24)) + 1;
+            const d = journeyDayFor(startDate, new Date(r.checkinDate));
             if (d >= 1 && d <= 48) days.add(d);
           }
           setCompletedDays(Array.from(days).sort((a, b) => a - b));
