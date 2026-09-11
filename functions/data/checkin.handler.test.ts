@@ -69,4 +69,16 @@ describe("check-in + ledger", () => {
     expect(res.statusCode).toBe(400);
     expect(send).not.toHaveBeenCalled();
   });
+
+  test("ledger write failure still returns 200 with completionRecorded: false", async () => {
+    send.mockResolvedValueOnce({ Items: [{ id: "existing" }] }); // dedupe hit
+    send.mockRejectedValueOnce(new Error("throttled"));           // ledger put
+    const res = await post({
+      pillarSlug: "healing-meditation",
+      activityId: "healing",
+      occurrenceId: "d03:evening:healing",
+    });
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body).completionRecorded).toBe(false);
+  });
 });

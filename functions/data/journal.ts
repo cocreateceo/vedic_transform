@@ -141,13 +141,20 @@ export async function handler(event: any) {
     }
     const ledger = async (): Promise<boolean | undefined> => {
       if (!completionFields) return undefined;
-      const r = await recordCompletion({
-        userId: user.id,
-        fields: completionFields,
-        source: 'journal',
-        now: new Date(now),
-      });
-      return r.recorded;
+      try {
+        const r = await recordCompletion({
+          userId: user.id,
+          fields: completionFields,
+          source: 'journal',
+          now: new Date(now),
+        });
+        return r.recorded;
+      } catch (e) {
+        // The business write already succeeded; the ledger is additive and
+        // must never turn that success into an error for the client.
+        console.error('Activity completion ledger write failed:', e);
+        return false;
+      }
     };
 
     // Optional Seal idempotency: `Idempotency-Key: {runId}:{operation}`,

@@ -207,4 +207,18 @@ describe("journal + ledger", () => {
     expect(res.statusCode).toBe(400);
     expect(send).not.toHaveBeenCalled();
   });
+
+  test("ledger write failure still returns 200 with completionRecorded: false", async () => {
+    send.mockResolvedValueOnce({ Items: [] }); // existing-entry query
+    send.mockResolvedValueOnce({});            // intention put
+    send.mockRejectedValueOnce(new Error("throttled")); // ledger put
+    const res = await post({
+      type: "intention",
+      intentionText: "steady",
+      activityId: "intention",
+      occurrenceId: "d06:morning:intention",
+    });
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body).completionRecorded).toBe(false);
+  });
 });
