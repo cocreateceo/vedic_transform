@@ -1,18 +1,19 @@
 // Weekly (phase-boundary) reflection — the look-back layer.
 //
-// Fires when the user crosses into a new phase (day 8, 15, 22, 31, 41,
-// 49). Pure-deterministic narrative built from existing data: check-ins,
+// Fires on the last day of each phase (day 7, 15, 23, 31, 41, 48).
+// Pure-deterministic narrative built from existing data: check-ins,
 // mood logs, pillar variety. Reflective narration, not metrics dump.
 //
-// Trigger window: current day is one of the transition days OR within 2
-// days after (so a user who only opens the app on day 9 still sees the
-// Awakening reflection). After that, the reflection rotates out.
+// Trigger window: the last day of a phase and the two days after
+// (so a user who only opens the app on day 9 still sees the
+// Foundation reflection). After that, the reflection rotates out.
 //
 // Dismiss state is per-phase + per-user, persisted in localStorage by the
 // rendering component. This helper is pure — it just computes the payload.
 
 import { PILLARS } from "@/constants/pillars";
-import { getJourneyPhase, type JourneyPhase, ALL_PHASES } from "./journey-phases";
+import { getJourneyPhase, type JourneyPhase } from "./journey-phases";
+import { reflectionDays } from "@domain/curriculum";
 
 export interface PhaseReflection {
   /** The phase the user has just completed. */
@@ -48,7 +49,7 @@ interface MoodLike {
 
 /**
  * Compute the reflection payload. Returns null when:
- *  - current day is < 8 (no completed phase yet)
+ *  - current day is < 7 (no completed phase yet)
  *  - current day is outside any transition show-window
  *  - journey has no startDate (defensive)
  *
@@ -62,11 +63,11 @@ export function computeWeeklyReflection(args: {
   moodLogs: MoodLike[];
 }): PhaseReflection | null {
   const { currentDay, startDate, checkins, moodLogs } = args;
-  if (!startDate || currentDay < 8) return null;
+  if (!startDate || currentDay < 7) return null;
 
   // Determine which phase we're reflecting on. Reflection window opens on
-  // the first day of the NEW phase and stays open for 3 days total.
-  // i.e. transition day → +2 days inclusive.
+  // the last day of the phase and stays open for 3 days total.
+  // i.e. last day → +2 days inclusive.
   const phaseEnded = pickEndedPhase(currentDay);
   if (!phaseEnded) return null;
 
@@ -173,24 +174,13 @@ export function computeWeeklyReflection(args: {
 }
 
 /**
- * Returns the phase that just ended, given today's journey day. Returns
- * null when today is not inside any reflection show-window.
+ * The phase whose reflection is open on `currentDay`. Reflection days come
+ * from the curriculum (the last day of each phase); each stays open for
+ * that day and the two after it.
  */
 function pickEndedPhase(currentDay: number): JourneyPhase | null {
-  // Window is the first 3 days after each phase ends (i.e. days
-  // <newPhaseStart, +0, +1, +2>). Iterate from Phase 2 onwards because
-  // there's no phase before Awakening to reflect on.
-  for (let i = 1; i < ALL_PHASES.length; i++) {
-    const newPhase = ALL_PHASES[i];
-    const windowStart = newPhase.range[0];
-    const windowEnd = windowStart + 2;
-    if (currentDay >= windowStart && currentDay <= windowEnd) {
-      return ALL_PHASES[i - 1];
-    }
-  }
-  // After day 48: reflect on Integration for 3 days.
-  if (currentDay >= 49 && currentDay <= 51) {
-    return ALL_PHASES[ALL_PHASES.length - 1];
+  for (const day of reflectionDays()) {
+    if (currentDay >= day && currentDay <= day + 2) return getJourneyPhase(day);
   }
   return null;
 }
