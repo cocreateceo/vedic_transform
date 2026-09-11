@@ -14,7 +14,7 @@
 
 import type { UserContextPack } from './user-context';
 import type { Insight } from './insights';
-import { resolvePillar } from './pillars';
+import { resolvePillar } from '../../shared/journey-domain/pillars';
 
 export interface DailyBriefCta {
   label: string;

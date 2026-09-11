@@ -5,7 +5,7 @@
 // Stable IDs let the client track "seen" and "dismissed" state in
 // localStorage.
 
-import { resolvePillar, TOTAL_PILLARS } from './pillars';
+import { resolvePillar, TOTAL_PILLARS } from '../../shared/journey-domain/pillars';
 
 export type InsightType =
   | 'pattern'
