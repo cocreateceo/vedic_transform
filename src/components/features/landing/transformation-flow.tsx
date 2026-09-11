@@ -1,24 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  Sunrise, Utensils, Brain, Wind, PersonStanding,
-  Sun, HandHeart, Infinity, Sparkles, Heart, Moon,
-} from "lucide-react";
+import { PILLARS } from "@/constants/pillars";
 
-const flowSteps = [
-  { name: "Morning Routine", desc: "5AM — take control of your day", icon: Sunrise, color: "#FFD700" },
-  { name: "Food Intake", desc: "You are what you eat", icon: Utensils, color: "#4CAF50" },
-  { name: "Thoughts", desc: "Replace negative with positive", icon: Brain, color: "#FF9933" },
-  { name: "Breathing", desc: "Maximize breath — the primary life force", icon: Wind, color: "#00BCD4" },
-  { name: "Exercise", desc: "Part of day to day activities", icon: PersonStanding, color: "#FF5722" },
-  { name: "Sandhya Meditation", desc: "10X yourself", icon: Sun, color: "#FFC107" },
-  { name: "Connection to Brahman", desc: "Connect with the creator", icon: Infinity, color: "#FF9933" },
-  { name: "Gratitude", desc: "Reinforce positive pathways", icon: HandHeart, color: "#8BC34A" },
-  { name: "Healing", desc: "Heal yourself and others", icon: Heart, color: "#E91E63" },
-  { name: "Manifestation", desc: "Intention setting, creativity", icon: Sparkles, color: "#FF9800" },
-  { name: "Sleep", desc: "Deep rest for cellular repair", icon: Moon, color: "#3F51B5" },
-];
+// One list, in the canonical pillar order. The names and order on the
+// homepage journey strip and the pillar grid can no longer disagree.
+const flowSteps = PILLARS.map((p) => ({
+  name: p.name,
+  desc: p.description,
+  icon: p.icon,
+  color: p.color,
+}));
 
 export function TransformationFlow() {
   const [visibleSteps, setVisibleSteps] = useState<number[]>([]);
