@@ -176,6 +176,22 @@ describe("scoped draft storage (privacy)", () => {
     expect(run.answers?.gratitude).toBe("private text A");
     expect(run.stepIndex).toBe(4);
   });
+
+  test("stored run keeps activityId and occurrenceId through the envelope", () => {
+    const run: StoredRun = {
+      variantId: "standard",
+      stepIndex: 0,
+      stepAccumulated: 0,
+      moodBefore: null,
+      savedAtMs: 1,
+      activityId: "meditation",
+      occurrenceId: "d03:morning:meditation",
+    };
+    const env = makeStoredRunEnvelope("user-a", "meditation", run);
+    const back = validateStoredRunEnvelope(env, "user-a", "meditation", env.updatedAtMs + 1);
+    expect(back?.activityId).toBe("meditation");
+    expect(back?.occurrenceId).toBe("d03:morning:meditation");
+  });
 });
 
 describe("isRunFresh", () => {

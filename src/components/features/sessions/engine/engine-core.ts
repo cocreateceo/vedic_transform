@@ -123,6 +123,10 @@ export interface StoredRun {
   /** Stable per-run id — the basis of server Idempotency-Keys
    *  ({runId}:gratitude etc). NEVER regenerated on refresh/resume. */
   runId?: string;
+  /** Activity this run fulfils (registry id). Set at start, kept on resume. */
+  activityId?: string;
+  /** Prescribed occurrence (`?occ=`) this run fulfils, if any. */
+  occurrenceId?: string;
 }
 
 const RESUME_TTL_MS = 12 * 60 * 60 * 1000;
@@ -195,7 +199,9 @@ export function validateStoredRunEnvelope(
     typeof run.stepIndex !== "number" ||
     run.stepIndex < 0 ||
     typeof run.stepAccumulated !== "number" ||
-    typeof run.savedAtMs !== "number"
+    typeof run.savedAtMs !== "number" ||
+    (run.activityId !== undefined && typeof run.activityId !== "string") ||
+    (run.occurrenceId !== undefined && typeof run.occurrenceId !== "string")
   )
     return null;
   if (!isRunFresh(run, nowMs)) return null;

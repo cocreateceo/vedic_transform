@@ -19,6 +19,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Captions,
@@ -59,6 +60,8 @@ import {
   variantTotalSeconds,
   type StoredRun,
 } from "./engine-core";
+import { activityForPractice } from "@domain/activities";
+import { parseOccurrenceId } from "@domain/occurrence";
 import { SessionAudio } from "./session-audio";
 import { SessionPhaseRail, type PhaseRailItem } from "./session-phase-rail";
 import {
@@ -159,6 +162,13 @@ export function GuidedSessionEngine({
   // Stable per-run identity for server idempotency keys. Survives refresh
   // via StoredRun; never regenerated during restoration.
   const runIdRef = useRef<string>("");
+  // What this run fulfils. From the URL on a fresh start (?activity=,
+  // ?occ=, or derived from ?practice=), from StoredRun on resume.
+  const searchParams = useSearchParams();
+  const prescriptionRef = useRef<{ activityId: string | null; occurrenceId: string | null }>({
+    activityId: null,
+    occurrenceId: null,
+  });
   // Per-request success tracking so a Retry only re-sends what failed —
   // no duplicate journal records.
   const sealDoneRef = useRef<Set<string>>(new Set());
@@ -291,6 +301,8 @@ export function GuidedSessionEngine({
         committedValues,
         sealDone: Array.from(sealDoneRef.current),
         runId: runIdRef.current || undefined,
+        activityId: prescriptionRef.current.activityId ?? undefined,
+        occurrenceId: prescriptionRef.current.occurrenceId ?? undefined,
       };
       localStorage.setItem(
         resumeStorageKey(scope, definition.id),
@@ -528,6 +540,16 @@ export function GuidedSessionEngine({
         (typeof crypto !== "undefined" && crypto.randomUUID
           ? crypto.randomUUID()
           : `run-${Math.random().toString(36).slice(2)}`);
+      // Every ?practice= token maps to exactly one activity, so the activity
+      // is derived from the token; a separate ?activity= param is not read.
+      const practice = searchParams?.get("practice") ?? null;
+      const urlOcc = searchParams?.get("occ");
+      const activityId = resume?.activityId ?? activityForPractice(practice)?.id ?? null;
+      const parsedOcc = parseOccurrenceId(urlOcc);
+      const occurrenceId =
+        resume?.occurrenceId ??
+        (parsedOcc && parsedOcc.activityId === activityId ? urlOcc! : null);
+      prescriptionRef.current = { activityId, occurrenceId };
       setSealState("idle");
       setSealed(false);
       setKarmaAwarded(null);
@@ -576,7 +598,7 @@ export function GuidedSessionEngine({
       }
       setPhase("running");
     },
-    [steps, clearStoredRun, resetStepClock, audio],
+    [steps, clearStoredRun, resetStepClock, audio, searchParams],
   );
 
   const sealSession = useCallback(async (withJournal = true) => {
@@ -677,6 +699,13 @@ export function GuidedSessionEngine({
               durationMinutes: Math.max(1, Math.round(totalPracticedRef.current / 60)),
               moodBefore: moodLabel(moodBefore),
               moodAfter: moodLabel(moodAfter),
+              ...(prescriptionRef.current.activityId
+                ? {
+                    activityId: prescriptionRef.current.activityId,
+                    occurrenceId: prescriptionRef.current.occurrenceId ?? undefined,
+                    runId: runIdRef.current,
+                  }
+                : {}),
             }),
           }).then((res) => setKarmaAwarded(res?.karmaAwarded ?? 0)),
       });
