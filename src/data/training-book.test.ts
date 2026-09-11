@@ -6,7 +6,7 @@ import {
   getPublishedChapters,
   trainingContentId,
 } from "./training-book";
-import { PILLARS } from "@/constants/pillars";
+import { PILLARS, type PillarSlug } from "@/constants/pillars";
 
 describe("training book data", () => {
   it("has 12 entries numbered 0-11 in order", () => {
@@ -51,7 +51,7 @@ describe("training book data", () => {
     const valid = new Set(PILLARS.map((p) => p.slug));
     for (const c of TRAINING_CHAPTERS) {
       for (const slug of c.relatedPillarSlugs ?? []) {
-        expect(valid.has(slug)).toBe(true);
+        expect(valid.has(slug as PillarSlug)).toBe(true);
       }
     }
   });

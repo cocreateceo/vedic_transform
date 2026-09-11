@@ -135,7 +135,7 @@ describe("plural pillar model", () => {
   });
 
   it("finds Chapter 9 from either of its pillars when unpublished is included", () => {
-    for (const p of ["movement", "sleep-optimization"] as const) {
+    for (const p of ["movement", "sleep-optimization"]) {
       expect(
         chaptersForPillar(p, { includeUnpublished: true }).map((c) => c.slug),
       ).toContain("movement-exercise-and-sleep-optimization");
@@ -143,7 +143,7 @@ describe("plural pillar model", () => {
   });
 
   it("does not expose Chapter 9 to the published-only default", () => {
-    for (const p of ["movement", "sleep-optimization"] as const) {
+    for (const p of ["movement", "sleep-optimization"]) {
       expect(chaptersForPillar(p)).toEqual([]);
     }
   });

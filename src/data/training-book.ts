@@ -6,8 +6,6 @@
 // New chapters follow the content-incoming snippet workflow: draft a
 // TrainingChapter entry, flip status to "published", append here.
 
-import type { PillarSlug } from "@/constants/pillars";
-
 export interface TrainingChapterSection {
   heading: string;
   paragraphs: string[];
@@ -40,7 +38,7 @@ export interface TrainingChapter {
    * is never inferred from title similarity, a single keyword, or the mere
    * existence of a related Session.
    */
-  relatedPillarSlugs?: PillarSlug[];
+  relatedPillarSlugs?: string[];
   /**
    * The pillar whose existing practice route resolves this chapter's single
    * Practice CTA. MUST appear in relatedPillarSlugs.
@@ -49,7 +47,7 @@ export interface TrainingChapter {
    * pedagogically secondary. Array order in relatedPillarSlugs carries no
    * behaviour — never derive the primary from position.
    */
-  primaryPillarSlug?: PillarSlug;
+  primaryPillarSlug?: string;
   image: string; // hero image, /training-media/hero-<slug>.webp, 1600x900
   sectionArt?: {
     exercises?: string;

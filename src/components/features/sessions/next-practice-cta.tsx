@@ -23,7 +23,7 @@ import { useTrainingReturn } from "./training-return-provider";
 interface NextPracticeCtaProps {
   /** Slug of the pillar the user just finished. Treated as completed for
    *  purposes of the "next" calculation even if the GSI hasn't caught up. */
-  justCompletedPillarSlug: PillarSlug;
+  justCompletedPillarSlug: string;
 }
 
 interface FocusPillarRow {
