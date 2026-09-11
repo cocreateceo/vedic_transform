@@ -6,6 +6,10 @@
 
 declare module "sst" {
   export interface Resource {
+    "ActivityCompletions": {
+      "name": string
+      "type": "sst.aws.Dynamo"
+    }
     "AnonymousDoshaResults": {
       "name": string
       "type": "sst.aws.Dynamo"
