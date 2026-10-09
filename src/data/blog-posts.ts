@@ -304,9 +304,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 <p>It is also quiet in a second sense. Anukrama has no advertising, no subscriptions, no account and no sign-in, and according to its creators it collects no data: every practice you save stays on your device. It works fully offline, even in airplane mode, and is available in English, Hindi, Telugu and Tamil. A few ready-made practices are included to begin with, and you can save as many of your own as you need.</p>
 
-<p>How might it sit alongside the 48-day journey? The guided sessions inside 10X walk you through each pillar's practice step by step. Anukrama is for the moments when you already know your sequence and simply want it held for you — for example, five minutes of breathing practice, five minutes of mantra chanting, and fifteen minutes of silent sitting, run as one unbroken practice. Adjust the timings to suit your practice. Once the clock stops asking for your attention, the practice can have all of it.</p>
-
-<p>Anukrama is free on <a href="https://play.google.com/store/apps/details?id=com.bodepudi.anukrama" target="_blank" rel="noopener noreferrer">Google Play</a> for Android and on the <a href="https://apps.apple.com/app/id6791389536" target="_blank" rel="noopener noreferrer">App Store</a> for iPhone and iPad. You can read more about it at <a href="https://bodepudi.com/anukrama/" target="_blank" rel="noopener noreferrer">bodepudi.com/anukrama</a>. If it helps your practice, wonderful — and if not, nothing is lost.</p>`,
+<p>How might it sit alongside the 48-day journey? The guided sessions inside 10X walk you through each pillar's practice step by step. Anukrama is for the moments when you already know your sequence and simply want it held for you — for example, five minutes of breathing practice, five minutes of mantra chanting, and fifteen minutes of silent sitting, run as one unbroken practice. Adjust the timings to suit your practice. Once the clock stops asking for your attention, the practice can have all of it.</p>`,
     category: "lifestyle",
     readTime: "3 min",
     tags: ["meditation", "timer", "practice"],
