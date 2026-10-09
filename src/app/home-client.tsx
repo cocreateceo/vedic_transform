@@ -22,6 +22,8 @@ import {
   Sunrise,
   HeartHandshake,
   Gift,
+  Timer,
+  ExternalLink,
 } from "lucide-react";
 import { PublicNavbar } from "@/components/layout/public-navbar";
 import { PublicFooter } from "@/components/layout/public-footer";
@@ -425,6 +427,74 @@ export function HomePageClient() {
                 </span>
               </div>
             </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══ 6c. Companion: Anukrama ═══ */}
+      {/* An outside app, not a 10X feature, so it gets its own heading and its
+          links leave the site. The privacy claims are Anukrama's own (App Store
+          listing and bodepudi.com/anukrama) and stay inside this card. */}
+      <section className="pb-20 bg-[#FFFEF5]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className={`text-2xl sm:text-3xl font-semibold text-center mb-8 text-[#1a1a1a] ${SERIF_CLASS}`}>
+            A Companion for Your <span className="text-[#E8860D]">Practice</span>
+          </h2>
+
+          <div className="p-6 sm:p-8 rounded-2xl bg-white border-2 border-[#DAA520]/40 flex flex-col md:flex-row md:items-center gap-6 md:gap-10">
+            <div className="flex-1 flex gap-4">
+              <div className="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center shadow-lg shadow-orange-500/20">
+                <Timer className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-[#1a1a1a] text-lg">
+                  Anukrama — A Simple Meditation Timer
+                </h3>
+                <p className={`mt-1 text-[#B8860B] italic ${SERIF_CLASS}`}>
+                  Set your sequence. Close your eyes. Stay with your practice.
+                </p>
+                <p className="mt-3 text-sm text-[#64748b] leading-relaxed">
+                  Create your own sequence of practice steps, set the duration of each step, and begin. Anukrama keeps time and can announce each step by name, so you can give your attention to your practice.
+                </p>
+                <p className="mt-3 text-xs font-medium uppercase tracking-wider text-[#E8860D]">
+                  Free to use · No ads · No accounts · No tracking
+                </p>
+                <p className="mt-2 text-sm text-[#64748b]">
+                  A simple tool, created with care and freely shared to support your daily practice. 🌼
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col items-stretch sm:items-start md:items-stretch gap-3 md:w-56 shrink-0">
+              <a
+                href="https://bodepudi.com/anukrama/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-[#FF9933] to-[#F59E0B] text-white font-semibold shadow-lg shadow-orange-500/20 hover:shadow-orange-500/40 transition-shadow"
+              >
+                Explore Anukrama
+                <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                <span className="sr-only">(opens bodepudi.com in a new tab)</span>
+              </a>
+              <div className="flex gap-2">
+                {[
+                  { label: "App Store", href: "https://apps.apple.com/app/id6791389536" },
+                  { label: "Google Play", href: "https://play.google.com/store/apps/details?id=com.bodepudi.anukrama" },
+                ].map((store) => (
+                  <a
+                    key={store.label}
+                    href={store.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-full border border-[#DAA520]/50 text-xs font-medium text-[#1a1a1a] hover:border-[#DAA520] hover:text-[#B8860B] transition-colors"
+                  >
+                    {store.label}
+                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </section>

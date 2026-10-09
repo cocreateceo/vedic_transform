@@ -14,7 +14,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { apiFetch } from "@/lib/api";
 import { PILLAR_TO_SESSION } from "@/lib/practice-routes";
@@ -79,6 +79,24 @@ export function SessionsIndex() {
         </summary>
         <Group items={more} sessionDone={sessionDone} />
       </details>
+
+      {/* An outside companion app for learners who want to build their own
+          sequence, which the guided sessions above don't offer. One link,
+          no store buttons; the homepage card carries the full description. */}
+      <p className="mt-8 border-t border-[#DAA520]/20 pt-5 text-[13.5px] text-[var(--color-text-secondary)]">
+        Prefer to create your own practice sequence? Explore Anukrama, a free
+        meditation timer with timed steps and optional spoken announcements.{" "}
+        <a
+          href="https://bodepudi.com/anukrama/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="whitespace-nowrap font-medium text-[#B8860B] hover:underline"
+        >
+          Explore Anukrama
+          <ExternalLink className="ml-1 inline h-3 w-3 align-[-1px]" aria-hidden="true" />
+          <span className="sr-only">(opens bodepudi.com in a new tab)</span>
+        </a>
+      </p>
     </div>
   );
 }

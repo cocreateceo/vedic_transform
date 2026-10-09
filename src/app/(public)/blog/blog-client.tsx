@@ -39,6 +39,8 @@ function formatDate(dateStr: string): string {
     year: "numeric",
     month: "long",
     day: "numeric",
+    // "YYYY-MM-DD" parses as UTC midnight; format in UTC too or it renders a day early west of Greenwich.
+    timeZone: "UTC",
   });
 }
 

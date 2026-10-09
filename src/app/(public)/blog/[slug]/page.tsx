@@ -23,6 +23,8 @@ function formatDate(dateStr: string): string {
     year: "numeric",
     month: "long",
     day: "numeric",
+    // "YYYY-MM-DD" parses as UTC midnight; format in UTC too or it renders a day early west of Greenwich.
+    timeZone: "UTC",
   });
 }
 
@@ -112,7 +114,7 @@ export default async function BlogPostPage({
             className="prose prose-lg max-w-none
               prose-p:text-[#374151] prose-p:leading-relaxed prose-p:mb-6
               prose-headings:text-[#1a1a1a] prose-headings:font-semibold
-              prose-a:text-[#E8860D] prose-a:no-underline hover:prose-a:text-[#FF9933]
+              prose-a:text-[#E8860D] prose-a:font-medium prose-a:underline prose-a:decoration-[#E8860D]/40 prose-a:underline-offset-4 prose-a:hover:text-[#FF9933] prose-a:hover:decoration-[#FF9933]
               prose-strong:text-[#1a1a1a]"
             dangerouslySetInnerHTML={{ __html: post.content }}
           />
