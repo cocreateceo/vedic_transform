@@ -28,7 +28,7 @@ export function DailyShortCard({ journeyDay }: { journeyDay: number }) {
         <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
           Wisdom of the Day
         </h2>
-        <span className="ml-auto text-xs font-medium text-amber-600 bg-amber-50 border border-amber-100 rounded-full px-2.5 py-0.5">
+        <span className="ml-auto text-xs font-medium text-[var(--color-accent-text)] bg-amber-50 border border-amber-100 rounded-full px-2.5 py-0.5">
           Day {short.day} of 48
         </span>
       </div>
@@ -55,7 +55,7 @@ export function DailyShortCard({ journeyDay }: { journeyDay: number }) {
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent" />
               <div className="absolute inset-0 flex items-center justify-center">
                 <div className="w-16 h-16 rounded-full bg-white/90 group-hover:bg-white group-hover:scale-110 transition-all duration-300 flex items-center justify-center shadow-lg">
-                  <Play className="w-7 h-7 text-amber-600 ml-1" fill="currentColor" />
+                  <Play className="w-7 h-7 text-[var(--color-accent-text)] ml-1" fill="currentColor" />
                 </div>
               </div>
             </button>

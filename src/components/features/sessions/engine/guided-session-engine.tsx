@@ -134,6 +134,7 @@ export function GuidedSessionEngine({
   stepRenderers,
   prepareExtras,
   guest: guestProp,
+  initialDurationId,
 }: {
   definition: SessionDefinition;
   intro: SessionIntroContent;
@@ -145,6 +146,8 @@ export function GuidedSessionEngine({
    *  API and nothing is stored; completion shows an invitation to create an
    *  account instead of a recorded check-in. */
   guest?: { signupHref: string; signinHref: string };
+  /** Duration preselected on this entry point (a "5-minute" page passes "5"). */
+  initialDurationId?: string;
 }) {
   // The /demo preview has no account either: run it like a guest so the
   // seal never fails against the API and the receipt says nothing was saved.
@@ -152,7 +155,14 @@ export function GuidedSessionEngine({
   const guest = guestProp ?? (demo ? DEMO_GUEST : undefined);
   const trainingReturn = useTrainingReturn();
   const [phase, setPhase] = useState<Phase>("idle");
-  const [variantId, setVariantId] = useState(definition.defaultDurationId);
+  // A link can preselect a duration (?duration=5 from a "5-minute" offer);
+  // anything that isn't one of this practice's variants falls back.
+  const initialDuration = useSearchParams().get("duration");
+  const [variantId, setVariantId] = useState(() =>
+    initialDuration && definition.durationVariants.some((v) => v.id === initialDuration)
+      ? initialDuration
+      : (initialDurationId ?? definition.defaultDurationId),
+  );
   const [stepIndex, setStepIndex] = useState(0);
   const [stepElapsed, setStepElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -867,11 +877,13 @@ export function GuidedSessionEngine({
         )}
 
         <div className="flex flex-col items-center gap-2">
-          <p className={cn("text-sm", tSecondary)}>How long today?</p>
-          <div className="flex flex-wrap items-center justify-center gap-2">
+          <p id="duration-label" className={cn("text-sm", tSecondary)}>How long today?</p>
+          <div role="group" aria-labelledby="duration-label" className="flex flex-wrap items-center justify-center gap-2">
             {definition.durationVariants.map((v) => (
               <button
                 key={v.id}
+                type="button"
+                aria-pressed={variantId === v.id}
                 onClick={() => setVariantId(v.id)}
                 className={cn(
                   "px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200",
@@ -1163,7 +1175,16 @@ export function GuidedSessionEngine({
       {/* Compact header: step position + audio/caption controls */}
       <div className="flex items-center justify-between gap-3">
         <span className={cn("text-sm", tSecondary)}>
-          Step {stepIndex + 1} of {steps.length}
+          {/* One count everywhere: the same numbering as the phase rail,
+              which ends with the Reflect stage. */}
+          {activeSectionIndex >= 0 ? (
+            <>
+              Step {activeSectionIndex + 1} of {railItems.length}
+              {activeSection ? ` · ${activeSection.label}` : ""}
+            </>
+          ) : (
+            <>Step {stepIndex + 1} of {steps.length}</>
+          )}
           <span className="hidden sm:inline"> · {variant.label}</span>
         </span>
         <div className="flex items-center gap-1.5">

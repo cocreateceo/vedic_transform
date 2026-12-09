@@ -79,7 +79,7 @@ export function LoginForm() {
   }, []);
 
   const inputClass =
-    "w-full bg-white/60 backdrop-blur-sm border-2 border-amber-200/60 rounded-xl px-4 py-3 text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:shadow-[0_0_15px_rgba(255,153,51,0.1)] transition-all duration-300";
+    "w-full bg-white/60 backdrop-blur-sm border-2 border-amber-200/60 rounded-xl px-4 py-3 text-gray-800 placeholder:text-gray-500 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:shadow-[0_0_15px_rgba(255,153,51,0.1)] transition-all duration-300";
 
   // ── Handlers ────────────────────────────────────────────────────
 
@@ -328,7 +328,7 @@ export function LoginForm() {
             />
             <div className="flex items-center gap-3">
               <div className="flex-1 h-px bg-amber-200/60" />
-              <span className="text-xs text-gray-400 uppercase tracking-wider">or</span>
+              <span className="text-xs text-gray-600 uppercase tracking-wider">or</span>
               <div className="flex-1 h-px bg-amber-200/60" />
             </div>
           </div>
@@ -337,10 +337,10 @@ export function LoginForm() {
           {activeTab === "login" ? (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="text-gray-600 text-sm font-medium block mb-1.5">Email</label>
+                <label htmlFor="login-email" className="text-gray-600 text-sm font-medium block mb-1.5">Email</label>
                 <input
                   type="email"
-                  name="email"
+                  id="login-email" name="email"
                   required
                   pattern={EMAIL_PATTERN}
                   title="Enter a valid email address"
@@ -349,11 +349,11 @@ export function LoginForm() {
                 />
               </div>
               <div>
-                <label className="text-gray-600 text-sm font-medium block mb-1.5">Password</label>
+                <label htmlFor="login-password" className="text-gray-600 text-sm font-medium block mb-1.5">Password</label>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
-                    name="password"
+                    id="login-password" name="password"
                     required
                     placeholder="Enter your password"
                     className={`${inputClass} pr-11`}
@@ -361,11 +361,16 @@ export function LoginForm() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-gray-800 transition-colors"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? <EyeOffIcon /> : <EyeIcon />}
                   </button>
+                </div>
+                <div className="mt-1.5 text-right">
+                  <Link href="/forgot-password/" className="text-xs font-medium text-amber-800 underline hover:text-amber-900">
+                    Forgot your password?
+                  </Link>
                 </div>
               </div>
 
@@ -385,12 +390,12 @@ export function LoginForm() {
                 ) : "Sign In"}
               </button>
 
-              <p className="text-center text-gray-400 text-xs mt-4">
+              <p className="text-center text-gray-600 text-xs mt-4">
                 Don&apos;t have an account?{" "}
                 <button
                   type="button"
                   onClick={() => { setActiveTab("signup"); setError(""); setSuccess(""); }}
-                  className="text-amber-600 hover:text-amber-700 transition-colors font-medium"
+                  className="text-amber-800 hover:text-amber-900 transition-colors font-medium"
                 >
                   Create one
                 </button>
@@ -400,20 +405,20 @@ export function LoginForm() {
             /* Signup Form */
             <form onSubmit={handleSignup} className="space-y-3.5">
               <div>
-                <label className="text-gray-600 text-sm font-medium block mb-1.5">Full Name</label>
+                <label htmlFor="signup-name" className="text-gray-600 text-sm font-medium block mb-1.5">Full Name</label>
                 <input
                   type="text"
-                  name="name"
+                  id="signup-name" name="name"
                   required
                   placeholder="Enter your full name"
                   className={inputClass}
                 />
               </div>
               <div>
-                <label className="text-gray-600 text-sm font-medium block mb-1.5">Email</label>
+                <label htmlFor="signup-email" className="text-gray-600 text-sm font-medium block mb-1.5">Email</label>
                 <input
                   type="email"
-                  name="email"
+                  id="signup-email" name="email"
                   required
                   pattern={EMAIL_PATTERN}
                   title="Enter a valid email address"
@@ -422,11 +427,11 @@ export function LoginForm() {
                 />
               </div>
               <div>
-                <label className="text-gray-600 text-sm font-medium block mb-1.5">Password</label>
+                <label htmlFor="signup-password" className="text-gray-600 text-sm font-medium block mb-1.5">Password</label>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
-                    name="password"
+                    id="signup-password" name="password"
                     required
                     minLength={8}
                     placeholder="Min 8 characters"
@@ -435,18 +440,18 @@ export function LoginForm() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-gray-800 transition-colors"
                   >
                     {showPassword ? <EyeOffIcon /> : <EyeIcon />}
                   </button>
                 </div>
               </div>
               <div>
-                <label className="text-gray-600 text-sm font-medium block mb-1.5">Confirm Password</label>
+                <label htmlFor="signup-confirm" className="text-gray-600 text-sm font-medium block mb-1.5">Confirm Password</label>
                 <div className="relative">
                   <input
                     type={showConfirmPassword ? "text" : "password"}
-                    name="confirmPassword"
+                    id="signup-confirm" name="confirmPassword"
                     required
                     minLength={8}
                     placeholder="Confirm your password"
@@ -455,7 +460,7 @@ export function LoginForm() {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-gray-800 transition-colors"
                   >
                     {showConfirmPassword ? <EyeOffIcon /> : <EyeIcon />}
                   </button>
@@ -471,9 +476,9 @@ export function LoginForm() {
                   />
                   <span>
                     I commit to my transformation and agree to the{" "}
-                    <Link href="/terms" className="text-amber-600 hover:text-amber-700">Terms</Link>
+                    <Link href="/terms" className="text-amber-800 hover:text-amber-900">Terms</Link>
                     {" "}&{" "}
-                    <Link href="/privacy" className="text-amber-600 hover:text-amber-700">Privacy Policy</Link>
+                    <Link href="/privacy" className="text-amber-800 hover:text-amber-900">Privacy Policy</Link>
                   </span>
                 </label>
               </div>
@@ -494,12 +499,12 @@ export function LoginForm() {
                 ) : "Start My Journey"}
               </button>
 
-              <p className="text-center text-gray-400 text-xs mt-2">
+              <p className="text-center text-gray-600 text-xs mt-2">
                 Already have an account?{" "}
                 <button
                   type="button"
                   onClick={() => { setActiveTab("login"); setError(""); setSuccess(""); }}
-                  className="text-amber-600 hover:text-amber-700 transition-colors font-medium"
+                  className="text-amber-800 hover:text-amber-900 transition-colors font-medium"
                 >
                   Sign In
                 </button>

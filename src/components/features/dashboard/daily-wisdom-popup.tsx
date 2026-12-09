@@ -110,7 +110,7 @@ export function DailyWisdomPopup() {
               <h2 className="text-lg font-bold text-amber-900">
                 Daily Wisdom
               </h2>
-              <span className="text-xs font-medium text-amber-600 uppercase tracking-wider">
+              <span className="text-xs font-medium text-[var(--color-accent-text)] uppercase tracking-wider">
                 {categoryLabel}
               </span>
             </div>
@@ -169,7 +169,7 @@ export function DailyWisdomPopup() {
             </div>
             <button
               onClick={handleClose}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-600 hover:to-orange-600 transition-all text-sm font-medium shadow-md shadow-amber-500/25"
+              className="flex-1 px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-700 to-amber-700 text-white hover:from-orange-800 hover:to-amber-800 transition-all text-sm font-medium shadow-md shadow-orange-900/20"
             >
               Begin Your Day
             </button>

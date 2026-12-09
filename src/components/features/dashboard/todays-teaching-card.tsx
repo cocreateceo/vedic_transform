@@ -67,12 +67,12 @@ export function TodaysTeachingCard() {
       className="vedic-card group flex flex-wrap items-center justify-between gap-4 p-5"
     >
       <div className="flex min-w-0 items-start gap-4">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-100 to-orange-100 text-[#B8860B]">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-100 to-orange-100 text-[var(--color-accent-text)]">
           <GraduationCap className="h-5 w-5" />
         </span>
 
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#B8860B]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--color-accent-text)]">
             {caughtUp ? "Training" : "Today's teaching"}
           </p>
 

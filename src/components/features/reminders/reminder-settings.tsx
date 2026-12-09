@@ -40,6 +40,7 @@ interface ReminderSettings {
   weeklyDigestDay: string;
   emailNotifications: boolean;
   pushNotifications: boolean;
+  emailOptOut?: boolean;
   timezone: string;
 }
 
@@ -151,6 +152,8 @@ export function ReminderSettingsForm({
     try {
       await onSave(settings);
       setHasChanges(false);
+    } catch {
+      // The page shows the failure; unsaved changes stay put for a retry.
     } finally {
       setIsSaving(false);
     }
@@ -203,11 +206,15 @@ export function ReminderSettingsForm({
           <span className="text-sm font-medium text-gray-900">{label}</span>
         </div>
         <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          aria-label={label}
           onClick={() => !disabled && onChange(!enabled)}
           disabled={disabled}
           className={cn(
-            "relative w-11 h-6 rounded-full transition-colors",
-            enabled && !disabled ? "bg-amber-500" : "bg-gray-200",
+            "relative w-11 h-6 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700",
+            enabled && !disabled ? "bg-orange-700" : "bg-gray-500",
             disabled && "cursor-not-allowed"
           )}
         >
@@ -389,46 +396,29 @@ export function ReminderSettingsForm({
           )}
         </div>
 
-        {/* Email Digests — gated behind "Coming soon" until the email
-            dispatcher exists. Toggles are visible as a roadmap signal but
-            disabled so we stop persisting settings that go nowhere. */}
+        {/* Journey emails — sent by the lifecycle-email cron. Off sets
+            emailOptOut, the same flag the unsubscribe link sets. */}
         <div className="space-y-3 pt-4 border-t">
           <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-            <Mail className="w-4 h-4 text-blue-500" />
-            Email Digests
-            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-gray-100 text-[10px] font-medium text-gray-500 uppercase tracking-wider">
-              Coming soon
-            </span>
+            <Mail className="w-4 h-4 text-blue-700" aria-hidden="true" />
+            Email
           </h3>
           <Toggle
-            enabled={false}
-            onChange={() => {}}
-            label="Daily progress digest"
+            enabled={!settings.emailOptOut}
+            onChange={(on) => updateSetting("emailOptOut", !on)}
+            label="Journey emails"
             icon={Mail}
             color="blue"
-            disabled
           />
-          <Toggle
-            enabled={false}
-            onChange={() => {}}
-            label="Weekly summary email"
-            icon={Mail}
-            color="blue"
-            disabled
-          />
+          <p className="ml-11 text-xs text-gray-600">
+            A welcome, a note at key milestones (days 3, 7, 14, 21, 30 and 48), and one
+            nudge if you&apos;ve been away for a few days. Never more than one a day.
+          </p>
         </div>
 
         {/* Notification Channels */}
         <div className="space-y-3 pt-4 border-t">
           <h3 className="text-sm font-semibold text-gray-700">Notification Channels</h3>
-          <Toggle
-            enabled={false}
-            onChange={() => {}}
-            label="Email notifications (coming soon)"
-            icon={Mail}
-            color="gray"
-            disabled
-          />
           <Toggle
             enabled={settings.pushNotifications}
             onChange={handlePushToggle}

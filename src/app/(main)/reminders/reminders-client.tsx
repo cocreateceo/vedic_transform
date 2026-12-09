@@ -22,6 +22,7 @@ interface ReminderSettings {
   weeklyDigestDay: string;
   emailNotifications: boolean;
   pushNotifications: boolean;
+  emailOptOut?: boolean;
   timezone: string;
 }
 
@@ -32,8 +33,10 @@ interface RemindersPageClientProps {
 export function RemindersPageClient({ initialSettings }: RemindersPageClientProps) {
   const [settings, setSettings] = useState(initialSettings);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const handleSave = async (newSettings: ReminderSettings) => {
+    setSaveFailed(false);
     try {
       await apiFetch("/data/reminders", {
         method: "PUT",
@@ -45,6 +48,9 @@ export function RemindersPageClient({ initialSettings }: RemindersPageClientProp
       setTimeout(() => setShowSuccess(false), 3000);
     } catch (error) {
       console.error("Failed to save settings:", error);
+      setSaveFailed(true);
+      // Let the form keep its unsaved changes.
+      throw error;
     }
   };
 
@@ -66,6 +72,12 @@ export function RemindersPageClient({ initialSettings }: RemindersPageClientProp
             <p className="text-sm text-green-700">Settings saved successfully!</p>
           </CardContent>
         </Card>
+      )}
+
+      {saveFailed && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          We couldn&apos;t save your settings. Your changes are still here; please try again.
+        </div>
       )}
 
       {/* Info Card */}

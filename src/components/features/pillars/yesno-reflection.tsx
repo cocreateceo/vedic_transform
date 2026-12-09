@@ -284,7 +284,7 @@ function StepCard({
   return (
     <div className="rounded-2xl bg-white border-2 border-amber-200 shadow-sm p-6 md:p-8">
       <div className="flex items-center gap-3 mb-4">
-        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-orange-500 text-white font-semibold flex items-center justify-center shadow-sm">
+        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-700 to-amber-700 text-white font-semibold flex items-center justify-center shadow-sm">
           {stepIndex + 1}
         </div>
         <div>

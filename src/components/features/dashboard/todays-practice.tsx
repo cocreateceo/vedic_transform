@@ -158,7 +158,7 @@ function PendingPracticeCard({
         </div>
 
         <div className="px-6 pt-3 pb-6">
-          <p className="text-xs uppercase tracking-wider text-amber-600 font-semibold">
+          <p className="text-xs uppercase tracking-wider text-[var(--color-accent-text)] font-semibold">
             Today&apos;s Practice
           </p>
 
@@ -173,7 +173,7 @@ function PendingPracticeCard({
             </div>
             <div className="flex-1 min-w-0">
               <h2 className="text-xl font-bold text-[var(--color-text-primary)]">{pillarName}</h2>
-              <p className="text-sm text-amber-600 mt-0.5">{sanskritName}</p>
+              <p className="text-sm text-[var(--color-accent-text)] mt-0.5">{sanskritName}</p>
               <p className="text-sm text-gray-600 mt-2">{description}</p>
             </div>
           </div>
@@ -335,7 +335,7 @@ function FocusCompleteCard({
               {currentStreak}-day streak
             </span>
           )}
-          <span className="text-amber-600">Day {journeyDay} of {TOTAL_JOURNEY_DAYS}</span>
+          <span className="text-[var(--color-accent-text)]">Day {journeyDay} of {TOTAL_JOURNEY_DAYS}</span>
         </div>
 
         <div className="mt-5 flex flex-col sm:flex-row gap-2 justify-center">

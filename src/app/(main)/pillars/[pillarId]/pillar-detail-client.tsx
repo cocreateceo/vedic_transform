@@ -658,7 +658,7 @@ function MorningInitiationContent({
               href="/guides/5am-morning-routine-guide.html"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-medium rounded-xl hover:from-amber-600 hover:to-orange-600 transition-all shadow-md hover:shadow-lg"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-700 to-amber-700 text-white font-medium rounded-xl hover:from-orange-800 hover:to-amber-800 transition-all shadow-md hover:shadow-lg"
             >
               <Download className="w-4 h-4" />
               Download Guide
@@ -884,7 +884,7 @@ function GratitudeStepCard({
   return (
     <div className="rounded-2xl bg-white border-2 border-amber-200 shadow-sm p-6 md:p-8">
       <div className="flex items-center gap-3 mb-4">
-        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-orange-500 text-white font-semibold flex items-center justify-center shadow-sm">
+        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-700 to-amber-700 text-white font-semibold flex items-center justify-center shadow-sm">
           {stepIndex + 1}
         </div>
         <div>

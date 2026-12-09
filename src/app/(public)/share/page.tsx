@@ -82,7 +82,7 @@ export default async function SharePage({
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <Link
             href="/register"
-            className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 font-semibold text-white shadow-sm transition hover:from-amber-600 hover:to-orange-600"
+            className="rounded-xl bg-gradient-to-r from-orange-700 to-amber-700 px-6 py-3 font-semibold text-white shadow-sm transition hover:from-orange-800 hover:to-amber-800"
           >
             Start free
           </Link>

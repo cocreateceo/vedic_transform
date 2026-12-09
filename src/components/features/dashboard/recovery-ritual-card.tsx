@@ -89,7 +89,7 @@ export function RecoveryRitualCard({
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
               href="/sessions?practice=breathing"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white text-sm font-medium shadow-sm hover:from-amber-600 hover:to-orange-600 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-orange-700 to-amber-700 text-white text-sm font-medium shadow-sm hover:from-orange-800 hover:to-amber-800 transition-colors"
             >
               <Wind className="w-4 h-4" />
               Begin a 3-minute reset

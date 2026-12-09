@@ -5,6 +5,10 @@ import { Clock, Award, ArrowRight, ArrowLeft, Sparkles } from "lucide-react";
 import { PILLARS, type PillarCategory } from "@/constants/pillars";
 import Link from "next/link";
 import { SERIF_CLASS } from "@/lib/fonts";
+import { useAuth } from "@/context/auth-context";
+import { loginUrlFor } from "@/lib/safe-return";
+import { PILLAR_PRACTICE } from "@/data/pillar-practice";
+
 
 type Filter = "all" | PillarCategory;
 
@@ -94,6 +98,7 @@ export function PillarsGrid() {
   const [activeFilter, setActiveFilter] = useState<Filter>("all");
   const [activePillarId, setActivePillarId] = useState<number>(1);
   const detailRef = useRef<HTMLDivElement>(null);
+  const { user } = useAuth();
 
   // Deep links: /pillars-overview/#<pillar-slug> (used by the homepage
   // pillar cards) opens that pillar and scrolls its detail into view.
@@ -127,6 +132,10 @@ export function PillarsGrid() {
 
   const activePillar = PILLARS.find((p) => p.id === activePillarId) || PILLARS[0];
   const details = pillarDetails[activePillar.slug];
+  // Members go straight to the practice; visitors sign up and land on it.
+  const practice = PILLAR_PRACTICE[activePillar.slug];
+  const practicePath = practice ? `/sessions/?practice=${practice.key}` : "/sessions/";
+  const practiceHref = user ? practicePath : loginUrlFor(practicePath, "signup");
   const cat = categoryStyles[activePillar.category];
   const IconComp = activePillar.icon;
 
@@ -329,10 +338,11 @@ export function PillarsGrid() {
                 )}
               </div>
               <Link
-                href="/register"
+                href={practiceHref}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-gradient-to-r from-orange-700 to-amber-700 text-white hover:from-orange-800 hover:to-amber-800 transition-all shadow-lg shadow-orange-500/20"
               >
-                Start Practicing <ArrowRight className="w-4 h-4" />
+                {practice ? `Start the ${practice.label} practice` : "Start Practicing"}{" "}
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
               <div>
                 {nextPillar && (

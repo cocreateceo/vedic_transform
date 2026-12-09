@@ -73,7 +73,7 @@ export default function UpgradePage() {
             <button
               onClick={upgrade}
               disabled={busy || loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 font-semibold text-white shadow-md transition-all hover:from-amber-600 hover:to-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-700 to-amber-700 px-6 py-3 font-semibold text-white shadow-md transition-all hover:from-orange-800 hover:to-amber-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               {busy ? "Starting checkout…" : "Upgrade to Premium"}

@@ -36,7 +36,7 @@ export function StartToday({
             nothing you do in the preview is saved.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/sessions/?practice=meditation" className="site-btn site-btn-primary">
+            <Link href="/sessions/?practice=meditation&duration=5" className="site-btn site-btn-primary">
               <Timer className="h-4 w-4" aria-hidden="true" /> Try a 5-minute practice
             </Link>
             <Link href={SIGNUP_HREF} className="site-btn site-btn-outline">

@@ -58,13 +58,13 @@ export function PillarGrid({ completedPillars }: PillarGridProps) {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">Today&apos;s Progress</h3>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-gray-600">
               {completedCount} of {totalPillars} pillars completed
             </p>
           </div>
           <div className="flex items-center gap-3">
             <div className="text-right">
-              <div className="text-3xl font-bold bg-gradient-to-r from-amber-500 to-orange-500 bg-clip-text text-transparent">
+              <div className="text-3xl font-bold bg-gradient-to-r from-orange-700 to-amber-700 bg-clip-text text-transparent">
                 {progressPercent}%
               </div>
             </div>
@@ -97,7 +97,7 @@ export function PillarGrid({ completedPillars }: PillarGridProps) {
                   <config.icon className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500">{config.title}</p>
+                  <p className="text-xs text-gray-600">{config.title}</p>
                   <p className="font-semibold text-[var(--color-text-primary)]">
                     {completed}/{pillars.length}
                   </p>
@@ -153,7 +153,7 @@ function CategorySection({ pillars, completedPillars, config }: CategorySectionP
             </div>
             <div>
               <h3 className="font-semibold text-[var(--color-text-primary)]">{config.title}</h3>
-              <p className="text-xs text-gray-500">{config.subtitle}</p>
+              <p className="text-xs text-gray-600">{config.subtitle}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -230,7 +230,7 @@ function PillarCard({ pillar, isCompleted }: PillarCardProps) {
         >
           {pillar.name}
         </h4>
-        <p className="text-xs text-gray-500 truncate">{pillar.sanskritName}</p>
+        <p className="text-xs text-gray-600 truncate">{pillar.sanskritName}</p>
         <div className="flex items-center gap-2 mt-1">
           <span
             className={cn(

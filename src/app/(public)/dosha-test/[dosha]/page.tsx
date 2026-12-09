@@ -143,7 +143,7 @@ export default async function DoshaPage({
         </blockquote>
       </section>
 
-      <section className="rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 p-8 text-center text-white">
+      <section className="rounded-2xl bg-gradient-to-br from-orange-700 to-amber-700 p-8 text-center text-white">
         <h2 className="text-2xl font-bold">Not sure if you&apos;re {info.name}?</h2>
         <p className="mt-2 text-amber-50">
           Take the free 2-minute dosha test to discover your unique Ayurvedic

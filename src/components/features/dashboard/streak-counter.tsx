@@ -79,7 +79,7 @@ export function StreakCounter({
 
           <div className="mt-4 space-y-1">
             <div className="flex items-baseline gap-2">
-              <span className="text-4xl font-bold text-amber-600">
+              <span className="text-4xl font-bold text-[var(--color-accent-text)]">
                 {currentStreak}
               </span>
               <span className="text-gray-500">days</span>
@@ -103,7 +103,7 @@ export function StreakCounter({
       <div className="mt-5 pt-4 border-t border-gray-100 relative">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
-            <ShieldCheck className="w-5 h-5 text-amber-600 flex-shrink-0" />
+            <ShieldCheck className="w-5 h-5 text-[var(--color-accent-text)] flex-shrink-0" />
             <div className="min-w-0">
               <p className="text-sm font-medium text-[var(--color-text-primary)] truncate">
                 Karma Shields
@@ -138,7 +138,7 @@ export function StreakCounter({
               "mt-3 w-full text-sm px-3 py-2 rounded-xl border transition-colors",
               canBuy && !buying
                 ? "border-amber-300 text-amber-700 hover:bg-amber-50"
-                : "border-gray-200 text-gray-400 cursor-not-allowed"
+                : "border-gray-200 text-gray-600 cursor-not-allowed"
             )}
           >
             {buying
@@ -161,7 +161,7 @@ export function StreakCounter({
             key={milestone}
             className={cn(
               "flex flex-col items-center",
-              currentStreak >= milestone ? "text-amber-600" : "text-gray-400"
+              currentStreak >= milestone ? "text-[var(--color-accent-text)]" : "text-gray-400"
             )}
           >
             <div

@@ -54,7 +54,7 @@ export function MantraModal({ mantra, onClose }: MantraModalProps) {
         >
           {/* Header — Devanagari over gradient (yantra slot) */}
           <div
-            className={`relative bg-gradient-to-br ${gradient} px-8 py-10 text-white`}
+            className={`relative bg-gradient-to-br ${gradient} px-8 py-10 text-white shadow-[inset_0_0_0_2000px_rgba(0,0,0,0.5)]`}
           >
             <button
               onClick={onClose}

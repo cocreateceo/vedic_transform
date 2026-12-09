@@ -442,7 +442,7 @@ export default function TrainingPage() {
                         className={cn(
                           "absolute -left-9 top-5 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 text-[11px] font-bold",
                           done
-                            ? "border-[#DAA520] bg-gradient-to-br from-amber-300 to-[#DAA520] text-white"
+                            ? "border-[#DAA520] bg-gradient-to-br from-amber-300 to-[#DAA520] text-[#3b2a05]"
                             : isCurrent
                               ? "border-orange-700 bg-orange-700 text-white"
                               : "border-[#DAA520]/50 bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)]"

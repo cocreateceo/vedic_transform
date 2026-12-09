@@ -14,7 +14,7 @@ import { QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { getStreakForUser } from "../lib/push-time";
 import { decideLifecycleEmail } from "../lib/lifecycle";
 import { renderLifecycleEmail } from "../lib/email-templates";
-import { sendEmail } from "../lib/email";
+import { sendEmail, isMailable } from "../lib/email";
 import { unsubscribeToken } from "../lib/email-token";
 
 const APP_URL = process.env.APP_URL || "https://10x.vedics.net";
@@ -25,14 +25,6 @@ interface UserRow {
   email?: string;
   name?: string;
   isTestAccount?: boolean;
-}
-
-const RESERVED_DOMAIN = /@(?:[^@]+\.)?(?:example\.(?:com|org|net)|test|invalid|localhost)$/i;
-
-/** Addresses the cron must never mail: test accounts and reserved domains. */
-export function isMailable(u: UserRow): u is UserRow & { email: string } {
-  if (!u.email || u.isTestAccount) return false;
-  return !RESERVED_DOMAIN.test(u.email.trim());
 }
 
 async function activeJourney(userId: string): Promise<{ id: string; day: number } | null> {

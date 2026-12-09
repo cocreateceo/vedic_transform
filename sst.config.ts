@@ -428,6 +428,20 @@ export default $config({
       link: authLink,
     });
 
+    // Password reset: emails a one-hour, single-use link through SES.
+    const resetEnv = { EMAIL_PROVIDER: "ses", APP_URL: "https://10x.vedics.net" };
+    const sesSend = [{ actions: ["ses:SendEmail", "ses:SendRawEmail"], resources: ["*"] }];
+    api.route("POST /auth/forgot", {
+      handler: "functions/auth/password-reset.forgot",
+      link: [users, jwtSecret],
+      environment: resetEnv,
+      permissions: sesSend,
+    });
+    api.route("POST /auth/reset", {
+      handler: "functions/auth/password-reset.reset",
+      link: [users, jwtSecret],
+    });
+
     api.route("GET /auth/me", {
       handler: "functions/auth/me.handler",
       link: authLink,

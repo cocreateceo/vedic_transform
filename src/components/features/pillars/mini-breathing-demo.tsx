@@ -182,7 +182,7 @@ export function MiniBreathingDemo({
               <Button
                 size="sm"
                 onClick={start}
-                className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white"
+                className="bg-gradient-to-r from-orange-700 to-amber-700 hover:from-orange-800 hover:to-amber-800 text-white"
               >
                 <Play className="w-4 h-4 mr-1.5" /> Try it now
               </Button>

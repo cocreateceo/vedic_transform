@@ -115,7 +115,7 @@ export function ElevenGates({ gates }: { gates: Gate[] }) {
                 className={cn(
                   "absolute left-0 sm:left-1/2 sm:-translate-x-1/2 top-5 z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 text-sm font-bold transition-all",
                   done
-                    ? "border-[#DAA520] bg-gradient-to-br from-amber-300 to-[#DAA520] text-white shadow-[0_0_16px_rgba(218,165,32,0.5)]"
+                    ? "border-[#DAA520] bg-gradient-to-br from-amber-300 to-[#DAA520] text-[#3b2a05] shadow-[0_0_16px_rgba(218,165,32,0.5)]"
                     : current
                     ? "border-[var(--color-primary)] bg-[var(--color-bg-surface)] text-[var(--color-primary)] ring-4 ring-[var(--color-primary)]/15"
                     : gate.published

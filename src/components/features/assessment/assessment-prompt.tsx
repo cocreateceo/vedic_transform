@@ -96,7 +96,7 @@ export function AssessmentPrompt({
             <Button
               onClick={onStart}
               size="sm"
-              className="mt-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600"
+              className="mt-3 bg-gradient-to-r from-orange-700 to-amber-700 text-white hover:from-orange-800 hover:to-amber-800"
             >
               <ClipboardCheck className="w-4 h-4 mr-1.5" />
               {content.buttonText}

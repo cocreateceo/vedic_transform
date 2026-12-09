@@ -234,7 +234,7 @@ export function VedicAssistant() {
       <button
         onClick={() => setIsOpen(true)}
         aria-label="Open Vedic AI Assistant"
-        className="fixed bottom-20 right-6 z-[9999] w-[72px] h-[72px] rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-2xl shadow-amber-500/25 transition-all duration-300 hover:scale-110 hover:shadow-amber-500/50 group flex items-center justify-center"
+        className="fixed bottom-20 right-6 z-[9999] w-[72px] h-[72px] rounded-full bg-gradient-to-r from-orange-700 to-amber-700 hover:from-orange-800 hover:to-amber-800 text-white shadow-2xl shadow-orange-900/20 transition-all duration-300 hover:scale-110 hover:shadow-amber-500/50 group flex items-center justify-center"
       >
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -244,7 +244,7 @@ export function VedicAssistant() {
           AI
         </div>
         {/* Tooltip */}
-        <div className="absolute bottom-full right-0 mb-3 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-sm rounded-xl opacity-0 group-hover:opacity-100 transition-all whitespace-nowrap pointer-events-none shadow-2xl font-medium">
+        <div className="absolute bottom-full right-0 mb-3 px-4 py-2 bg-gradient-to-r from-orange-700 to-amber-700 text-white text-sm rounded-xl opacity-0 group-hover:opacity-100 transition-all whitespace-nowrap pointer-events-none shadow-2xl font-medium">
           Ask your Vedic Guide
           <div className="absolute top-full right-4 -mt-1 border-4 border-transparent border-t-orange-500" />
         </div>

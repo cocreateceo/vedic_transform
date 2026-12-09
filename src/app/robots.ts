@@ -16,7 +16,8 @@ export default function robots(): MetadataRoute.Robots {
         // login / dashboard shells.
         disallow: [
           "/dashboard",
-          "/pillars",
+          // Trailing slash: "/pillars" would also block the public /pillars-overview/.
+          "/pillars/",
           "/journal",
           "/goals",
           "/progress",
@@ -34,6 +35,8 @@ export default function robots(): MetadataRoute.Robots {
           "/login",
           "/register",
           "/onboarding",
+          "/forgot-password",
+          "/reset-password",
         ],
       },
     ],

@@ -41,7 +41,7 @@ export function ConsistencyScore({
     <Card className={cn("overflow-hidden", className)}>
       <CardContent className="p-0">
         {/* Main score section */}
-        <div className="p-4 sm:p-6 bg-gradient-to-br from-amber-500 to-orange-500 text-white">
+        <div className="p-4 sm:p-6 bg-gradient-to-br from-orange-700 to-amber-700 text-white">
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-sm sm:text-base font-medium text-amber-100">Consistency Score</h3>
             <div

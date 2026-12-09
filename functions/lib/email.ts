@@ -17,6 +17,17 @@ export interface OutboundEmail {
 
 type Provider = "console" | "ses";
 
+const RESERVED_DOMAIN = /@(?:[^@]+\.)?(?:example\.(?:com|org|net)|test|invalid|localhost)$/i;
+
+/** Addresses that must never be mailed: test accounts and reserved domains
+ *  (they can only bounce, which hurts the sending domain's reputation). */
+export function isMailable<T extends { email?: string; isTestAccount?: boolean }>(
+  u: T,
+): u is T & { email: string } {
+  if (!u.email || u.isTestAccount) return false;
+  return !RESERVED_DOMAIN.test(u.email.trim());
+}
+
 function provider(): Provider {
   return (process.env.EMAIL_PROVIDER as Provider) || "console";
 }
