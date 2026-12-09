@@ -786,20 +786,17 @@ export default $config({
     });
 
     // Lifecycle email (RC1). Runs hourly, scans users, sends welcome / day-N
-    // milestone / completion / win-back emails. Provider-agnostic: defaults to
-    // the "console" no-op adapter until SES (or Resend/Postmark) is wired in
-    // functions/lib/email.ts. To go live: set EMAIL_PROVIDER=ses + EMAIL_FROM
-    // and implement sendViaSes().
+    // milestone / completion / win-back emails through SES (functions/lib/email.ts).
     new sst.aws.Cron("LifecycleEmail", {
       schedule: "rate(1 hour)",
       job: {
         handler: "functions/crons/lifecycle-email.handler",
         link: [...cronLink, users, jwtSecret],
-        // SES is wired (functions/lib/email.ts). Switching EMAIL_PROVIDER to
-        // "ses" starts real lifecycle mail to every member — an owner decision.
+        // Real mail through SES (owner approved 2026-12-09). The cron skips
+        // test accounts and reserved domains and never mails a backlog.
         permissions: [{ actions: ["ses:SendEmail", "ses:SendRawEmail"], resources: ["*"] }],
         environment: {
-          EMAIL_PROVIDER: "console",
+          EMAIL_PROVIDER: "ses",
           APP_URL: "https://10x.vedics.net",
           API_URL: api.url,
         },

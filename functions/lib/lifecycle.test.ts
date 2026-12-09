@@ -17,11 +17,11 @@ describe("decideLifecycleEmail", () => {
     expect(decideLifecycleEmail(base)).toBe("welcome");
   });
 
-  test("sends the highest reached milestone not yet sent", () => {
+  test("sends the latest milestone reached, inside its window", () => {
     expect(
       decideLifecycleEmail({
         ...base,
-        journeyDay: 9,
+        journeyDay: 8,
         alreadySent: new Set(["welcome", "day3"]),
       }),
     ).toBe("day7");
@@ -62,7 +62,7 @@ describe("decideLifecycleEmail", () => {
     expect(
       decideLifecycleEmail({
         ...base,
-        journeyDay: 10, // past day7 (sent) but short of day14
+        journeyDay: 8, // day7 sent, day14 not reached
         daysSinceLastCheckin: 5,
         alreadySent: new Set(["welcome", "day3", "day7", "winback"]),
       }),
@@ -77,6 +77,29 @@ describe("decideLifecycleEmail", () => {
         daysSinceLastCheckin: null,
         alreadySent: new Set(["welcome", "day3"]),
       }),
+    ).toBeNull();
+  });
+});
+
+describe("decideLifecycleEmail: no backlog when email is switched on", () => {
+  test("mid-journey member gets nothing between milestones", () => {
+    expect(decideLifecycleEmail({ ...base, journeyDay: 40, alreadySent: new Set() })).toBeNull();
+  });
+
+  test("lower milestones never trickle out after a higher one", () => {
+    expect(
+      decideLifecycleEmail({ ...base, journeyDay: 31, alreadySent: new Set(["day30"]) }),
+    ).toBeNull();
+  });
+
+  test("completion goes out in the week after day 48, not months later", () => {
+    expect(decideLifecycleEmail({ ...base, journeyDay: 50 })).toBe("completion");
+    expect(decideLifecycleEmail({ ...base, journeyDay: 120 })).toBeNull();
+  });
+
+  test("no win-back once the cycle is over", () => {
+    expect(
+      decideLifecycleEmail({ ...base, journeyDay: 90, daysSinceLastCheckin: 40 }),
     ).toBeNull();
   });
 });

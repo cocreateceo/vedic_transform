@@ -32,7 +32,7 @@ export const siteConfig = {
     // Provider: "resend" | "aws-ses" | "azure"
     provider: (process.env.EMAIL_PROVIDER || "resend") as "resend" | "aws-ses" | "azure",
     // From address (must be verified with your provider)
-    fromAddress: process.env.EMAIL_FROM || "welcome@10xvedic.com",
+    fromAddress: process.env.EMAIL_FROM || "noreply@cocreateidea.com",
     fromName: "10X Vedic",
   },
 

@@ -41,7 +41,7 @@ describe("cycle summary", () => {
   });
 
   test("day 49+: the cycle is finished", () => {
-    const s = summarizeCycle(START, practiced(44), at(49));
+    const s = summarizeCycle(START, practiced(48), at(49));
     expect(s.finished).toBe(true);
     expect(s.certificate.status).toBe("eligible");
     expect(s.lastDay).toBe(day(48));

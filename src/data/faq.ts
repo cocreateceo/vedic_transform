@@ -122,7 +122,7 @@ export const FAQ_DATA: FAQItem[] = [
     id: "faq-t-4",
     question: "I found a bug or have a feature request. How do I report it?",
     answer:
-      "We appreciate your feedback. You can report bugs or suggest features through the Contact page on our website, or email us directly at support@10xvedic.com. Please include as much detail as possible — such as the browser you are using, steps to reproduce the issue, and any screenshots. Our team reviews all submissions and prioritizes improvements based on community feedback.",
+      "We appreciate your feedback. You can report bugs or suggest features through the Contact page on our website, or email us directly at contact@cocreateidea.com. Please include as much detail as possible — such as the browser you are using, steps to reproduce the issue, and any screenshots. Our team reviews all submissions and prioritizes improvements based on community feedback.",
     category: "technical",
   },
   // Batch 2 — Q&A derived from the teaching-poster set (sandhya, dosha,

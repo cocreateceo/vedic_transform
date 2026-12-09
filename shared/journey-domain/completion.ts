@@ -7,8 +7,8 @@
 
 import { DAY_MS, TOTAL_JOURNEY_DAYS, journeyDayFor } from "./journey-day";
 
-/** Practice on at least three days in four (36 of 48) earns the certificate. */
-export const CERTIFICATE_MIN_PRACTICE_DAYS = 36;
+/** Practice on every one of the 48 days earns the certificate. */
+export const CERTIFICATE_MIN_PRACTICE_DAYS = 48;
 
 export type CertificateState =
   | { status: "in-progress"; daysLeft: number }

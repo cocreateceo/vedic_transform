@@ -98,7 +98,7 @@ export default function PrivacyPage() {
                   <li><strong className="text-[#1a1a1a]">Opt-out:</strong> Unsubscribe from non-essential communications at any time.</li>
                 </ul>
                 <p>
-                  To exercise any of these rights, please contact us through our Contact page or email us at support@10xvedic.com.
+                  To exercise any of these rights, please contact us through our Contact page or email us at contact@cocreateidea.com.
                 </p>
               </div>
             </div>
@@ -143,8 +143,8 @@ export default function PrivacyPage() {
                   If you have any questions or concerns about this Privacy Policy or our data practices, please contact us at:
                 </p>
                 <p className="mt-3">
-                  <a href="mailto:support@10xvedic.com" className="text-site-clay-text hover:text-[#FF9933] transition-colors">
-                    support@10xvedic.com
+                  <a href="mailto:contact@cocreateidea.com" className="text-site-clay-text hover:text-[#FF9933] transition-colors">
+                    contact@cocreateidea.com
                   </a>
                 </p>
                 <p className="mt-2 text-sm text-[#64748b]">

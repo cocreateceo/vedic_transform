@@ -58,10 +58,10 @@ const COPY: Record<
     cta: "Finish strong",
   }),
   completion: (c) => ({
-    subject: "You completed the 48-day journey 🎉",
-    heading: `You did it, ${c.name}`,
-    body: "Forty-eight days. Your Sutra Book is complete. Take a moment to honor the discipline it took — then choose what comes next.",
-    cta: "View your certificate",
+    subject: "Your 48-day Mandala is complete",
+    heading: `Forty-eight days, ${c.name}`,
+    body: "Your Mandala has closed. Your journey report shows every day you practiced, and your certificate is there if you practiced all 48. Take a moment with what you built, then begin another Mandala when you're ready.",
+    cta: "See your journey report",
   }),
   winback: (c) => ({
     subject: "The path is still right here",

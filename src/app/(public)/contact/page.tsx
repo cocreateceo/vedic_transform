@@ -27,11 +27,11 @@ export default function ContactPage() {
               "@type": "Organization",
               name: SITE_NAME,
               url: SITE_URL,
-              email: "support@10xvedic.com",
+              email: "contact@cocreateidea.com",
               contactPoint: {
                 "@type": "ContactPoint",
                 contactType: "customer support",
-                email: "support@10xvedic.com",
+                email: "contact@cocreateidea.com",
               },
             },
           }),
@@ -75,8 +75,8 @@ export default function ContactPage() {
                   <h3 className="text-[#1a1a1a] font-semibold">Email</h3>
                 </div>
                 <p className="text-[#64748b] text-sm">
-                  <a href="mailto:support@10xvedic.com" className="text-site-clay-text hover:text-[#FF9933] transition-colors">
-                    support@10xvedic.com
+                  <a href="mailto:contact@cocreateidea.com" className="text-site-clay-text hover:text-[#FF9933] transition-colors">
+                    contact@cocreateidea.com
                   </a>
                 </p>
               </div>

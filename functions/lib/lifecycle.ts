@@ -39,19 +39,38 @@ const MILESTONES: ReadonlyArray<readonly [number, LifecycleEmailKey]> = [
 export const WINBACK_DAYS = 3;
 
 /**
- * Returns the one lifecycle email to send now, or null. Win-back takes priority
- * over milestones (a lapsing user should be re-engaged, not congratulated).
- * Each key is sent at most once — the caller records it in `alreadySent`.
+ * A milestone email only goes out within this many days of reaching it. This
+ * keeps the cron from mailing a backlog: someone on day 40 when email is
+ * switched on gets nothing until day 48, not a "welcome" and four catch-ups.
+ */
+export const MILESTONE_WINDOW_DAYS: Readonly<Record<LifecycleEmailKey, number>> = {
+  welcome: 1,
+  day3: 2,
+  day7: 2,
+  day14: 2,
+  day21: 2,
+  day30: 2,
+  completion: 7,
+  winback: 0,
+};
+
+/**
+ * Returns the one lifecycle email to send now, or null. `journeyDay` is the
+ * uncapped cycle day (49+ once the 48 days are over).
  *
- * NOTE (scaffold): win-back currently fires once ever. Re-arming it on
- * re-engagement (clear the flag when the user checks in again) is a follow-up.
+ * - Win-back takes priority (a lapsing member should be re-engaged, not
+ *   congratulated), but only while the cycle is still running.
+ * - Otherwise only the latest milestone reached is considered, and only inside
+ *   its window, so lower milestones never trickle out one per hour.
+ * - Each key is sent at most once; the caller records it in `alreadySent`.
  */
 export function decideLifecycleEmail(
   s: LifecycleState,
 ): LifecycleEmailKey | null {
-  if (!s.hasJourney) return null;
+  if (!s.hasJourney || s.journeyDay < 1) return null;
 
   if (
+    s.journeyDay <= 48 &&
     s.daysSinceLastCheckin !== null &&
     s.daysSinceLastCheckin >= WINBACK_DAYS &&
     !s.alreadySent.has("winback")
@@ -59,11 +78,11 @@ export function decideLifecycleEmail(
     return "winback";
   }
 
-  // Highest milestone the user has reached and not yet been sent.
-  for (let i = MILESTONES.length - 1; i >= 0; i--) {
-    const [day, key] = MILESTONES[i];
-    if (s.journeyDay >= day && !s.alreadySent.has(key)) return key;
-  }
-
-  return null;
+  let latest: readonly [number, LifecycleEmailKey] | null = null;
+  for (const m of MILESTONES) if (s.journeyDay >= m[0]) latest = m;
+  if (!latest) return null;
+  const [day, key] = latest;
+  if (s.alreadySent.has(key)) return null;
+  if (s.journeyDay - day > MILESTONE_WINDOW_DAYS[key]) return null;
+  return key;
 }

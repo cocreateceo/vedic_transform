@@ -150,7 +150,7 @@ function CurrentStatus({ cycle, onPrint }: { cycle: CycleView; onPrint: () => vo
         <p className="text-lg font-semibold text-[var(--color-text-primary)]">Certificate not earned this cycle</p>
         <p className="text-sm text-[var(--color-text-secondary)]">
           You practiced on {c.practicedDays} of the 48 days; the certificate asks for{" "}
-          {c.needed}. Every practice is still in your records.
+          {c.needed === 48 ? "all 48" : c.needed}. Every practice is still in your records.
         </p>
       </div>
     );
@@ -164,9 +164,14 @@ function CurrentStatus({ cycle, onPrint }: { cycle: CycleView; onPrint: () => vo
           Unlocks after day 48 · {c.daysLeft} {c.daysLeft === 1 ? "day" : "days"} left
         </p>
         <p className="text-sm text-[var(--color-text-secondary)]">
-          Day {cycle.cycleDay} of 48. You&apos;ve practiced on {cycle.practicedDays} days; the
-          certificate asks for {CERTIFICATE_MIN_PRACTICE_DAYS} of the 48
-          {stillNeeded > 0 ? `, so ${stillNeeded} more to go` : ", and you're there"}.
+          Day {cycle.cycleDay} of 48. You&apos;ve practiced on {cycle.practicedDays}{" "}
+          {cycle.practicedDays === 1 ? "day" : "days"}; the certificate asks for practice on{" "}
+          {CERTIFICATE_MIN_PRACTICE_DAYS === 48 ? "every one of the 48 days" : `${CERTIFICATE_MIN_PRACTICE_DAYS} of the 48 days`}
+          {stillNeeded === 0
+            ? ", and you're there."
+            : stillNeeded > c.daysLeft
+              ? ". This cycle has missed days, so it can't earn the certificate, but every practice still counts and the next cycle can."
+              : `, so ${stillNeeded} more to go.`}
         </p>
       </div>
     </div>

@@ -166,8 +166,8 @@ export default function TermsPage() {
                   If you have any questions about these Terms of Service, please contact us at:
                 </p>
                 <p className="mt-3">
-                  <a href="mailto:support@10xvedic.com" className="text-site-clay-text hover:text-[#FF9933] transition-colors">
-                    support@10xvedic.com
+                  <a href="mailto:contact@cocreateidea.com" className="text-site-clay-text hover:text-[#FF9933] transition-colors">
+                    contact@cocreateidea.com
                   </a>
                 </p>
               </div>
