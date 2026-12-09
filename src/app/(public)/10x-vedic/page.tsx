@@ -59,10 +59,10 @@ export default function TenXVedicPage() {
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
             <Link
-              href="/10x-vedic/register"
+              href="/register"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25 hover:shadow-xl transition-all"
             >
-              Join the live cohort <ArrowRight className="w-4 h-4" />
+              Start the free self-paced course <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               href="/login"
@@ -72,12 +72,11 @@ export default function TenXVedicPage() {
             </Link>
           </div>
           <p className="mt-4 text-xs text-[#94a3b8]">
-            Live cohort starts Monday, September 14, 2026 — $399, discounts
-            available through service exchange. Or start the free{" "}
-            <Link href="/register" className="underline hover:text-white">
-              self-paced course
-            </Link>{" "}
-            anytime.
+            The live cohort of September 14 – October 31, 2026 has finished.{" "}
+            <Link href="/10x-vedic/register" className="underline hover:text-white">
+              View the past cohort
+            </Link>
+            . Future live dates will be announced here.
           </p>
         </div>
       </section>
@@ -164,10 +163,10 @@ export default function TenXVedicPage() {
             .&rdquo;
           </p>
           <Link
-            href="/10x-vedic/register"
+            href="/register"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25 hover:shadow-xl transition-all"
           >
-            Join the live cohort <ArrowRight className="w-4 h-4" />
+            Start the free self-paced course <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
       </section>

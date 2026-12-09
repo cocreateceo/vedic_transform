@@ -5,6 +5,14 @@ import { normalizeEmail } from './newsletter';
 
 export const COHORT_ID = '2026-08';
 
+// The September 14 – October 31, 2026 cohort has finished. New sign-ups for
+// it are refused; existing rows in ClassRegistrations are untouched and the
+// admin roster keeps reading them. Open a new cohort by giving it a new
+// COHORT_ID and flipping this back.
+export const REGISTRATION_OPEN = false;
+export const REGISTRATION_CLOSED_MESSAGE =
+  'Registration for the September 2026 cohort is closed.';
+
 // Single "where are you joining from" dropdown — region+timezone combined.
 // Bounded so a hostile client can't mint arbitrary analytics buckets.
 export const ALLOWED_REGIONS = [

@@ -4,7 +4,12 @@
 import { Resource } from 'sst';
 import { PutCommand } from '@aws-sdk/lib-dynamodb';
 import { db, ok, err, CORS_HEADERS, parseBody } from '../lib/utils';
-import { isSpam, normalizeRegistration } from '../lib/class-registration';
+import {
+  isSpam,
+  normalizeRegistration,
+  REGISTRATION_OPEN,
+  REGISTRATION_CLOSED_MESSAGE,
+} from '../lib/class-registration';
 
 export async function handler(event: any) {
   if (event.requestContext?.http?.method === 'OPTIONS')
@@ -12,6 +17,9 @@ export async function handler(event: any) {
 
   if (event.requestContext?.http?.method !== 'POST')
     return err(405, 'Method not allowed');
+
+  // Closed cohort: refuse before touching the table (410 Gone).
+  if (!REGISTRATION_OPEN) return err(410, REGISTRATION_CLOSED_MESSAGE);
 
   const body = parseBody(event);
 
