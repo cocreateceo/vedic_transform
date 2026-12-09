@@ -5,6 +5,7 @@ import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { CommandPalette } from "@/components/layout/command-palette";
+import { DemoBanner } from "@/components/layout/demo-banner";
 import { RailProvider } from "@/components/layout/rail-context";
 import { RailOffset } from "@/components/layout/rail-offset";
 import { useAuth } from "@/context/auth-context";
@@ -37,6 +38,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
           <Sidebar />
           {/* Content leaves room for whichever width the rail is at. */}
           <RailOffset>
+            <DemoBanner />
             <Header user={{ email: user?.email || "", name: user?.name }} />
             <main className="p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8">{children}</main>
           </RailOffset>

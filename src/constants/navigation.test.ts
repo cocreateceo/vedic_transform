@@ -75,14 +75,13 @@ describe("navigation model", () => {
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
-  it("uses the six approved sections, in order", () => {
+  it("uses the five places from the 2026-12 redesign, in order", () => {
     expect(NAV_PRIMARY.map((s) => s.name)).toEqual([
-      "Dashboard",
-      "Training",
-      "Pillars",
-      "Journal",
+      "Today",
+      "Practice",
+      "Learn",
+      "Events",
       "Progress",
-      "Explore",
     ]);
   });
 
@@ -110,15 +109,15 @@ describe("navigation model", () => {
 });
 
 describe("mobile navigation", () => {
-  it("puts the four verbs in the bottom bar", () => {
-    expect(MOBILE_TABS.map((t) => t.name)).toEqual([
-      "Today",
-      "Practice",
-      "Learn",
-      "Progress",
+  it("uses the same five places as the desktop rail", () => {
+    expect(MOBILE_TABS.map((t) => t.name)).toEqual(NAV_PRIMARY.map((s) => s.name));
+    expect(MOBILE_TABS.map((t) => t.href)).toEqual([
+      "/dashboard",
+      "/sessions",
+      "/training",
+      "/events",
+      "/progress",
     ]);
-    // Training is a thumb target, not a fourth-row item in a sheet.
-    expect(MOBILE_TABS.map((t) => t.href)).toContain("/training");
   });
 
   it("covers every route across the bar and the More sheet", () => {
@@ -164,13 +163,14 @@ describe("active state", () => {
 describe("active section", () => {
   it("lights the section a child route belongs to", () => {
     expect(activeSection("/achievements")?.name).toBe("Progress");
-    expect(activeSection("/sessions")?.name).toBe("Training");
-    expect(activeSection("/library")?.name).toBe("Explore");
+    expect(activeSection("/pillars")?.name).toBe("Practice");
+    expect(activeSection("/library")?.name).toBe("Learn");
+    expect(activeSection("/journal")?.name).toBe("Progress");
   });
 
   it("lights a section from its own page", () => {
-    expect(activeSection("/journal")?.name).toBe("Journal");
-    expect(activeSection("/training/introduction")?.name).toBe("Training");
+    expect(activeSection("/sessions")?.name).toBe("Practice");
+    expect(activeSection("/training/introduction")?.name).toBe("Learn");
   });
 
   it("prefers the longest match", () => {

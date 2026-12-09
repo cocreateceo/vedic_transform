@@ -25,7 +25,7 @@ import {
   Bell,
   BookMarked,
   BookOpen,
-  Compass,
+  CalendarDays,
   GraduationCap,
   Image as ImageIcon,
   Layers,
@@ -63,47 +63,49 @@ export interface NavSection {
 }
 
 /**
- * The six sections.
+ * The five places (2026-12 redesign kit): the same names on every device.
  *
- * Sessions sits under Training by product decision. Note the tension: the
- * vocabulary above treats Sessions as practice rather than learning, and the
- * mobile bar keeps /sessions as a primary thumb target ("Practice"). Both
- * remain true — this is where it is *filed*, not a claim that practice is a
- * kind of study.
+ *   Today    — the day's plan, preview state and shortcuts
+ *   Practice — the 18 guided practices and the 11 pillars behind them
+ *   Learn    — the course plus the library of supporting material
+ *   Events   — live cohorts (the public listing, shared with visitors)
+ *   Progress — every record: journal, mood, goals, badges, insights, reports
+ *
+ * Journal is filed under Progress (the full record) and kept one tap from
+ * Today by a shortcut on the dashboard.
  */
 export const NAV_PRIMARY: NavSection[] = [
-  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { name: "Today", href: "/dashboard", icon: LayoutDashboard },
   {
-    name: "Training",
+    name: "Practice",
+    href: "/sessions",
+    icon: Timer,
+    children: [{ name: "Pillars", href: "/pillars", icon: Layers }],
+  },
+  {
+    name: "Learn",
     href: "/training",
     icon: GraduationCap,
-    children: [
-      { name: "Sessions", href: "/sessions", icon: Timer },
-      { name: "Goals", href: "/goals", icon: Target },
-    ],
-  },
-  { name: "Pillars", href: "/pillars", icon: Layers },
-  { name: "Journal", href: "/journal", icon: BookOpen },
-  {
-    name: "Progress",
-    href: "/progress",
-    icon: TrendingUp,
-    children: [
-      { name: "Achievements", href: "/achievements", icon: Trophy },
-      { name: "Insights", href: "/insights", icon: Sparkles },
-      // Records of what happened, not things you do today.
-      { name: "Reports", href: "/reports", icon: FileText },
-      { name: "Mood", href: "/mood", icon: SmilePlus },
-    ],
-  },
-  {
-    name: "Explore",
-    icon: Compass,
     children: [
       { name: "Library", href: "/library", icon: BookMarked },
       { name: "Posters", href: "/posters", icon: ImageIcon },
       { name: "Wisdom", href: "/wisdom", icon: Quote },
       { name: "Dosha Quiz", href: "/dosha-assessment", icon: Leaf },
+    ],
+  },
+  { name: "Events", href: "/events", icon: CalendarDays },
+  {
+    name: "Progress",
+    href: "/progress",
+    icon: TrendingUp,
+    children: [
+      { name: "Journal", href: "/journal", icon: BookOpen },
+      { name: "Mood", href: "/mood", icon: SmilePlus },
+      { name: "Goals", href: "/goals", icon: Target },
+      { name: "Achievements", href: "/achievements", icon: Trophy },
+      { name: "Insights", href: "/insights", icon: Sparkles },
+      // Records of what happened, not things you do today.
+      { name: "Reports", href: "/reports", icon: FileText },
     ],
   },
 ];
@@ -114,17 +116,12 @@ export const NAV_FOOTER: NavItem[] = [
   { name: "Admin", href: "/admin", icon: Shield, adminOnly: true },
 ];
 
-/**
- * The mobile bottom bar — four verbs. Labels differ from the rail
- * deliberately: a thumb target reads better as a verb ("Learn") than as a
- * noun ("Training").
- */
-export const MOBILE_TABS: NavItem[] = [
-  { name: "Today", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Practice", href: "/sessions", icon: Timer },
-  { name: "Learn", href: "/training", icon: GraduationCap },
-  { name: "Progress", href: "/progress", icon: TrendingUp },
-];
+/** The mobile bottom bar: the same five places, as thumb targets. */
+export const MOBILE_TABS: NavItem[] = NAV_PRIMARY.map((s) => ({
+  name: s.name,
+  href: s.href!,
+  icon: s.icon,
+}));
 
 const TAB_HREFS = new Set(MOBILE_TABS.map((t) => t.href));
 

@@ -85,7 +85,7 @@ export function MobileNav() {
         </div>
       )}
 
-      {/* Bottom bar — Today | Practice | Learn | Progress | More */}
+      {/* Bottom bar — Today | Practice | Learn | Events | Progress | More */}
       <nav
         aria-label="Primary shortcuts"
         className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t-2 border-[#DAA520]/40 lg:hidden safe-area-bottom"
@@ -119,6 +119,9 @@ export function MobileNav() {
           })}
 
           <button
+            type="button"
+            aria-expanded={showMore}
+            aria-label="More: journal, settings and everything else"
             onClick={() => setShowMore(!showMore)}
             className={cn(
               "flex flex-col items-center justify-center flex-1 h-full px-1 transition-colors",

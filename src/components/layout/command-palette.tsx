@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   LayoutDashboard,
+  CalendarDays,
   Layers,
   Timer,
   Target,
@@ -40,7 +41,9 @@ type CommandItem = {
 };
 
 const COMMANDS: CommandItem[] = [
-  { id: "dashboard",   label: "Dashboard",                href: "/dashboard",        icon: LayoutDashboard, kbd: "D", group: "Navigate" },
+  { id: "dashboard",   label: "Today",                    href: "/dashboard",        icon: LayoutDashboard, kbd: "D", group: "Navigate" },
+  { id: "learn",       label: "Learn · course chapters",  href: "/training",         icon: BookOpen,                  group: "Navigate" },
+  { id: "events",      label: "Events · live cohorts",    href: "/events",           icon: CalendarDays,              group: "Navigate" },
   { id: "pillars",     label: "All 11 Pillars",           href: "/pillars",          icon: Layers,          kbd: "P", group: "Navigate" },
   { id: "sessions",    label: "Guided Sessions",          href: "/sessions",         icon: Timer,           kbd: "S", group: "Navigate" },
   { id: "goals",       label: "Weekly Goals",             href: "/goals",            icon: Target,                    group: "Navigate" },
@@ -51,7 +54,7 @@ const COMMANDS: CommandItem[] = [
   { id: "s-fasting",     label: "Fasting — eating window",          href: "/sessions?practice=fasting",         icon: Timer,           group: "Sessions" },
   { id: "s-breathing",   label: "Breathing — Pranayama lotus",      href: "/sessions?practice=breathing",       icon: Wind,            group: "Sessions" },
   { id: "s-movement",    label: "Movement — Yoga library",          href: "/sessions?practice=movement",        icon: PersonStanding,  group: "Sessions" },
-  { id: "s-meditation",  label: "Meditation timer",                 href: "/sessions?practice=meditation",      icon: Heart,           group: "Sessions" },
+  { id: "s-meditation",  label: "Meditation — 5, 10 or 20 min",               href: "/sessions?practice=meditation",      icon: Heart,           group: "Sessions" },
   { id: "s-sandhya",     label: "Sandhya — three-times prayer",     href: "/sessions?practice=sandhya",         icon: SunMedium,       group: "Sessions" },
   { id: "s-brahman",     label: "Brahman connection",               href: "/sessions?practice=brahman",         icon: InfinityIcon,    group: "Sessions" },
   { id: "s-manifest",    label: "Divine manifestation",             href: "/sessions?practice=manifestation",   icon: Sparkles,        group: "Sessions" },

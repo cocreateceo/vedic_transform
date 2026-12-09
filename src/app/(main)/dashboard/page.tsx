@@ -17,10 +17,11 @@ import { RecoveryRitualCard } from "@/components/features/dashboard/recovery-rit
 import { MilestoneCelebration } from "@/components/features/dashboard/milestone-celebration";
 import { CohortBanner } from "@/components/features/dashboard/cohort-banner";
 import { TodaysTeachingCard } from "@/components/features/dashboard/todays-teaching-card";
+import { StartToday } from "@/components/features/dashboard/start-today";
+import { isDemoMode } from "@/lib/demo-mode";
 import { PILLARS } from "@/constants/pillars";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Calendar, Sunrise, Leaf, Headphones, Sparkles } from "lucide-react";
+import { Calendar, Leaf, Headphones, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DailyWisdomPopup } from "@/components/features/dashboard/daily-wisdom-popup";
@@ -44,6 +45,7 @@ export default function DashboardPage() {
   const [isStreakAtRisk, setIsStreakAtRisk] = useState(false);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchData() {
@@ -126,7 +128,12 @@ export default function DashboardPage() {
   }, []);
 
   const handleStartJourney = async () => {
+    if (isDemoMode()) {
+      setStartError("The preview can't start a journey. Create a free account to begin day 1.");
+      return;
+    }
     setStarting(true);
+    setStartError(null);
     try {
       await apiFetch("/data/journey", {
         method: "POST",
@@ -136,6 +143,7 @@ export default function DashboardPage() {
       window.location.reload();
     } catch {
       setStarting(false);
+      setStartError("Your journey could not be started. Check your connection and try again.");
     }
   };
 
@@ -153,30 +161,12 @@ export default function DashboardPage() {
 
   if (!journey) {
     return (
-      <div className="max-w-2xl mx-auto">
-        <Card variant="elevated" className="text-center py-12">
-          <CardContent>
-            <div className="mx-auto w-20 h-20 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center mb-6 shadow-lg shadow-amber-500/25">
-              <Sunrise className="w-10 h-10 text-white" />
-            </div>
-            <h1 className="text-3xl font-bold text-[var(--color-text-primary)] mb-3">
-              Begin Your Transformation
-            </h1>
-            <p className="text-gray-600 mb-8 max-w-md mx-auto">
-              Start your 48-day Vedic journey to transform your body, mind, and
-              spirit. Commit to 30 minutes for your mind and 30 minutes for your
-              body each day.
-            </p>
-            <Button
-              size="lg"
-              onClick={handleStartJourney}
-              isLoading={starting}
-            >
-              Start My 48-Day Journey
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <StartToday
+        preview={isDemoMode()}
+        starting={starting}
+        startError={startError}
+        onStart={handleStartJourney}
+      />
     );
   }
 

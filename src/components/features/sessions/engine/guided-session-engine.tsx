@@ -44,6 +44,12 @@ import { apiFetch } from "@/lib/api";
 import { SessionIntro, type SessionIntroContent } from "../session-intro";
 import { MoodCheck, moodLabel, type MoodValue } from "../mood-check";
 import { NextPracticeCta } from "../next-practice-cta";
+import { useTrainingReturn } from "../training-return-provider";
+import { isDemoMode } from "@/lib/demo-mode";
+import { SIGNUP_HREF } from "@/components/site/site-nav";
+import Link from "next/link";
+
+const DEMO_GUEST = { signupHref: SIGNUP_HREF, signinHref: "/login/" };
 import type { SessionCue, SessionDefinition, SessionStep } from "./types";
 import { useAuth } from "@/context/auth-context";
 import {
@@ -127,7 +133,7 @@ export function GuidedSessionEngine({
   intro,
   stepRenderers,
   prepareExtras,
-  guest,
+  guest: guestProp,
 }: {
   definition: SessionDefinition;
   intro: SessionIntroContent;
@@ -140,6 +146,11 @@ export function GuidedSessionEngine({
    *  account instead of a recorded check-in. */
   guest?: { signupHref: string; signinHref: string };
 }) {
+  // The /demo preview has no account either: run it like a guest so the
+  // seal never fails against the API and the receipt says nothing was saved.
+  const [demo] = useState(() => isDemoMode());
+  const guest = guestProp ?? (demo ? DEMO_GUEST : undefined);
+  const trainingReturn = useTrainingReturn();
   const [phase, setPhase] = useState<Phase>("idle");
   const [variantId, setVariantId] = useState(definition.defaultDurationId);
   const [stepIndex, setStepIndex] = useState(0);
@@ -1093,9 +1104,22 @@ export function GuidedSessionEngine({
                 </p>
               </div>
             ) : (
-              definition.pillarSlug && (
-                <NextPracticeCta justCompletedPillarSlug={definition.pillarSlug} />
-              )
+              <>
+                {definition.pillarSlug && (
+                  <NextPracticeCta justCompletedPillarSlug={definition.pillarSlug} />
+                )}
+                {/* A chapter handoff already offers "back to chapter". */}
+                {!trainingReturn && (
+                  <div className="flex flex-wrap justify-center gap-3" data-testid="member-receipt-links">
+                    <Link href="/dashboard/" className="site-btn site-btn-dark">
+                      Return to Today
+                    </Link>
+                    <Link href="/journal/" className="site-btn site-btn-outline">
+                      Open Journal
+                    </Link>
+                  </div>
+                )}
+              </>
             )}
             <Button
               variant="outline"

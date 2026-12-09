@@ -3,11 +3,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { LogOut, Settings, User } from "lucide-react";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { NotificationCenter } from "@/components/features/notifications/notification-center";
 import { useAuth } from "@/context/auth-context";
+import { isDemoMode } from "@/lib/demo-mode";
+import { leavePreview } from "./demo-banner";
 
 interface HeaderProps {
   user?: {
@@ -21,7 +23,19 @@ export function Header({ user }: HeaderProps) {
   const router = useRouter();
   const { logout } = useAuth();
 
+  const preview = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("storage", cb);
+      return () => window.removeEventListener("storage", cb);
+    },
+    isDemoMode,
+    () => false,
+  );
+
   const handleSignOut = () => {
+    // In the preview, "sign out" means leave it — and give a member who
+    // opened /demo their own session back rather than logging them out.
+    if (preview) return leavePreview();
     logout();
     router.push("/login");
   };
@@ -80,7 +94,7 @@ export function Header({ user }: HeaderProps) {
                     className="flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 w-full"
                   >
                     <LogOut className="w-4 h-4" />
-                    Sign out
+                    {preview ? "Exit preview" : "Sign out"}
                   </button>
                 </div>
               )}
