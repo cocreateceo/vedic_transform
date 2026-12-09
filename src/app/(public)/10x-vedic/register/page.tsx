@@ -106,7 +106,7 @@ export default function CohortRegisterPage() {
       <section className="py-14 bg-[#FFF9F3]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className={`text-3xl font-semibold text-center ${SERIF_CLASS}`}>
-            The 10x Vedic method <span className="text-[#E8860D]">at a glance</span>
+            The 10x Vedic method <span className="text-site-clay-text">at a glance</span>
           </h2>
           <p className="mt-3 text-base text-[#64748b] text-center max-w-2xl mx-auto leading-relaxed">
             Where you are today, what you&rsquo;ll experience, and the four
@@ -123,7 +123,7 @@ export default function CohortRegisterPage() {
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <p className={`text-xl sm:text-2xl leading-relaxed text-[#334155] ${SERIF_CLASS}`}>
             &ldquo;The future belongs to the{" "}
-            <span className="text-[#E8860D]">most conscious</span>.&rdquo;
+            <span className="text-site-clay-text">most conscious</span>.&rdquo;
           </p>
           <p className="mt-4 text-base text-[#64748b] leading-relaxed">
             Five dimensions, one journey — consciousness, health, relationships,
@@ -136,7 +136,7 @@ export default function CohortRegisterPage() {
       <section className="py-14 bg-[#FAF6EF]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className={`text-3xl font-semibold text-center mb-8 ${SERIF_CLASS}`}>
-            Frequently asked <span className="text-[#E8860D]">questions</span>
+            Frequently asked <span className="text-site-clay-text">questions</span>
           </h2>
           <div className="space-y-3">
             {FAQS.map(({ q, a }) => (
@@ -146,7 +146,7 @@ export default function CohortRegisterPage() {
               >
                 <summary className="cursor-pointer list-none flex items-center justify-between text-base font-semibold">
                   {q}
-                  <span className="text-[#E8860D] text-xl leading-none group-open:rotate-45 transition-transform">
+                  <span className="text-site-clay-text text-xl leading-none group-open:rotate-45 transition-transform">
                     +
                   </span>
                 </summary>
@@ -154,9 +154,9 @@ export default function CohortRegisterPage() {
               </details>
             ))}
           </div>
-          <p className="mt-8 text-center text-sm text-[#94a3b8]">
+          <p className="mt-8 text-center text-sm text-site-mute">
             Ready to begin?{" "}
-            <a href="/register" className="text-[#E8860D] underline">
+            <a href="/register" className="text-site-clay-text underline">
               Take the free self-paced course
             </a>{" "}
             anytime.

@@ -18,7 +18,7 @@ const filterTabs: { key: Filter; label: string; icon: string }[] = [
 const categoryStyles: Record<string, { label: string; bg: string; text: string; glow: string }> = {
   body: { label: "Body", bg: "bg-red-500/10", text: "text-red-600", glow: "rgba(239,68,68,0.08)" },
   mind: { label: "Mind", bg: "bg-purple-500/10", text: "text-purple-600", glow: "rgba(168,85,247,0.08)" },
-  spirit: { label: "Spirit", bg: "bg-amber-500/10", text: "text-amber-600", glow: "rgba(245,158,11,0.08)" },
+  spirit: { label: "Spirit", bg: "bg-amber-500/10", text: "text-amber-800", glow: "rgba(245,158,11,0.08)" },
 };
 
 const pillarDetails: Record<string, { fullDescription: string; benefits: string[]; practice: string; scienceBehind: string }> = {
@@ -178,7 +178,9 @@ export function PillarsGrid() {
                 gap: "6px",
                 background: isActive ? `${pillar.color}20` : "#ffffff",
                 border: `1px solid ${isActive ? `${pillar.color}50` : "rgba(255,153,51,0.2)"}`,
-                color: isActive ? pillar.color : "#64748b",
+                // Pillar colors are too light for text; keep the hue in the
+                // fill/border and the label in ink so it stays readable.
+                color: isActive ? "#152833" : "#53625d",
                 boxShadow: isActive ? `0 0 12px ${pillar.color}15` : "none",
               }}
             >
@@ -237,7 +239,7 @@ export function PillarsGrid() {
                       <Clock className="w-4 h-4" /> {activePillar.defaultDurationMinutes} min/session
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1.5 text-sm text-amber-600">
+                  <span className="inline-flex items-center gap-1.5 text-sm text-amber-800">
                     <Award className="w-4 h-4" /> +{activePillar.karmaPointsBase} Karma Points
                   </span>
                   <span className="text-sm text-[#64748b]">Pillar {activePillar.id} of 11</span>

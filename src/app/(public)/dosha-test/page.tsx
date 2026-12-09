@@ -102,10 +102,10 @@ export default function DoshaTestLandingPage() {
                   <div className="w-16 h-16 mb-4">
                     <Glyph />
                   </div>
-                  <div className="text-xs text-[#E8860D] mb-1">{d.element}</div>
+                  <div className="text-xs text-site-clay-text mb-1">{d.element}</div>
                   <div className="flex items-baseline gap-2 mb-2">
                     <h3 className="text-xl font-bold text-[#1a1a1a]">{d.name}</h3>
-                    <span className="text-[#E8860D] text-lg">{d.sanskrit}</span>
+                    <span className="text-site-clay-text text-lg">{d.sanskrit}</span>
                   </div>
                   <p className="text-sm text-[#64748b]">{d.trait}</p>
                 </div>
@@ -117,7 +117,7 @@ export default function DoshaTestLandingPage() {
 
       <section className="py-16 bg-[#FFF9F0]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <Sparkles className="w-10 h-10 text-[#E8860D] mx-auto mb-4" />
+          <Sparkles className="w-10 h-10 text-site-clay-text mx-auto mb-4" />
           <h2 className={`text-2xl sm:text-3xl font-semibold text-[#1a1a1a] mb-3 ${SERIF_CLASS}`}>
             After the test
           </h2>

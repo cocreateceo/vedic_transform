@@ -75,7 +75,7 @@ export default function ContactPage() {
                   <h3 className="text-[#1a1a1a] font-semibold">Email</h3>
                 </div>
                 <p className="text-[#64748b] text-sm">
-                  <a href="mailto:support@10xvedic.com" className="text-[#E8860D] hover:text-[#FF9933] transition-colors">
+                  <a href="mailto:support@10xvedic.com" className="text-site-clay-text hover:text-[#FF9933] transition-colors">
                     support@10xvedic.com
                   </a>
                 </p>

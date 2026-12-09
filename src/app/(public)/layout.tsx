@@ -1,12 +1,5 @@
-import { PublicNavbar } from "@/components/layout/public-navbar";
-import { PublicFooter } from "@/components/layout/public-footer";
+import { SiteShell } from "@/components/site/site-shell";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-screen bg-[#FFFEF5]">
-      <PublicNavbar />
-      <main>{children}</main>
-      <PublicFooter />
-    </div>
-  );
+  return <SiteShell>{children}</SiteShell>;
 }

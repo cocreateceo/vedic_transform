@@ -116,7 +116,7 @@ export default function HowItWorksPage() {
       <section className="py-20 bg-[#FFFEF5]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className={`text-3xl sm:text-4xl font-semibold text-center mb-4 text-[#1a1a1a] ${SERIF_CLASS}`}>
-            The <span className="text-[#E8860D]">5 Steps</span>
+            The <span className="text-site-clay-text">5 Steps</span>
           </h2>
           <p className="text-center text-[#64748b] mb-14 max-w-xl mx-auto">
             Your roadmap from day one to transformation complete
@@ -159,7 +159,7 @@ export default function HowItWorksPage() {
       <section className="py-20 bg-[#FFF9F0]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className={`text-3xl sm:text-4xl font-semibold text-center mb-4 text-[#1a1a1a] ${SERIF_CLASS}`}>
-            A Day in Your <span className="text-[#E8860D]">Journey</span>
+            A Day in Your <span className="text-site-clay-text">Journey</span>
           </h2>
           <p className="text-center text-[#64748b] mb-14 max-w-xl mx-auto">
             A typical day of Vedic transformation practice
@@ -178,7 +178,7 @@ export default function HowItWorksPage() {
                       <IconComp className="w-5 h-5 text-orange-400" />
                     </div>
                     <div>
-                      <p className="text-[#E8860D] text-sm font-medium">
+                      <p className="text-site-clay-text text-sm font-medium">
                         {item.time}
                       </p>
                       <p className="text-[#1a1a1a] font-semibold">{item.activity}</p>
@@ -196,7 +196,7 @@ export default function HowItWorksPage() {
       <section className="py-20 bg-[#FFFEF5]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className={`text-3xl sm:text-4xl font-semibold text-center mb-4 text-[#1a1a1a] ${SERIF_CLASS}`}>
-            The <span className="text-[#E8860D]">Three Dimensions</span>
+            The <span className="text-site-clay-text">Three Dimensions</span>
           </h2>
           <p className="text-center text-[#64748b] mb-14 max-w-xl mx-auto">
             Body, Mind, and Spirit — the pillars of holistic transformation
@@ -214,14 +214,14 @@ export default function HowItWorksPage() {
               {
                 title: "Mind",
                 pillars: mindPillars,
-                color: "text-[#E8860D]",
+                color: "text-site-clay-text",
                 border: "border-orange-500/20",
                 iconBg: "bg-orange-500/15",
               },
               {
                 title: "Spirit",
                 pillars: spiritPillars,
-                color: "text-amber-600",
+                color: "text-amber-800",
                 border: "border-amber-500/20",
                 iconBg: "bg-amber-500/15",
               },
@@ -269,7 +269,7 @@ export default function HowItWorksPage() {
       <section className="py-20 bg-[#FFF9F0]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className={`text-3xl sm:text-4xl font-semibold mb-4 text-[#1a1a1a] ${SERIF_CLASS}`}>
-            What You <span className="text-[#E8860D]">Need</span>
+            What You <span className="text-site-clay-text">Need</span>
           </h2>
           <p className="text-[#64748b] mb-10 max-w-xl mx-auto">
             The journey is simple. The commitment is what matters.
@@ -282,7 +282,7 @@ export default function HowItWorksPage() {
               { value: "Consistency", label: "Commitment" },
             ].map((req) => (
               <div key={req.label} className="text-center">
-                <p className="text-2xl font-bold text-[#E8860D]">
+                <p className="text-2xl font-bold text-site-clay-text">
                   {req.value}
                 </p>
                 <p className="text-sm text-[#64748b] mt-1">{req.label}</p>

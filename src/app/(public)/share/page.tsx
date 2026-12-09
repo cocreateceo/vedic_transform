@@ -60,10 +60,10 @@ export default async function SharePage({
 
   return (
     <main className="mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-4 py-16 text-center">
-      <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#E8860D]">
+      <div className="text-xs font-bold uppercase tracking-[0.2em] text-site-clay-text">
         10X VEDIC TRANSFORM
       </div>
-      <div className={`mt-6 text-7xl font-semibold text-[#E8860D] sm:text-8xl ${SERIF_CLASS}`}>
+      <div className={`mt-6 text-7xl font-semibold text-site-clay-text sm:text-8xl ${SERIF_CLASS}`}>
         {big}
       </div>
       <div className="mt-1 text-2xl font-bold text-[#1a1a1a] sm:text-3xl">
@@ -88,7 +88,7 @@ export default async function SharePage({
           </Link>
           <Link
             href="/dosha-test"
-            className="rounded-xl border border-[#FF9933]/40 px-6 py-3 font-semibold text-[#E8860D] transition hover:bg-[#FFF9F0] hover:text-[#FF9933]"
+            className="rounded-xl border border-[#FF9933]/40 px-6 py-3 font-semibold text-site-clay-text transition hover:bg-[#FFF9F0] hover:text-[#FF9933]"
           >
             Take the free dosha test
           </Link>

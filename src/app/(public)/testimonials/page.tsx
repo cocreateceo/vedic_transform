@@ -72,7 +72,7 @@ export default function TestimonialsPage() {
                   {t.topPillars.map((pillar) => (
                     <span
                       key={pillar}
-                      className="text-xs px-2.5 py-1 rounded-full bg-orange-500/10 text-[#E8860D] border border-orange-500/20"
+                      className="text-xs px-2.5 py-1 rounded-full bg-orange-500/10 text-site-clay-text border border-orange-500/20"
                     >
                       {formatPillarName(pillar)}
                     </span>

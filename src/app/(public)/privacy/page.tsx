@@ -143,7 +143,7 @@ export default function PrivacyPage() {
                   If you have any questions or concerns about this Privacy Policy or our data practices, please contact us at:
                 </p>
                 <p className="mt-3">
-                  <a href="mailto:support@10xvedic.com" className="text-[#E8860D] hover:text-[#FF9933] transition-colors">
+                  <a href="mailto:support@10xvedic.com" className="text-site-clay-text hover:text-[#FF9933] transition-colors">
                     support@10xvedic.com
                   </a>
                 </p>

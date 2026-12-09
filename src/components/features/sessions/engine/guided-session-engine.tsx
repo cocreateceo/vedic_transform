@@ -127,6 +127,7 @@ export function GuidedSessionEngine({
   intro,
   stepRenderers,
   prepareExtras,
+  guest,
 }: {
   definition: SessionDefinition;
   intro: SessionIntroContent;
@@ -134,6 +135,10 @@ export function GuidedSessionEngine({
   /** Extra controls on the preparing screen (pattern pickers, guidance
    *  levels, safety copy) between duration choice and the mood check. */
   prepareExtras?: ReactNode;
+  /** Signed-out sample run (public /practice pages). Nothing is sent to the
+   *  API and nothing is stored; completion shows an invitation to create an
+   *  account instead of a recorded check-in. */
+  guest?: { signupHref: string; signinHref: string };
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [variantId, setVariantId] = useState(definition.defaultDurationId);
@@ -603,6 +608,11 @@ export function GuidedSessionEngine({
 
   const sealSession = useCallback(async (withJournal = true) => {
     if (sealed || sealState === "sealing") return;
+    if (guest) {
+      // Sample run: there is no account to record it against.
+      setPhase("completed");
+      return;
+    }
     setSealState("sealing");
 
     // Only COMMITTED values from completed (never skipped) steps are
@@ -751,7 +761,7 @@ export function GuidedSessionEngine({
     // Journal write succeeded — only now does the scoped draft go away.
     clearStoredRun();
     setPhase("completed");
-  }, [steps, completedIds, committedValues, definition.pillarSlug, moodBefore, moodAfter, sealed, sealState, clearStoredRun, persistRun, variant.id]);
+  }, [steps, completedIds, committedValues, definition.pillarSlug, moodBefore, moodAfter, sealed, sealState, clearStoredRun, persistRun, variant.id, guest]);
 
   // â”€â”€ Phase rail â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const resolvedSections = useMemo(
@@ -1017,7 +1027,9 @@ export function GuidedSessionEngine({
                   ? "Retry"
                   : sealState === "conflict"
                     ? "Try Again"
-                    : (definition.sealLabel ?? "Seal this session")}
+                    : guest
+                      ? "Finish practice"
+                      : (definition.sealLabel ?? "Seal this session")}
             </Button>
             {definition.completeWithoutSaveLabel && sealState === "idle" && (
               <button
@@ -1058,8 +1070,32 @@ export function GuidedSessionEngine({
                 Already checked in today — this practice is recorded.
               </p>
             )}
-            {definition.pillarSlug && (
-              <NextPracticeCta justCompletedPillarSlug={definition.pillarSlug} />
+            {guest ? (
+              <div
+                className="w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-6 text-center"
+                data-testid="guest-receipt"
+              >
+                <p className={cn("text-base font-semibold", tPrimary)}>
+                  This sample practice was not saved.
+                </p>
+                <p className={cn("mt-2 text-sm leading-relaxed", tSecondary)}>
+                  Create a free account to record each practice, keep your
+                  streak and follow a daily plan across the 48-day Mandala.
+                </p>
+                <a href={guest.signupHref} className="site-btn site-btn-primary mt-5 w-full">
+                  Create my free account
+                </a>
+                <p className={cn("mt-3 text-sm", tSecondary)}>
+                  Already a member?{" "}
+                  <a href={guest.signinHref} className="font-semibold underline underline-offset-4">
+                    Sign in
+                  </a>
+                </p>
+              </div>
+            ) : (
+              definition.pillarSlug && (
+                <NextPracticeCta justCompletedPillarSlug={definition.pillarSlug} />
+              )
             )}
             <Button
               variant="outline"

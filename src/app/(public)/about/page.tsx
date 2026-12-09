@@ -97,7 +97,7 @@ export default function AboutPage() {
       <section className="py-20 bg-[#FFF9F0]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className={`text-3xl sm:text-4xl font-semibold text-center mb-4 text-[#1a1a1a] ${SERIF_CLASS}`}>
-            The <span className="text-[#E8860D]">Science</span> Behind 48 Days
+            The <span className="text-site-clay-text">Science</span> Behind 48 Days
           </h2>
           <p className="text-center text-[#64748b] mb-14 max-w-xl mx-auto">
             Why the Mandala cycle is the ideal framework for transformation
@@ -152,7 +152,7 @@ export default function AboutPage() {
                 title: "Spirit",
                 count: spiritPillars.length,
                 pillars: spiritPillars,
-                color: "text-amber-600",
+                color: "text-amber-800",
                 bg: "bg-amber-500/15",
                 border: "border-amber-500/20",
               },
@@ -185,7 +185,7 @@ export default function AboutPage() {
       <section className="py-20 bg-[#FFFEF5]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className={`text-3xl sm:text-4xl font-semibold text-center mb-14 text-[#1a1a1a] ${SERIF_CLASS}`}>
-            Meet the <span className="text-[#E8860D]">Founder</span>
+            Meet the <span className="text-site-clay-text">Founder</span>
           </h2>
 
           <div className="p-8 rounded-2xl bg-white border border-[#FF9933]/20 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-8">
@@ -196,7 +196,7 @@ export default function AboutPage() {
             {/* Info */}
             <div>
               <h3 className="text-xl font-bold text-[#1a1a1a]">{founder.name}</h3>
-              <p className="text-[#E8860D] font-medium mb-4">{founder.role}</p>
+              <p className="text-site-clay-text font-medium mb-4">{founder.role}</p>
               <p className="text-[#64748b] leading-relaxed">{founder.bio}</p>
             </div>
           </div>

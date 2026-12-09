@@ -13,7 +13,7 @@ export function generateStaticParams() {
 const categoryColors: Record<string, { bg: string; text: string }> = {
   body: { bg: "bg-red-500/10", text: "text-red-600" },
   mind: { bg: "bg-purple-500/10", text: "text-purple-600" },
-  spirit: { bg: "bg-amber-500/10", text: "text-amber-600" },
+  spirit: { bg: "bg-amber-500/10", text: "text-amber-800" },
   science: { bg: "bg-blue-500/10", text: "text-blue-600" },
   lifestyle: { bg: "bg-green-500/10", text: "text-green-600" },
 };
@@ -114,7 +114,7 @@ export default async function BlogPostPage({
             className="prose prose-lg max-w-none
               prose-p:text-[#374151] prose-p:leading-relaxed prose-p:mb-6
               prose-headings:text-[#1a1a1a] prose-headings:font-semibold
-              prose-a:text-[#E8860D] prose-a:font-medium prose-a:underline prose-a:decoration-[#E8860D]/40 prose-a:underline-offset-4 prose-a:hover:text-[#FF9933] prose-a:hover:decoration-[#FF9933]
+              prose-a:text-site-clay-text prose-a:font-medium prose-a:underline prose-a:decoration-[#E8860D]/40 prose-a:underline-offset-4 prose-a:hover:text-site-clay-dark prose-a:hover:decoration-[#FF9933]
               prose-strong:text-[#1a1a1a]"
             dangerouslySetInnerHTML={{ __html: post.content }}
           />
@@ -126,7 +126,7 @@ export default async function BlogPostPage({
         <section className="py-16 bg-[#FFF9F0]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <h2 className={`text-2xl sm:text-3xl font-semibold text-[#1a1a1a] mb-8 text-center ${SERIF_CLASS}`}>
-              Related <span className="text-[#E8860D]">Articles</span>
+              Related <span className="text-site-clay-text">Articles</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {related.map((rp) => {
@@ -139,7 +139,7 @@ export default async function BlogPostPage({
                       >
                         {rp.category.charAt(0).toUpperCase() + rp.category.slice(1)}
                       </span>
-                      <h3 className="text-[#1a1a1a] font-semibold mb-2 group-hover:text-[#E8860D] transition-colors line-clamp-2">
+                      <h3 className="text-[#1a1a1a] font-semibold mb-2 group-hover:text-site-clay-text transition-colors line-clamp-2">
                         {rp.title}
                       </h3>
                       <p className="text-sm text-[#64748b] leading-relaxed line-clamp-2 mb-3">

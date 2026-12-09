@@ -10,10 +10,16 @@ export function NewsletterSignup({
   source,
   compact = false,
   variant = "dark",
+  title = "The Weekly Sankalpa",
+  blurb = "One letter a week — a practice, a verse, and the science behind it.",
+  successText = "You're in. One quiet letter a week — wisdom, no noise.",
 }: {
-  source: "footer" | "blog" | "landing";
+  source: "footer" | "blog" | "landing" | "events";
   compact?: boolean;
   variant?: "dark" | "light";
+  title?: string;
+  blurb?: string;
+  successText?: string;
 }) {
   const onLight = variant === "light";
   const [email, setEmail] = useState("");
@@ -47,7 +53,7 @@ export function NewsletterSignup({
           <Check className="w-4 h-4 text-green-400" />
         </span>
         <p className={`text-sm ${onLight ? "text-[#64748b]" : "text-[#94a3b8]"}`}>
-          You&apos;re in. One quiet letter a week — wisdom, no noise.
+          {successText}
         </p>
       </div>
     );
@@ -59,10 +65,10 @@ export function NewsletterSignup({
         <div className="mb-3">
           <h3 className={`text-sm font-semibold flex items-center gap-2 ${onLight ? "text-[#1a1a1a]" : "text-white"}`}>
             <Mail className="w-4 h-4 text-orange-400" />
-            The Weekly Sankalpa
+            {title}
           </h3>
           <p className={`mt-1 text-sm ${onLight ? "text-[#64748b]" : "text-[#94a3b8]"}`}>
-            One letter a week — a practice, a verse, and the science behind it.
+            {blurb}
           </p>
         </div>
       )}

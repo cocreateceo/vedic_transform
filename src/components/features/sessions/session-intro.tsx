@@ -147,7 +147,7 @@ export function SessionIntro({
       <p
         className={cn(
           "text-[11px] font-semibold uppercase tracking-[0.22em]",
-          light ? "text-amber-200/85" : "text-[#B8860B]",
+          light ? "text-amber-200/85" : "text-[#8a5d0a]",
         )}
       >
         {eyebrow}

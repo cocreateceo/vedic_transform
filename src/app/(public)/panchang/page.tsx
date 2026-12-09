@@ -48,16 +48,16 @@ export default function PanchangPage() {
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-12 text-[#1a1a1a]">
-      <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#E8860D]">
+      <div className="text-xs font-bold uppercase tracking-[0.2em] text-site-clay-text">
         PANCHANG · पञ्चाङ्ग
       </div>
       <h1 className={`mt-2 text-3xl font-semibold text-[#1a1a1a] ${SERIF_CLASS}`}>Today&apos;s Panchang</h1>
-      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#64748b]">
+      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-site-mute">
         <span>{DELHI.name}</span>
         <span>·</span>
         <span>{dateLabel}</span>
         <span className="inline-flex items-center gap-1">
-          <Sunrise className="h-4 w-4 text-[#E8860D]" /> {sunriseLabel}
+          <Sunrise className="h-4 w-4 text-site-clay-text" /> {sunriseLabel}
         </span>
       </p>
 
@@ -66,14 +66,14 @@ export default function PanchangPage() {
           const Icon = r.icon;
           return (
             <div key={r.label} className="flex items-center justify-between px-5 py-4">
-              <span className="flex items-center gap-3 text-sm text-[#64748b]">
-                <Icon className="h-4 w-4 text-[#E8860D]" />
+              <span className="flex items-center gap-3 text-sm text-site-mute">
+                <Icon className="h-4 w-4 text-site-clay-text" />
                 {r.label}
               </span>
               <span className="text-right">
                 <span className="font-semibold text-[#1a1a1a]">{r.value}</span>
                 {r.sub && (
-                  <span className="block text-xs text-[#64748b]">{r.sub}</span>
+                  <span className="block text-xs text-site-mute">{r.sub}</span>
                 )}
               </span>
             </div>
@@ -81,7 +81,7 @@ export default function PanchangPage() {
         })}
       </div>
 
-      <p className="mt-4 text-xs text-[#64748b]">
+      <p className="mt-4 text-xs text-site-mute">
         Computed at {DELHI.name} sunrise with the Lahiri (Chitrapaksha) ayanamsha
         ({p.ayanamsha.toFixed(3)}°). Tithi and karana derive from the Moon–Sun
         elongation; nakshatra and yoga from sidereal longitudes.

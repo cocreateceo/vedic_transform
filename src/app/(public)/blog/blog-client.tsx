@@ -21,7 +21,7 @@ const categories = [
 const categoryColors: Record<string, { bg: string; text: string; thumbnail: string }> = {
   body: { bg: "bg-red-500/10", text: "text-red-600", thumbnail: "from-red-900/60 to-red-800/30" },
   mind: { bg: "bg-purple-500/10", text: "text-purple-600", thumbnail: "from-purple-900/60 to-purple-800/30" },
-  spirit: { bg: "bg-amber-500/10", text: "text-amber-600", thumbnail: "from-amber-900/60 to-amber-800/30" },
+  spirit: { bg: "bg-amber-500/10", text: "text-amber-800", thumbnail: "from-amber-900/60 to-amber-800/30" },
   science: { bg: "bg-blue-500/10", text: "text-blue-600", thumbnail: "from-blue-900/60 to-blue-800/30" },
   lifestyle: { bg: "bg-green-500/10", text: "text-green-600", thumbnail: "from-green-900/60 to-green-800/30" },
 };
@@ -66,7 +66,7 @@ function ArticleCard({ post }: { post: BlogPost }) {
             {post.category.charAt(0).toUpperCase() + post.category.slice(1)}
           </span>
 
-          <h3 className="text-[#1a1a1a] font-semibold mb-2 group-hover:text-[#E8860D] transition-colors line-clamp-2">
+          <h3 className="text-[#1a1a1a] font-semibold mb-2 group-hover:text-site-clay-text transition-colors line-clamp-2">
             {post.title}
           </h3>
 
@@ -224,7 +224,7 @@ export function BlogPageClient() {
                 }}
                 className={`text-xs px-2.5 py-1 rounded-full border transition-all cursor-pointer ${
                   activeTag === tag
-                    ? "bg-orange-500/10 text-[#E8860D] border-orange-500/40"
+                    ? "bg-orange-500/10 text-site-clay-text border-orange-500/40"
                     : "bg-white text-[#64748b] border-[#FF9933]/15 hover:text-[#1a1a1a] hover:border-[#FF9933]/40"
                 }`}
               >
@@ -259,7 +259,7 @@ export function BlogPageClient() {
                       >
                         {featured.category.charAt(0).toUpperCase() + featured.category.slice(1)}
                       </span>
-                      <h2 className={`text-2xl sm:text-3xl font-semibold text-[#1a1a1a] mb-3 group-hover:text-[#E8860D] transition-colors ${SERIF_CLASS}`}>
+                      <h2 className={`text-2xl sm:text-3xl font-semibold text-[#1a1a1a] mb-3 group-hover:text-site-clay-text transition-colors ${SERIF_CLASS}`}>
                         {featured.title}
                       </h2>
                       <p className="text-[#64748b] leading-relaxed mb-4">

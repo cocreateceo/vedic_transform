@@ -85,7 +85,7 @@ export default function TenXVedicPage() {
       <section className="py-20 bg-[#FFFEF5]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className={`text-3xl sm:text-4xl font-semibold mb-4 text-[#1a1a1a] ${SERIF_CLASS}`}>
-            Evolve in <span className="text-[#E8860D]">Five Dimensions</span>
+            Evolve in <span className="text-site-clay-text">Five Dimensions</span>
           </h2>
           <p className="text-[#64748b] max-w-2xl mx-auto mb-10">
             The course is a roadmap toward conscious living and purposeful
@@ -97,7 +97,7 @@ export default function TenXVedicPage() {
                 key={d}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#FF9933]/15 bg-[#FFF9F0] text-sm text-[#64748b]"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#E8860D]" />
+                <Sparkles className="w-3.5 h-3.5 text-site-clay-text" />
                 {d}
               </span>
             ))}
@@ -109,7 +109,7 @@ export default function TenXVedicPage() {
       <section className="py-20 bg-[#FFF9F0]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className={`text-3xl sm:text-4xl font-semibold text-center mb-10 text-[#1a1a1a] ${SERIF_CLASS}`}>
-            The <span className="text-[#E8860D]">11 Chapters</span>
+            The <span className="text-site-clay-text">11 Chapters</span>
           </h2>
           <div className="space-y-3">
             {TRAINING_CHAPTERS.map((chapter) => (

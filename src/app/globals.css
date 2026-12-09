@@ -116,7 +116,23 @@
   --color-night-light: var(--night-light);
   --color-night: var(--night-default);
   --color-night-dark: var(--night-dark);
+
+  /* Public site (2026-12 redesign kit). Fixed palette: the public pages do
+     not follow the app's light/dark/sattva theme. Text pairs meet WCAG AA:
+     ink on canvas 14.0:1, mute on canvas 5.9:1, white on clay 5.9:1. */
+  --color-site-ink: #152833;
+  --color-site-mute: #53625d;
+  --color-site-canvas: #f8f6ef;
+  --color-site-paper: #fffdf7;
+  --color-site-line: #d8d7c9;
+  --color-site-pale: #ece4d0;
+  --color-site-clay: #a74817;
+  --color-site-clay-dark: #86340f;
+  --color-site-clay-text: #8a3917;
+  --color-site-navy: #142832;
+  --color-site-cream: #fff4df;
 }
+
 
 @media (prefers-color-scheme: dark) {
   :root {
@@ -417,4 +433,95 @@ html {
   height: 3px;
   background: linear-gradient(90deg, transparent, #FFD700, #FF9933, #FFD700, transparent);
   border-radius: 0 0 2px 2px;
+}
+
+/* ── Public site primitives (2026-12 redesign kit) ─────────────────── */
+@layer components {
+  .site-wrap {
+    width: min(1220px, calc(100% - 40px));
+    margin-inline: auto;
+  }
+  @media (min-width: 768px) {
+    .site-wrap { width: min(1220px, calc(100% - 88px)); }
+  }
+  .site-public h1,
+  .site-public h2,
+  .site-public h3 {
+    letter-spacing: -0.02em;
+  }
+  .site-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.65rem 1.25rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    transition: background-color 0.16s, color 0.16s, transform 0.16s, border-color 0.16s;
+  }
+  .site-btn:hover { transform: translateY(-1px); }
+  .site-btn:focus-visible,
+  .site-public a:focus-visible,
+  .site-public button:focus-visible,
+  .site-public summary:focus-visible {
+    outline: 3px solid #087b9d;
+    outline-offset: 3px;
+  }
+  .site-btn-primary { background: var(--color-site-clay); color: #fff; }
+  .site-btn-primary:hover { background: var(--color-site-clay-dark); }
+  .site-btn-dark { background: var(--color-site-navy); color: #fff; }
+  .site-btn-dark:hover { background: #0b1a21; }
+  .site-btn-light { background: var(--color-site-cream); color: #202d2e; }
+  .site-btn-light:hover { background: #fff; }
+  .site-btn-ghost { color: #fff; border-color: rgba(255, 255, 255, 0.55); background: rgba(24, 37, 37, 0.3); }
+  .site-btn-ghost:hover { background: rgba(24, 37, 37, 0.55); }
+  .site-btn-outline { color: var(--color-site-ink); border-color: var(--color-site-line); background: transparent; }
+  .site-btn-outline:hover { background: var(--color-site-paper); }
+  .site-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #83401f;
+    line-height: 1.45;
+  }
+  .site-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--color-site-clay-text);
+    text-decoration: underline;
+    text-decoration-color: #c4a48a;
+    text-underline-offset: 5px;
+  }
+  .site-link:hover { text-decoration-color: currentColor; }
+  .site-display {
+    font-family: var(--font-site-serif), Georgia, serif;
+    font-weight: 400;
+    line-height: 1.06;
+    letter-spacing: -0.033em;
+  }
+}
+
+/* Public pages keep the light palette whatever theme the app is set to:
+   components shared with the app (e.g. the guided-practice player) read
+   these variables. */
+.site-public {
+  --color-bg-primary: #f8f6ef;
+  --color-bg-surface: #fffdf7;
+  --color-bg-elevated: #fffdf7;
+  --color-primary: #a74817;
+  --color-primary-hover: #86340f;
+  --color-text-primary: #152833;
+  --color-text-secondary: #53625d;
+  --color-text-muted: #5f6b66;
+  --color-border: #d8d7c9;
+  --color-card-bg: #fffdf7;
 }

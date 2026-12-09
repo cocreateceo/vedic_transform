@@ -37,6 +37,7 @@ describe("normalizeSource", () => {
     expect(normalizeSource("footer")).toBe("footer");
     expect(normalizeSource("blog")).toBe("blog");
     expect(normalizeSource("landing")).toBe("landing");
+    expect(normalizeSource("events")).toBe("events");
   });
 
   test("unknown or non-string sources collapse to 'unknown'", () => {

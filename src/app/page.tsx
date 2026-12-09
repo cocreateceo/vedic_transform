@@ -1,18 +1,23 @@
 import type { Metadata } from "next";
-import { HomePageClient } from "./home-client";
+import { SiteShell } from "@/components/site/site-shell";
+import { HomePage } from "@/components/site/home/home-page";
 
 export const metadata: Metadata = {
-  title: "10X Vedic Transform — 48-Day Journey for Body, Mind & Spirit",
+  title: "10X Vedic — a daily Vedic practice for body, mind and spirit",
   description:
-    "Transform in 48 days with 11 daily Vedic pillars — Brahma Muhurta, Pranayama, Sandhya Meditation, gratitude, sleep, and more. Free dosha assessment. Personal AI Vedic Guide.",
+    "Guided Vedic meditation, breathing, Sandhya, sleep and more across a 48-day Mandala. Try a 5-minute meditation free — no account needed.",
   openGraph: {
-    title: "10X Vedic Transform — 48-Day Journey",
+    title: "10X Vedic — make room for daily practice",
     description:
-      "A 48-day transformation program combining ancient Vedic practices with modern habit-tracking.",
+      "Guided Vedic practices for body, mind and spirit. Try a 5-minute meditation free, then follow the 48-day Mandala.",
     type: "website",
   },
 };
 
-export default function HomePage() {
-  return <HomePageClient />;
+export default function Page() {
+  return (
+    <SiteShell>
+      <HomePage />
+    </SiteShell>
+  );
 }
