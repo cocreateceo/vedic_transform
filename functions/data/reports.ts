@@ -2,6 +2,8 @@ import { Resource } from 'sst';
 import { QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { db, ok, err, CORS_HEADERS, getUserFromEvent } from '../lib/utils';
 import { TOTAL_PILLARS } from '../../shared/journey-domain/pillars';
+import { summarizeCycle } from '../../shared/journey-domain/completion';
+import { DAY_MS } from '../../shared/journey-domain/journey-day';
 import { BADGES } from '../lib/badges';
 import { analyzeInsights } from '../lib/insights';
 
@@ -58,6 +60,34 @@ export async function handler(event: any) {
       ]);
 
       const activeJourney = journeys.Items?.find((j: any) => j.isActive);
+
+      // Every cycle, newest first, with the server's certificate decision.
+      // A closed cycle is judged as of its day 49, so later check-ins (which
+      // belong to the next cycle) can never change an earned result.
+      const checkinDates: string[] = (checkins.Items || [])
+        .map((c: any) => c.checkinDate)
+        .filter(Boolean);
+      const cycles = (journeys.Items || [])
+        .filter((j: any) => j.startDate)
+        .slice()
+        .sort((a: any, b: any) => (b.startDate || '').localeCompare(a.startDate || ''))
+        .map((j: any) => {
+          const asOf = j.isActive
+            ? new Date()
+            : new Date(Date.parse(j.startDate) + 48 * DAY_MS);
+          const sum = summarizeCycle(j.startDate, checkinDates, asOf);
+          return {
+            id: j.id,
+            startDate: j.startDate,
+            lastDay: sum.lastDay,
+            isActive: !!j.isActive,
+            cycleDay: sum.cycleDay,
+            practicedDays: sum.practicedDays,
+            finished: sum.finished,
+            certificate: sum.certificate,
+          };
+        });
+      const cycle = cycles.find((c: any) => c.isActive) || null;
       const totalKarma = (karma.Items || []).reduce((sum: number, t: any) => sum + (t.points || 0), 0);
 
       // Karma earned today — separate from lifetime totalKarma. The dashboard's
@@ -253,12 +283,17 @@ export async function handler(event: any) {
 
       return ok({
         journey: activeJourney || null,
+        cycle,
+        cycles,
         journeyDay,
         currentDay,
         currentWeek,
         completionRate,
         journeyStartDate,
-        totalCheckins: checkins.Items?.length || 0,
+        // This cycle's check-ins only; earlier cycles are under Previous cycles.
+        totalCheckins: activeJourney?.startDate
+          ? checkinDates.filter((d) => d >= String(activeJourney.startDate).slice(0, 10)).length
+          : checkinDates.length,
         totalKarma,
         todayEarned,
         // Pick the most-recently-updated streak row when a user has multiple

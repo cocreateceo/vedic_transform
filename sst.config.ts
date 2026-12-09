@@ -330,6 +330,13 @@ export default $config({
       },
     });
 
+    // Live cohorts and classes behind /events. Keyed by a slug, so saving
+    // the same event again updates it rather than adding a duplicate date.
+    const liveEvents = new sst.aws.Dynamo("LiveEvents", {
+      fields: { id: "string" },
+      primaryIndex: { hashKey: "id" },
+    });
+
     // Referral attribution — code == referrer's user id; one row per signup.
     const referrals = new sst.aws.Dynamo("Referrals", {
       fields: { id: "string", referrerUserId: "string" },
@@ -445,6 +452,14 @@ export default $config({
     api.route("GET /admin/users/{userId}", {
       handler: "functions/data/admin-users.handler",
       link: adminLink,
+    });
+    // Events: public listing + calendar file; admin create-or-update.
+    for (const r of ["GET /events", "GET /events/{id}/calendar"]) {
+      api.route(r, { handler: "functions/data/live-events.handler", link: [liveEvents] });
+    }
+    api.route("POST /admin/events", {
+      handler: "functions/data/live-events.handler",
+      link: [users, jwtSecret, liveEvents],
     });
     api.route("GET /admin/class-registrations", {
       handler: "functions/data/admin-class-registrations.handler",
@@ -780,6 +795,9 @@ export default $config({
       job: {
         handler: "functions/crons/lifecycle-email.handler",
         link: [...cronLink, users, jwtSecret],
+        // SES is wired (functions/lib/email.ts). Switching EMAIL_PROVIDER to
+        // "ses" starts real lifecycle mail to every member — an owner decision.
+        permissions: [{ actions: ["ses:SendEmail", "ses:SendRawEmail"], resources: ["*"] }],
         environment: {
           EMAIL_PROVIDER: "console",
           APP_URL: "https://10x.vedics.net",

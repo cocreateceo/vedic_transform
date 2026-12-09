@@ -1,5 +1,6 @@
 import { Resource } from 'sst';
-import { QueryCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
+import { QueryCommand, PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { canStartNewCycle } from '../../shared/journey-domain/completion';
 import { db, ok, err, CORS_HEADERS, getUserFromEvent, generateId } from '../lib/utils';
 import { emit, EventType } from '../lib/events';
 
@@ -34,9 +35,27 @@ export async function handler(event: any) {
     }));
 
     const activeJourney = existing.Items?.find((j: any) => j.isActive);
-    if (activeJourney) return err(409, 'You already have an active journey');
-
     const now = new Date();
+    let action = 'start';
+    try { action = JSON.parse(event.body || '{}').action || 'start'; } catch { /* default */ }
+
+    if (activeJourney) {
+      // "Start another Mandala": only a finished cycle (day 49+) may be
+      // closed, and closing keeps the row — its check-ins, reports and
+      // certificate stay readable under Previous cycles.
+      if (action !== 'new-cycle') return err(409, 'You already have an active journey');
+      if (!canStartNewCycle(activeJourney as { startDate: string }, now)) {
+        return err(409, 'Your current cycle is still running. A new one can start after day 48.');
+      }
+      await db.send(new UpdateCommand({
+        TableName: Resource.Journeys.name,
+        Key: { id: activeJourney.id },
+        UpdateExpression: 'SET isActive = :f, completedAt = :now, updatedAt = :now',
+        ConditionExpression: 'isActive = :t',
+        ExpressionAttributeValues: { ':f': false, ':t': true, ':now': now.toISOString() },
+      }));
+    }
+
     const endDate = new Date(now);
     endDate.setDate(endDate.getDate() + 48);
 

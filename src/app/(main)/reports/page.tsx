@@ -40,6 +40,7 @@ export default function ReportsPage() {
       }}
       journeyStartDate={data.journeyStartDate || new Date().toISOString()}
       userName={user?.name || "Journey Traveler"}
+      cycles={data.cycles || []}
     />
   );
 }

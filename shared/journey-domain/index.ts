@@ -4,3 +4,4 @@ export * from "./pillars";
 export * from "./activities";
 export * from "./occurrence";
 export * from "./curriculum";
+export * from "./completion";

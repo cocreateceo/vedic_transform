@@ -9,11 +9,13 @@ interface JourneyCertificateProps {
   endDate: Date;
   totalKarma: number;
   completionRate: number;
+  /** When given, the certificate states the practice it certifies. */
+  practicedDays?: number;
   topPillar?: string;
 }
 
 export const JourneyCertificate = forwardRef<HTMLDivElement, JourneyCertificateProps>(
-  ({ userName, startDate, endDate, totalKarma, completionRate, topPillar }, ref) => {
+  ({ userName, startDate, endDate, totalKarma, completionRate, practicedDays, topPillar }, ref) => {
     const formatDate = (date: Date) => {
       return new Date(date).toLocaleDateString("en-US", {
         year: "numeric",
@@ -75,8 +77,12 @@ export const JourneyCertificate = forwardRef<HTMLDivElement, JourneyCertificateP
                 <div className="flex justify-center mb-2">
                   <Award className="w-6 h-6 text-green-500" />
                 </div>
-                <p className="text-2xl font-bold text-green-700">{completionRate}%</p>
-                <p className="text-xs text-gray-500">Completion</p>
+                <p className="text-2xl font-bold text-green-700">
+                  {practicedDays !== undefined ? `${practicedDays}/48` : `${completionRate}%`}
+                </p>
+                <p className="text-xs text-gray-600">
+                  {practicedDays !== undefined ? "Days practiced" : "Completion"}
+                </p>
               </div>
               <div className="text-center">
                 <div className="flex justify-center mb-2">
@@ -111,7 +117,7 @@ export const JourneyCertificate = forwardRef<HTMLDivElement, JourneyCertificateP
                 transformation becomes inevitable.&rdquo;
               </p>
               <p className="text-xs text-gray-400">
-                10X Vedic Transformation • www.10xvedic.com
+                10X Vedic Transformation • 10x.vedics.net
               </p>
             </div>
           </div>

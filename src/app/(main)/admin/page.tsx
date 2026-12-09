@@ -97,6 +97,18 @@ export default function AdminUsersPage() {
         </CardContent>
       </Card>
 
+      <Link href="/admin/events" className="block">
+        <Card className="hover:shadow-md transition-shadow">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div>
+              <p className="font-medium text-[var(--color-text-primary)]">Events</p>
+              <p className="text-xs text-gray-600">Add or update live cohorts and classes on /events</p>
+            </div>
+            <ChevronRight className="w-5 h-5 text-gray-400 shrink-0" />
+          </CardContent>
+        </Card>
+      </Link>
+
       <Link href="/admin/class-registrations" className="block">
         <Card className="hover:shadow-md transition-shadow">
           <CardContent className="p-4 flex items-center justify-between">

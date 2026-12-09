@@ -18,6 +18,7 @@ import { MilestoneCelebration } from "@/components/features/dashboard/milestone-
 import { CohortBanner } from "@/components/features/dashboard/cohort-banner";
 import { TodaysTeachingCard } from "@/components/features/dashboard/todays-teaching-card";
 import { StartToday } from "@/components/features/dashboard/start-today";
+import { StartNewCycleButton } from "@/components/features/reports/start-new-cycle";
 import { isDemoMode } from "@/lib/demo-mode";
 import { PILLARS } from "@/constants/pillars";
 import { Card, CardContent } from "@/components/ui/card";
@@ -39,6 +40,8 @@ export default function DashboardPage() {
   const [totalKarma, setTotalKarma] = useState(0);
   const [todayEarned, setTodayEarned] = useState(0);
   const [currentDay, setCurrentDay] = useState(0);
+  // Uncapped: 49+ means the cycle has finished (currentDay stops at 48).
+  const [cycleDay, setCycleDay] = useState(0);
   const [completedDays, setCompletedDays] = useState<number[]>([]);
   const [allCheckins, setAllCheckins] = useState<unknown[]>([]);
   const [moodLogs, setMoodLogs] = useState<unknown[]>([]);
@@ -72,6 +75,7 @@ export default function DashboardPage() {
 
           const startDate: string = journeyData.journey.startDate;
           setCurrentDay(displayJourneyDay(startDate, new Date()));
+          setCycleDay(journeyDayFor(startDate, new Date()));
 
           // Derive the set of day numbers (1..48) that have ANY check-in.
           // Each check-in row has a checkinDate (YYYY-MM-DD); convert that
@@ -176,7 +180,7 @@ export default function DashboardPage() {
       <MilestoneCelebration currentDay={currentDay} />
       {/* Welcome banner — left: phase + day narrative; right: mandala ring */}
       {(() => {
-        const phase = getJourneyPhase(currentDay);
+        const phase = getJourneyPhase(cycleDay > 48 ? cycleDay : currentDay);
         const hour = new Date().getHours();
         const greet =
           hour < 5 ? "Pre-dawn blessings"
@@ -209,8 +213,14 @@ export default function DashboardPage() {
                   <>
                     <h1 className="text-2xl font-bold mt-1">Mandala complete</h1>
                     <p className="text-amber-100 mt-2">
-                      You walked all 48 days. Reflect or begin a new cycle.
+                      You walked all 48 days. Review this cycle, then begin the next one.
                     </p>
+                    <div className="mt-4 flex flex-wrap items-start gap-3" data-testid="cycle-finished">
+                      <StartNewCycleButton className="site-btn site-btn-light" />
+                      <Link href="/reports/" className="site-btn site-btn-ghost">
+                        View journey report
+                      </Link>
+                    </div>
                   </>
                 ) : (
                   <>

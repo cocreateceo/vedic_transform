@@ -3,9 +3,10 @@
 // default "console" adapter just logs — so the whole pipeline (decision →
 // render → send → dedup) is deployable and testable without an account.
 //
-// To go live: set EMAIL_PROVIDER=ses (and EMAIL_FROM) on the cron, then fill in
-// `sendViaSes` below (install @aws-sdk/client-ses and link an SES identity in
-// sst.config.ts). A Resend/Postmark adapter would slot in the same switch.
+// To go live: set EMAIL_PROVIDER=ses on the cron (sst.config.ts). The SES
+// adapter below is wired and the cron has ses:SendEmail permission.
+
+import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 
 export interface OutboundEmail {
   to: string;
@@ -27,17 +28,29 @@ function sendViaConsole(email: OutboundEmail): boolean {
 }
 
 /**
- * Stub. Intentionally not importing @aws-sdk/client-ses so the build stays
- * green without the dependency. Wire this when SES is provisioned:
- *   const ses = new SESv2Client({});
- *   await ses.send(new SendEmailCommand({ FromEmailAddress: process.env.EMAIL_FROM, ... }));
+ * Amazon SES v2 — the sender the other cocreateidea products in this AWS
+ * account use (Vedic Astro sends from noreply@cocreateidea.com, a verified
+ * identity with production access). EMAIL_FROM overrides the address.
  */
+let ses: SESv2Client | null = null;
 async function sendViaSes(email: OutboundEmail): Promise<boolean> {
-  console.error(
-    `[email:ses] NOT WIRED — would send to ${email.to} (${email.subject}). ` +
-      "Implement sendViaSes() and set EMAIL_FROM.",
+  ses ??= new SESv2Client({});
+  await ses.send(
+    new SendEmailCommand({
+      FromEmailAddress: process.env.EMAIL_FROM || "10X Vedic <noreply@cocreateidea.com>",
+      Destination: { ToAddresses: [email.to] },
+      Content: {
+        Simple: {
+          Subject: { Data: email.subject, Charset: "UTF-8" },
+          Body: {
+            Html: { Data: email.html, Charset: "UTF-8" },
+            Text: { Data: email.text, Charset: "UTF-8" },
+          },
+        },
+      },
+    }),
   );
-  return false;
+  return true;
 }
 
 /**

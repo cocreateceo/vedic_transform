@@ -90,7 +90,7 @@ export function ReportCard({
             <div>
               <CardTitle className="text-sm sm:text-base">{title}</CardTitle>
               {date && (
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-gray-600">
                   {new Date(date).toLocaleDateString("en-US", {
                     month: "short",
                     day: "numeric",
@@ -113,7 +113,7 @@ export function ReportCard({
                 className="text-center p-2 rounded-lg bg-gray-50"
               >
                 <p className="text-lg font-bold text-gray-900">{stat.value}</p>
-                <p className="text-xs text-gray-500">{stat.label}</p>
+                <p className="text-xs text-gray-600">{stat.label}</p>
               </div>
             ))}
           </div>

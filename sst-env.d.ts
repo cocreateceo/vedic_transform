@@ -82,6 +82,10 @@ declare module "sst" {
       "name": string
       "type": "sst.aws.Dynamo"
     }
+    "LiveEvents": {
+      "name": string
+      "type": "sst.aws.Dynamo"
+    }
     "Manifestations": {
       "name": string
       "type": "sst.aws.Dynamo"

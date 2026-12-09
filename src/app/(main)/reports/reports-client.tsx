@@ -1,11 +1,8 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { apiFetch } from "@/lib/api";
-import { ReportCard, JourneyCertificate } from "@/components/features/reports";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Download, Printer, FileText } from "lucide-react";
+import { useState } from "react";
+import { ReportCard, CycleCertificates, type CycleView } from "@/components/features/reports";
+import { FileText } from "lucide-react";
 import { ShareButton } from "@/components/ui/share-button";
 
 interface ReportsPageClientProps {
@@ -21,6 +18,7 @@ interface ReportsPageClientProps {
   };
   journeyStartDate: Date;
   userName: string;
+  cycles: CycleView[];
 }
 
 export function ReportsPageClient({
@@ -30,12 +28,14 @@ export function ReportsPageClient({
   stats,
   journeyStartDate,
   userName,
+  cycles,
 }: ReportsPageClientProps) {
   const [isGenerating, setIsGenerating] = useState(false);
-  const certificateRef = useRef<HTMLDivElement>(null);
+  const [csvFailed, setCsvFailed] = useState(false);
 
   const handleDownloadCSV = async () => {
     setIsGenerating(true);
+    setCsvFailed(false);
     try {
       const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
       const token = localStorage.getItem("vedic-token");
@@ -52,31 +52,18 @@ export function ReportsPageClient({
         a.click();
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
+      } else {
+        setCsvFailed(true);
       }
     } catch (error) {
       console.error("Failed to download CSV:", error);
+      setCsvFailed(true);
     } finally {
       setIsGenerating(false);
     }
   };
 
   const handlePrint = () => {
-    window.print();
-  };
-
-  const handlePrintCertificate = () => {
-    // Use a print-scoped stylesheet on the *current* document rather than
-    // re-rendering the certificate in a new window with an outdated Tailwind
-    // CDN. The class on <body> + the @media print rules below hide everything
-    // except the .cert-print-area wrapper, so all the certificate's existing
-    // Tailwind classes keep rendering correctly.
-    if (typeof window === "undefined") return;
-    document.body.classList.add("printing-cert");
-    const cleanup = () => {
-      document.body.classList.remove("printing-cert");
-      window.removeEventListener("afterprint", cleanup);
-    };
-    window.addEventListener("afterprint", cleanup);
     window.print();
   };
 
@@ -94,8 +81,6 @@ export function ReportsPageClient({
     );
   }
 
-  const endDate = new Date(journeyStartDate);
-  endDate.setDate(endDate.getDate() + 48);
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
@@ -174,66 +159,14 @@ export function ReportsPageClient({
         </div>
       </div>
 
-      {/* Certificate Section */}
-      {currentDay >= 48 && (
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">
-                  Journey Completion Certificate
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Congratulations on completing your 48-day transformation!
-                </p>
-              </div>
-              <Button onClick={handlePrintCertificate}>
-                <Printer className="w-4 h-4 mr-2" />
-                Print Certificate
-              </Button>
-            </div>
-
-            <div ref={certificateRef} className="cert-print-area">
-              <JourneyCertificate
-                userName={userName}
-                startDate={journeyStartDate}
-                endDate={endDate}
-                totalKarma={stats.totalKarma}
-                completionRate={stats.completionRate}
-              />
-            </div>
-          </CardContent>
-        </Card>
+      {csvFailed && (
+        <p role="alert" className="text-sm text-red-700">
+          The CSV couldn&apos;t be downloaded. Check your connection and try again.
+        </p>
       )}
 
-      {/* Preview Certificate (for users who haven't completed) */}
-      {currentDay < 48 && (
-        <Card className="opacity-75">
-          <CardContent className="p-6">
-            <div className="text-center mb-4">
-              <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">
-                Journey Completion Certificate
-              </h3>
-              <p className="text-sm text-gray-500">
-                Complete your 48-day journey to unlock your certificate
-              </p>
-              <p className="text-amber-600 font-medium mt-2">
-                {48 - currentDay} days remaining
-              </p>
-            </div>
-
-            <div className="filter blur-sm pointer-events-none">
-              <JourneyCertificate
-                userName={userName}
-                startDate={journeyStartDate}
-                endDate={endDate}
-                totalKarma={stats.totalKarma}
-                completionRate={stats.completionRate}
-              />
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      {/* Certificate + cycles — eligibility is the server's decision. */}
+      <CycleCertificates cycles={cycles} userName={userName} totalKarma={stats.totalKarma} />
     </div>
   );
 }
