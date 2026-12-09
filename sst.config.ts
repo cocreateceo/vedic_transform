@@ -807,6 +807,11 @@ export default $config({
       : undefined;
 
     const site = new sst.aws.Nextjs("VedicTransformSite", {
+      // OpenNext refuses Next 15.x after its support window closed. Prod
+      // already runs 15.5; this keeps deploys working until the Next 16
+      // upgrade. Remove the flag as part of that upgrade.
+      buildCommand:
+        "npx --yes @opennextjs/aws@3.9.14 build --dangerously-use-unsupported-next-version true",
       domain: siteDomain,
       environment: {
         NEXT_PUBLIC_API_URL: api.url,

@@ -5,6 +5,7 @@ import { clearStoredRunsForScope } from "@/components/features/sessions/engine/e
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { ANON_DOSHA_KEY } from "@/lib/dosha";
+import { isDemoMode, endDemo } from "@/lib/demo-mode";
 
 async function claimAnonymousDosha(token: string) {
   if (typeof window === "undefined") return;
@@ -94,6 +95,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(savedToken);
     try { setUser(JSON.parse(savedUser)); } catch { /* ignore */ }
 
+    // Read-only demo (/demo): there is no server session to verify.
+    if (isDemoMode()) {
+      setIsLoading(false);
+      return;
+    }
+
     apiFetch("/auth/me", { token: savedToken })
       .then((data) => {
         if (data?.user) {
@@ -127,6 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (data.success) {
         setUser(data.user);
         setToken(data.token);
+        endDemo();
         localStorage.setItem("vedic-token", data.token);
         localStorage.setItem("vedic-user", JSON.stringify(data.user));
         // Match register / Google flows: a returning user who took the
@@ -161,6 +169,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (data.success) {
         setUser(data.user);
         setToken(data.token);
+        endDemo();
         localStorage.setItem("vedic-token", data.token);
         localStorage.setItem("vedic-user", JSON.stringify(data.user));
         // Consume the referral cookie so it isn't re-applied.
@@ -190,6 +199,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (data.success) {
         setUser(data.user);
         setToken(data.token);
+        endDemo();
         localStorage.setItem("vedic-token", data.token);
         localStorage.setItem("vedic-user", JSON.stringify(data.user));
 
@@ -217,6 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(null);
     localStorage.removeItem("vedic-token");
     localStorage.removeItem("vedic-user");
+    endDemo();
   };
 
   // Cross-tab auth boundary: when another tab signs out or switches

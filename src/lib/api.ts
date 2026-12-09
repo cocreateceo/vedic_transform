@@ -1,3 +1,5 @@
+import { isDemoMode } from "./demo-mode";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
 export class ApiError extends Error {
@@ -17,8 +19,10 @@ export async function apiFetch(path: string, options?: RequestInit & { token?: s
     ...(options?.headers as Record<string, string> || {}),
   };
 
+  const demo = isDemoMode();
   const savedToken = token || (typeof window !== "undefined" ? localStorage.getItem("vedic-token") : null);
-  if (savedToken) headers["Authorization"] = `Bearer ${savedToken}`;
+  // Demo sessions carry no real credential — never send the placeholder.
+  if (savedToken && !demo) headers["Authorization"] = `Bearer ${savedToken}`;
 
   const res = await fetch(`${API_URL}${path}`, { ...fetchOptions, headers });
 
@@ -32,7 +36,7 @@ export async function apiFetch(path: string, options?: RequestInit & { token?: s
   if (!res.ok) {
     // 401 → token is gone or expired. Surface a stable error so the auth
     // context can reset its state without each caller hand-checking status.
-    if (res.status === 401 && typeof window !== "undefined") {
+    if (res.status === 401 && typeof window !== "undefined" && !demo) {
       localStorage.removeItem("vedic-token");
       localStorage.removeItem("vedic-user");
     }
