@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { apiFetch } from "@/lib/api";
+import { useLoad } from "@/lib/use-load";
+import { LoadFailed, RecordsLoading } from "@/components/features/records/record-states";
 import { Award, Star, Trophy, Flame, Target, Sparkles } from "lucide-react";
 import { ShareButton } from "@/components/ui/share-button";
 import { TrophyGlyph, BadgeGlyphForCategory } from "@/components/features/daily/page-glyphs";
@@ -60,33 +61,20 @@ const CATEGORY_META: Record<
 };
 
 export default function AchievementsPage() {
-  const [badgesWithStatus, setBadgesWithStatus] = useState<BadgeWithEarned[]>([]);
-  const [totalKarma, setTotalKarma] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const { state, retry } = useLoad(async () => {
+    const res = await apiFetch("/data/achievements");
+    return {
+      badges: (res?.badges || []) as BadgeWithEarned[],
+      totalKarma: (res?.totalKarma || 0) as number,
+    };
+  });
 
-  useEffect(() => {
-    apiFetch("/data/achievements")
-      .then((res) => {
-        setBadgesWithStatus(res?.badges || []);
-        setTotalKarma(res?.totalKarma || 0);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="max-w-[1536px] mx-auto space-y-8">
-        <div className="h-8 bg-gray-200 rounded w-48 animate-pulse" />
-        <div className="h-40 bg-gray-100 rounded-2xl animate-pulse" />
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-40 bg-gray-100 rounded-2xl animate-pulse" />
-          ))}
-        </div>
-      </div>
-    );
+  if (state.status === "loading") return <RecordsLoading label="your achievements" />;
+  if (state.status === "failed") {
+    return <LoadFailed title="Achievements" what="your badges and karma" onRetry={retry} />;
   }
+  const badgesWithStatus = state.data.badges;
+  const totalKarma = state.data.totalKarma;
 
   // Group by category
   const grouped: Record<string, BadgeWithEarned[]> = {};

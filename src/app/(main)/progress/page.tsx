@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { apiFetch } from "@/lib/api";
+import { useLoad } from "@/lib/use-load";
+import { LoadFailed, NoJourneyYet, RecordsLoading } from "@/components/features/records/record-states";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PILLARS, TOTAL_JOURNEY_DAYS } from "@/constants/pillars";
-import { Award, Compass } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Award } from "lucide-react";
 import dynamic from "next/dynamic";
 // Light, recharts-free siblings — import directly (not via the barrel, which
 // would re-pull recharts into the initial bundle).
@@ -36,42 +36,13 @@ const WeeklyTrendChart = dynamic(
 );
 
 export default function ProgressPage() {
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [startingJourney, setStartingJourney] = useState(false);
+  const { state, retry } = useLoad<any>(() => apiFetch("/data/reports"));
 
-  useEffect(() => {
-    apiFetch("/data/reports")
-      .then((res) => setData(res))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
-
-  const handleStartJourney = async () => {
-    setStartingJourney(true);
-    try {
-      await apiFetch("/data/journey", {
-        method: "POST",
-        body: JSON.stringify({ action: "start" }),
-      });
-      window.location.reload();
-    } catch {
-      setStartingJourney(false);
-    }
-  };
-
-  if (loading || !data) {
-    return (
-      <div className="max-w-[1536px] mx-auto space-y-6">
-        <div className="h-8 bg-gray-200 rounded w-48 animate-pulse" />
-        <div className="h-40 bg-gray-100 rounded-2xl animate-pulse" />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="h-64 bg-gray-100 rounded-2xl animate-pulse" />
-          <div className="h-64 bg-gray-100 rounded-2xl animate-pulse" />
-        </div>
-      </div>
-    );
+  if (state.status === "loading") return <RecordsLoading label="your progress" />;
+  if (state.status === "failed" || !state.data) {
+    return <LoadFailed title="Your Progress" what="your progress" onRetry={retry} />;
   }
+  const data = state.data;
 
   const {
     journey = null,
@@ -88,39 +59,11 @@ export default function ProgressPage() {
 
   if (!journey) {
     return (
-      <div className="max-w-[1536px] mx-auto space-y-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--color-text-primary)]">Your Progress</h1>
-          <p className="text-sm sm:text-base text-gray-600 mt-1">
-            Track your transformation journey
-          </p>
-        </div>
-        <Card className="border-amber-200 bg-amber-50">
-          <CardContent className="py-6">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center flex-shrink-0">
-                <Compass className="w-6 h-6 text-white" />
-              </div>
-              <div className="flex-1">
-                <h3 className="font-semibold text-[var(--color-text-primary)]">
-                  Start your 48-day journey first
-                </h3>
-                <p className="text-sm text-gray-600 mt-1">
-                  Charts, heatmaps, and insights activate once your transformation
-                  journey has begun.
-                </p>
-                <Button
-                  className="mt-4"
-                  onClick={handleStartJourney}
-                  isLoading={startingJourney}
-                >
-                  Begin my 48-day journey
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <NoJourneyYet
+        title="Your Progress"
+        intro="Track your transformation journey"
+        unlocks="Your 48-day map, streak, pillar consistency, weekly trend and insights are drawn from the check-ins you record once the plan starts."
+      />
     );
   }
 

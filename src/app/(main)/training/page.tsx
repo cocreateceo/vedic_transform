@@ -30,7 +30,7 @@ import {
   Clock,
   ListChecks,
   Lock,
-  Mail,
+  Library,
   MessageCircleQuestion,
   Video,
 } from "lucide-react";
@@ -154,7 +154,7 @@ function PartSection({
         )}
       >
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#B8860B]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#8a5d0a]">
             Part {index + 1}
           </p>
           <h2
@@ -173,7 +173,7 @@ function PartSection({
           ) : (
             <p className="text-sm text-[var(--color-text-secondary)]">
               {chapterCount} chapters ·{" "}
-              <span className="font-semibold text-[#B8860B]">
+              <span className="font-semibold text-[#8a5d0a]">
                 View chapters
               </span>
             </p>
@@ -259,7 +259,7 @@ export default function TrainingPage() {
         />
         <div className="absolute inset-0 bg-gradient-to-br from-[#FFF9F0]/92 via-[#FFF9F0]/85 to-white/80" />
         <div className="relative z-10 p-6 sm:p-8 space-y-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#B8860B]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#8a5d0a]">
             10x Vedic · {TRAINING_CHAPTERS.length - 1} chapters + introduction
           </p>
           {/* Status and context only. The Continue action belongs to the
@@ -308,7 +308,7 @@ export default function TrainingPage() {
                 style={{ width: `${pct}%` }}
               />
             </div>
-            <p className="text-[11px] text-[#9a8259]">
+            <p className="text-[11px] text-[#6b5a3d]">
               {completedCount} of {published.length} available chapters
               completed · {TRAINING_CHAPTERS.length - published.length} more in
               writing
@@ -342,7 +342,7 @@ export default function TrainingPage() {
           {currentLink?.pillar && (
             <div className="vedic-card flex flex-wrap items-center justify-between gap-4 p-5">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#B8860B]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a5d0a]">
                   This chapter in your daily practice
                 </p>
                 <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
@@ -359,7 +359,7 @@ export default function TrainingPage() {
               {currentLink.practiceHref && (
                 <Link
                   href={currentLink.practiceHref}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#DAA520]/60 bg-[var(--color-bg-surface)] px-5 py-2.5 text-sm font-semibold text-[#B8860B] transition-colors hover:bg-amber-50"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#DAA520]/60 bg-[var(--color-bg-surface)] px-5 py-2.5 text-sm font-semibold text-[#8a5d0a] transition-colors hover:bg-amber-50"
                 >
                   Open {currentLink.practiceLabel}
                   <ArrowRight className="h-4 w-4" />
@@ -378,7 +378,7 @@ export default function TrainingPage() {
           className="vedic-card flex items-center justify-between gap-4 p-5"
         >
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#B8860B]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a5d0a]">
               All published chapters sealed
             </p>
             <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
@@ -473,13 +473,13 @@ export default function TrainingPage() {
                           />
                         </div>
                         <div className="min-w-0 space-y-1">
-                          <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--color-text-muted)]">
+                          <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--color-text-secondary)]">
                             {chapterLabel(chapter)}
                             {done && (
-                              <span className="text-[#B8860B]"> · Completed</span>
+                              <span className="text-[#8a5d0a]"> · Completed</span>
                             )}
                             {!done && isCurrent && (
-                              <span className="text-[var(--color-primary)]">
+                              <span className="text-[var(--color-accent-text)]">
                                 {" "}
                                 · Current
                               </span>
@@ -507,7 +507,7 @@ export default function TrainingPage() {
                       <Lock className="w-3 h-3" />
                     </span>
                     <div className="rounded-2xl border border-dashed border-[var(--color-border)] bg-[var(--color-card-bg)] p-4">
-                      <p className="text-[11px] font-medium uppercase tracking-wide text-[#B8860B]">
+                      <p className="text-[11px] font-medium uppercase tracking-wide text-[#8a5d0a]">
                         {partComingSoon.length}{" "}
                         {partComingSoon.length === 1 ? "chapter" : "chapters"} in
                         writing — arriving soon
@@ -545,13 +545,34 @@ export default function TrainingPage() {
 
       <LotusDivider />
 
+      {/* ————— Supporting material: one home for resources ————— */}
+      <Link
+        href="/library"
+        className="vedic-card group flex items-center justify-between gap-4 p-5 sm:p-6"
+      >
+        <div className="flex items-center gap-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-100 to-orange-100 text-[#8a5d0a]">
+            <Library className="w-5 h-5" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-base font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)] transition-colors">
+              Teaching library
+            </h2>
+            <p className="text-sm text-[var(--color-text-secondary)]">
+              Audio, articles, posters, mantras, daily wisdom and the dosha quiz.
+            </p>
+          </div>
+        </div>
+        <ArrowRight className="w-4 h-4 shrink-0 text-[var(--color-text-muted)] group-hover:text-[var(--color-primary)]" />
+      </Link>
+
       {/* ————— Achievements (real feature elsewhere in the app) ————— */}
       <Link
         href="/achievements"
         className="vedic-card group flex items-center justify-between gap-4 p-5 sm:p-6"
       >
         <div className="flex items-center gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-100 to-orange-100 text-[#B8860B]">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-100 to-orange-100 text-[#8a5d0a]">
             <Award className="w-5 h-5" />
           </span>
           <div>
@@ -570,9 +591,9 @@ export default function TrainingPage() {
       <section className="relative overflow-hidden rounded-3xl border border-[#DAA520]/40 bg-gradient-to-br from-orange-50 to-amber-50 p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2 max-w-xl">
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#B8860B]">
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a5d0a]">
               <Video className="w-3.5 h-3.5" />
-              Live classes · Coming soon
+              Live classes
             </p>
             <h2
               className={`${SERIF_CLASS} text-2xl font-semibold text-[#2A1B0E]`}
@@ -580,18 +601,15 @@ export default function TrainingPage() {
               Practice together, live
             </h2>
             <p className="text-sm leading-relaxed text-[#5a4a33]">
-              Guided group sessions for each chapter — meditation, Q&amp;A, and
-              practice with a mentor. Enrollment hasn&apos;t opened yet;
-              register your interest and you&apos;ll be first to know.
+              Guided group sessions — meditation, Q&amp;A and practice with a
+              mentor. Dates, past cohorts and early notice of the next one all
+              live on the Events page.
             </p>
           </div>
-          <a
-            href="mailto:support@10xvedic.com?subject=10x%20Vedic%20Live%20Classes%20%E2%80%94%20Register%20Interest"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-gradient-to-r from-orange-700 to-amber-700 text-white shadow-lg shadow-orange-500/25 hover:shadow-xl transition-all"
-          >
-            <Mail className="w-4 h-4" />
-            Register interest
-          </a>
+          <Link href="/events/" className="site-btn site-btn-primary">
+            <Video className="w-4 h-4" aria-hidden="true" />
+            View events
+          </Link>
         </div>
       </section>
     </div>

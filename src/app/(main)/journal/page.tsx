@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { apiFetch } from "@/lib/api";
+import { isDemoMode } from "@/lib/demo-mode";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, BookOpen, Heart, Sparkles, Calendar, Check, Trash2, RotateCcw } from "lucide-react";
@@ -69,6 +70,9 @@ function JournalClient() {
   const [savingGratitude, setSavingGratitude] = useState(false);
   const [savingIntention, setSavingIntention] = useState(false);
   const [savingManifestation, setSavingManifestation] = useState(false);
+  // Which form last failed to save. The form keeps the typed words (it is
+  // only re-keyed after a successful save), so the message says so.
+  const [saveError, setSaveError] = useState<"gratitude" | "intention" | "manifestation" | null>(null);
   const [reflectionText, setReflectionText] = useState("");
   const [savingReflection, setSavingReflection] = useState(false);
   const [reflectionSaved, setReflectionSaved] = useState(false);
@@ -202,8 +206,10 @@ function JournalClient() {
       // Credit the pillar — Gratitude Practice ("kritajnata") — when at least
       // one entry is actually filled in.
       if (g1 || g2 || g3) await creditPillar("gratitude");
+      setSaveError(null);
       await fetchData();
     } catch {
+      setSaveError("gratitude");
     } finally {
       setSavingGratitude(false);
     }
@@ -230,8 +236,10 @@ function JournalClient() {
       });
       // Credit the "Thoughts & Intention Reset" pillar.
       await creditPillar("thoughts-intention");
+      setSaveError(null);
       await fetchData();
     } catch {
+      setSaveError("intention");
     } finally {
       setSavingIntention(false);
     }
@@ -256,8 +264,10 @@ function JournalClient() {
         }),
       });
       (e.target as HTMLFormElement).reset();
+      setSaveError(null);
       await fetchData();
     } catch {
+      setSaveError("manifestation");
     } finally {
       setSavingManifestation(false);
     }
@@ -498,6 +508,7 @@ function JournalClient() {
               <Button type="submit" size="sm" className="w-full" isLoading={savingGratitude}>
                 Save Gratitude
               </Button>
+              {saveError === "gratitude" && <SaveFailed />}
             </form>
           </CardContent>
         </Card>
@@ -533,6 +544,7 @@ function JournalClient() {
               <Button type="submit" size="sm" className="w-full" isLoading={savingIntention}>
                 Set Intention
               </Button>
+              {saveError === "intention" && <SaveFailed />}
             </form>
           </CardContent>
         </Card>
@@ -558,6 +570,7 @@ function JournalClient() {
                   Add
                 </Button>
               </div>
+              {saveError === "manifestation" && <SaveFailed />}
             </form>
           </div>
         </CardHeader>
@@ -727,5 +740,16 @@ function JournalClient() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/** A journal save failed; the words are still in the form. */
+function SaveFailed() {
+  return (
+    <p role="alert" className="text-sm text-red-700">
+      {isDemoMode()
+        ? "The preview can't save entries. Your words are still here; create a free account to keep them."
+        : "Not saved. Your words are still here; check your connection and try again."}
+    </p>
   );
 }

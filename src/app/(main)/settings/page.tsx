@@ -5,7 +5,9 @@ import { useAuth } from "@/context/auth-context";
 import { apiFetch } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Settings, User, Bell, CheckCircle } from "lucide-react";
+import { Settings, User, Bell, CheckCircle, HelpCircle } from "lucide-react";
+import { isDemoMode } from "@/lib/demo-mode";
+import { leavePreview } from "@/components/layout/demo-banner";
 import { useRouter } from "next/navigation";
 import { InviteCard } from "@/components/features/settings/invite-card";
 
@@ -16,6 +18,8 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [preview] = useState(() => isDemoMode());
 
   useEffect(() => {
     apiFetch("/data/user")
@@ -29,6 +33,7 @@ export default function SettingsPage() {
   const handleSaveProfile = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSaving(true);
+    setSaveFailed(false);
     const formData = new FormData(e.currentTarget);
     try {
       await apiFetch("/data/user", {
@@ -46,12 +51,14 @@ export default function SettingsPage() {
       setSavedAt(Date.now());
       setTimeout(() => setSavedAt(null), 3000);
     } catch {
+      setSaveFailed(true);
     } finally {
       setSaving(false);
     }
   };
 
   const handleSignOut = () => {
+    if (preview) return leavePreview();
     logout();
     router.push("/login");
   };
@@ -98,10 +105,11 @@ export default function SettingsPage() {
         <CardContent>
           <form onSubmit={handleSaveProfile} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="profile-name" className="block text-sm font-medium text-gray-700 mb-1">
                 Name
               </label>
               <input
+                id="profile-name"
                 name="name"
                 type="text"
                 defaultValue={dbUser?.name || ""}
@@ -111,10 +119,11 @@ export default function SettingsPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Email
+              <label htmlFor="profile-email" className="block text-sm font-medium text-gray-700 mb-1">
+                Email <span className="font-normal text-gray-600">(managed by your sign-in)</span>
               </label>
               <input
+                id="profile-email"
                 type="email"
                 value={user?.email || ""}
                 disabled
@@ -123,10 +132,11 @@ export default function SettingsPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="profile-phone" className="block text-sm font-medium text-gray-700 mb-1">
                 Phone
               </label>
               <input
+                id="profile-phone"
                 name="phone"
                 type="tel"
                 defaultValue={dbUser?.phone || ""}
@@ -138,6 +148,13 @@ export default function SettingsPage() {
             <Button type="submit" size="sm" className="w-full" isLoading={saving}>
               Save Profile
             </Button>
+            {saveFailed && (
+              <p role="alert" className="text-sm text-red-700">
+                {preview
+                  ? "The preview can't change a profile. Create a free account to set up your own."
+                  : "Your profile wasn't saved. Your changes are still in the form; try again."}
+              </p>
+            )}
           </form>
         </CardContent>
       </Card>
@@ -163,9 +180,19 @@ export default function SettingsPage() {
               <p className="text-sm font-medium text-[var(--color-text-primary)]">
                 Reminder Settings
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-600">
                 Configure your daily reminders
               </p>
+            </div>
+          </a>
+          <a
+            href="/faq/"
+            className="flex items-center gap-3 p-3 rounded-xl hover:bg-amber-50 transition-colors"
+          >
+            <HelpCircle className="w-5 h-5 text-amber-700" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-medium text-[var(--color-text-primary)]">Help</p>
+              <p className="text-xs text-gray-600">FAQ and contact</p>
             </div>
           </a>
         </CardContent>
@@ -179,7 +206,7 @@ export default function SettingsPage() {
             className="w-full text-red-600 border-red-200 hover:bg-red-50"
             onClick={handleSignOut}
           >
-            Sign Out
+            {preview ? "Exit preview" : "Sign Out"}
           </Button>
         </CardContent>
       </Card>

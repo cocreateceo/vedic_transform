@@ -1117,6 +1117,9 @@ export function GuidedSessionEngine({
                     <Link href="/journal/" className="site-btn site-btn-outline">
                       Open Journal
                     </Link>
+                    <Link href="/mood/" className="site-btn site-btn-outline">
+                      Log how you feel
+                    </Link>
                   </div>
                 )}
               </>

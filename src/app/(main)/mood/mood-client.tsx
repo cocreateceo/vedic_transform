@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { apiFetch } from "@/lib/api";
+import { isDemoMode } from "@/lib/demo-mode";
 import {
   LineChart,
   Line,
@@ -43,14 +44,6 @@ const MOOD_EMOJIS = [
   { value: 5, emoji: "\u{1F929}", label: "Great" },
 ];
 
-const STRESS_COLORS = [
-  "bg-green-500/80",
-  "bg-lime-500/80",
-  "bg-yellow-500/80",
-  "bg-orange-500/80",
-  "bg-red-500/80",
-];
-
 export function MoodPageClient({
   initialLogs,
 }: {
@@ -64,10 +57,12 @@ export function MoodPageClient({
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const handleSubmit = async () => {
     if (moodScore === 0) return;
     setSubmitting(true);
+    setSaveFailed(false);
     try {
       const newLog = await apiFetch("/data/mood", {
         method: "POST",
@@ -93,6 +88,7 @@ export function MoodPageClient({
       }
     } catch (err) {
       console.error("Failed to save mood:", err);
+      setSaveFailed(true);
     } finally {
       setSubmitting(false);
     }
@@ -165,103 +161,52 @@ export function MoodPageClient({
           Daily Check-in
         </h2>
 
-        {/* Mood */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-[var(--color-text-primary)] flex items-center gap-2">
-            <Heart className="h-4 w-4" /> Mood
-          </label>
-          <div className="flex gap-2 flex-wrap">
-            {MOOD_EMOJIS.map((m) => (
-              <button
-                key={m.value}
-                onClick={() => setMoodScore(m.value)}
-                className={`flex flex-col items-center gap-1 rounded-xl px-4 py-3 border transition-all text-2xl ${
-                  moodScore === m.value
-                    ? "border-[var(--color-primary)] bg-[var(--color-primary)]/15 scale-110 shadow-lg"
-                    : "border-[var(--color-border)] bg-[var(--color-card-bg)] hover:border-[var(--color-primary)]/50"
-                }`}
-              >
-                <span>{m.emoji}</span>
-                <span className="text-[10px] text-[var(--color-text-muted)]">
-                  {m.label}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Energy */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-[var(--color-text-primary)] flex items-center gap-2">
-            <Zap className="h-4 w-4" /> Energy
-          </label>
-          <div className="flex gap-2">
-            {[1, 2, 3, 4, 5].map((v) => (
-              <button
-                key={v}
-                onClick={() => setEnergy(v)}
-                className={`flex items-center justify-center w-12 h-12 rounded-xl border text-sm font-bold transition-all ${
-                  energy === v
-                    ? "border-amber-400 bg-amber-500/20 text-amber-300 scale-110 shadow-lg"
-                    : "border-[var(--color-border)] bg-[var(--color-card-bg)] text-[var(--color-text-secondary)] hover:border-amber-400/50"
-                }`}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Stress */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-[var(--color-text-primary)] flex items-center gap-2">
-            <Brain className="h-4 w-4" /> Stress
-          </label>
-          <div className="flex gap-2">
-            {[1, 2, 3, 4, 5].map((v) => (
-              <button
-                key={v}
-                onClick={() => setStress(v)}
-                className={`flex items-center justify-center w-12 h-12 rounded-xl border text-sm font-bold transition-all ${
-                  stress === v
-                    ? `${STRESS_COLORS[v - 1]} text-white scale-110 shadow-lg border-transparent`
-                    : "border-[var(--color-border)] bg-[var(--color-card-bg)] text-[var(--color-text-secondary)] hover:border-[var(--color-primary)]/50"
-                }`}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Sleep Quality */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-[var(--color-text-primary)] flex items-center gap-2">
-            <Moon className="h-4 w-4" /> Sleep Quality
-          </label>
-          <div className="flex gap-2">
-            {[1, 2, 3, 4, 5].map((v) => (
-              <button
-                key={v}
-                onClick={() => setSleepQuality(v)}
-                className={`flex items-center justify-center w-12 h-12 rounded-xl border text-sm font-bold transition-all ${
-                  sleepQuality === v
-                    ? "border-indigo-400 bg-indigo-500/20 text-indigo-300 scale-110 shadow-lg"
-                    : "border-[var(--color-border)] bg-[var(--color-card-bg)] text-[var(--color-text-secondary)] hover:border-indigo-400/50"
-                }`}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-        </div>
+        {/* Each question is a labelled radio group: every choice has a
+            name (not only an emoji or a number), and the 1–5 scales name
+            their ends. */}
+        <ScaleQuestion
+          id="mood"
+          icon={<Heart className="h-4 w-4" aria-hidden="true" />}
+          question="Mood: how are you feeling?"
+          options={MOOD_EMOJIS.map((m) => ({ value: m.value, face: m.emoji, label: m.label }))}
+          value={moodScore}
+          onChange={setMoodScore}
+        />
+        <ScaleQuestion
+          id="energy"
+          icon={<Zap className="h-4 w-4" aria-hidden="true" />}
+          question="Energy"
+          options={numbered(["Drained", "Low", "Steady", "Good", "Vibrant"])}
+          ends={["1 = drained", "5 = vibrant"]}
+          value={energy}
+          onChange={setEnergy}
+        />
+        <ScaleQuestion
+          id="stress"
+          icon={<Brain className="h-4 w-4" aria-hidden="true" />}
+          question="Stress"
+          options={numbered(["Calm", "Mild", "Moderate", "High", "Overwhelmed"])}
+          ends={["1 = calm", "5 = overwhelmed"]}
+          value={stress}
+          onChange={setStress}
+        />
+        <ScaleQuestion
+          id="sleep"
+          icon={<Moon className="h-4 w-4" aria-hidden="true" />}
+          question="Sleep quality"
+          options={numbered(["Poor", "Restless", "Fair", "Good", "Restful"])}
+          ends={["1 = poor", "5 = restful"]}
+          value={sleepQuality}
+          onChange={setSleepQuality}
+        />
 
         {/* Notes */}
         <div className="space-y-2">
-          <label className="text-sm font-medium text-[var(--color-text-primary)]">
+          <label htmlFor="mood-notes" className="text-sm font-medium text-[var(--color-text-primary)]">
             Notes (optional)
           </label>
           <textarea
+            id="mood-notes"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="How are you feeling today? Any observations..."
@@ -274,12 +219,11 @@ export function MoodPageClient({
         <button
           onClick={handleSubmit}
           disabled={moodScore === 0 || submitting}
-          className="w-full rounded-xl py-3 px-6 font-semibold transition-all disabled:cursor-not-allowed"
-          style={
+          className={`w-full rounded-xl py-3 px-6 font-semibold transition-all disabled:cursor-not-allowed ${
             moodScore === 0
-              ? { background: "#e5e7eb", color: "#6b7280" }
-              : { background: "var(--color-saffron-gradient)", color: "#fff" }
-          }
+              ? "bg-gray-200 text-gray-600"
+              : "bg-orange-700 text-white hover:bg-orange-800"
+          }`}
         >
           {submitting
             ? "Saving..."
@@ -289,6 +233,13 @@ export function MoodPageClient({
                 ? "Select a mood to log"
                 : "Log Today's Mood"}
         </button>
+        {saveFailed && (
+          <p role="alert" className="text-sm text-red-700">
+            {isDemoMode()
+              ? "The preview can't save check-ins. Create a free account to keep a mood record."
+              : "Your check-in wasn't saved. Your answers are still selected; try again."}
+          </p>
+        )}
       </div>
 
       {/* Weekly Averages */}
@@ -419,6 +370,65 @@ export function MoodPageClient({
             No mood data yet. Start your first check-in above!
           </p>
         </div>
+      )}
+    </div>
+  );
+}
+
+const numbered = (names: string[]) =>
+  names.map((label, i) => ({ value: i + 1, face: String(i + 1), label }));
+
+function ScaleQuestion({
+  id,
+  icon,
+  question,
+  options,
+  ends,
+  value,
+  onChange,
+}: {
+  id: string;
+  icon: React.ReactNode;
+  question: string;
+  options: { value: number; face: string; label: string }[];
+  ends?: [string, string];
+  value: number;
+  onChange: (v: number) => void;
+}) {
+  const labelId = `${id}-question`;
+  return (
+    <div className="space-y-2">
+      <p id={labelId} className="flex items-center gap-2 text-sm font-medium text-[var(--color-text-primary)]">
+        {icon} {question}
+      </p>
+      <div role="radiogroup" aria-labelledby={labelId} className="flex flex-wrap gap-2">
+        {options.map((o) => {
+          const on = value === o.value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-label={`${o.label} (${o.value} of 5)`}
+              onClick={() => onChange(o.value)}
+              className={`flex min-w-14 flex-col items-center gap-1 rounded-xl border px-3 py-2 transition-all ${
+                on
+                  ? "border-[var(--color-primary)] bg-[var(--color-primary)]/15 shadow-md ring-2 ring-[var(--color-primary)]/40"
+                  : "border-[var(--color-border)] bg-[var(--color-card-bg)] hover:border-[var(--color-primary)]/50"
+              }`}
+            >
+              <span className="text-xl font-bold text-[var(--color-text-primary)]" aria-hidden="true">{o.face}</span>
+              <span className="text-xs text-[var(--color-text-secondary)]" aria-hidden="true">{o.label}</span>
+            </button>
+          );
+        })}
+      </div>
+      {ends && (
+        <p className="flex max-w-xs justify-between text-xs text-[var(--color-text-secondary)]" aria-hidden="true">
+          <span>{ends[0]}</span>
+          <span>{ends[1]}</span>
+        </p>
       )}
     </div>
   );

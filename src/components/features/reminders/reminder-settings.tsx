@@ -143,6 +143,9 @@ export function ReminderSettingsForm({
     setTestNotice(res.ok ? "Test push sent." : res.error || "Test push failed.");
   };
 
+  // Shown beside every time, so nobody has to guess which clock it follows.
+  const zoneLabel = (settings.timezone || "UTC").replace(/_/g, " ");
+
   const handleSave = async () => {
     setIsSaving(true);
     try {
@@ -249,8 +252,9 @@ export function ReminderSettingsForm({
           />
           {settings.morningEnabled && (
             <div className="ml-11">
-              <label className="text-xs text-gray-500">Time</label>
+              <label htmlFor="rem-morningTime" className="text-xs text-gray-600">Time <span className="whitespace-nowrap">({zoneLabel})</span></label>
               <select
+                id="rem-morningTime"
                 value={settings.morningTime}
                 onChange={(e) => updateSetting("morningTime", e.target.value)}
                 className="w-full mt-1 px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-amber-500"
@@ -280,8 +284,9 @@ export function ReminderSettingsForm({
           />
           {settings.eveningEnabled && (
             <div className="ml-11">
-              <label className="text-xs text-gray-500">Time</label>
+              <label htmlFor="rem-eveningTime" className="text-xs text-gray-600">Time <span className="whitespace-nowrap">({zoneLabel})</span></label>
               <select
+                id="rem-eveningTime"
                 value={settings.eveningTime}
                 onChange={(e) => updateSetting("eveningTime", e.target.value)}
                 className="w-full mt-1 px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-amber-500"
@@ -312,8 +317,9 @@ export function ReminderSettingsForm({
           {settings.sandhyaEnabled && (
             <div className="ml-11 grid grid-cols-3 gap-2">
               <div>
-                <label className="text-xs text-gray-500">Morning</label>
+                <label htmlFor="rem-sandhyaMorningTime" className="text-xs text-gray-600">Morning <span className="whitespace-nowrap">({zoneLabel})</span></label>
                 <select
+                  id="rem-sandhyaMorningTime"
                   value={settings.sandhyaMorningTime}
                   onChange={(e) => updateSetting("sandhyaMorningTime", e.target.value)}
                   className="w-full mt-1 px-2 py-1.5 text-xs border border-gray-200 rounded-lg"
@@ -324,8 +330,9 @@ export function ReminderSettingsForm({
                 </select>
               </div>
               <div>
-                <label className="text-xs text-gray-500">Noon</label>
+                <label htmlFor="rem-sandhyaNoonTime" className="text-xs text-gray-600">Noon <span className="whitespace-nowrap">({zoneLabel})</span></label>
                 <select
+                  id="rem-sandhyaNoonTime"
                   value={settings.sandhyaNoonTime}
                   onChange={(e) => updateSetting("sandhyaNoonTime", e.target.value)}
                   className="w-full mt-1 px-2 py-1.5 text-xs border border-gray-200 rounded-lg"
@@ -336,8 +343,9 @@ export function ReminderSettingsForm({
                 </select>
               </div>
               <div>
-                <label className="text-xs text-gray-500">Evening</label>
+                <label htmlFor="rem-sandhyaEveningTime" className="text-xs text-gray-600">Evening <span className="whitespace-nowrap">({zoneLabel})</span></label>
                 <select
+                  id="rem-sandhyaEveningTime"
                   value={settings.sandhyaEveningTime}
                   onChange={(e) => updateSetting("sandhyaEveningTime", e.target.value)}
                   className="w-full mt-1 px-2 py-1.5 text-xs border border-gray-200 rounded-lg"
@@ -366,8 +374,9 @@ export function ReminderSettingsForm({
           />
           {settings.streakWarningEnabled && (
             <div className="ml-11">
-              <label className="text-xs text-gray-500">Warning time</label>
+              <label htmlFor="rem-streakWarningTime" className="text-xs text-gray-600">Warning time <span className="whitespace-nowrap">({zoneLabel})</span></label>
               <select
+                id="rem-streakWarningTime"
                 value={settings.streakWarningTime}
                 onChange={(e) => updateSetting("streakWarningTime", e.target.value)}
                 className="w-full mt-1 px-3 py-2 text-sm border border-gray-200 rounded-lg"

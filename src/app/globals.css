@@ -50,6 +50,8 @@
     --color-bg-surface: #ffffff;
     --color-bg-elevated: #FFF9F0;
     --color-primary: #FF9933;
+    /* Small accent text (eyebrows, status) that must pass 4.5:1. */
+    --color-accent-text: #9a3412;
     --color-primary-hover: #E8860D;
     --color-secondary: #FFD700;
     --color-secondary-hover: #E6C200;
@@ -68,6 +70,7 @@
     --color-bg-surface: #1a1508;
     --color-bg-elevated: #231d0a;
     --color-primary: #FFB366;
+    --color-accent-text: #FFB366;
     --color-primary-hover: #FF9933;
     --color-secondary: #fbbf24;
     --color-secondary-hover: #f59e0b;
@@ -84,6 +87,7 @@
     --color-bg-surface: #231c14;
     --color-bg-elevated: #2d241a;
     --color-primary: #FFB366;
+    --color-accent-text: #FFB366;
     --color-primary-hover: #FF9933;
     --color-secondary: #fcd34d;
     --color-text-primary: #f5ece0;
@@ -518,6 +522,7 @@ html {
   --color-bg-surface: #fffdf7;
   --color-bg-elevated: #fffdf7;
   --color-primary: #a74817;
+  --color-accent-text: #8a3917;
   --color-primary-hover: #86340f;
   --color-text-primary: #152833;
   --color-text-secondary: #53625d;
