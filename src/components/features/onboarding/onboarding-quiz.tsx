@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
+import { returnPathFromLocation } from "@/lib/safe-return";
 import { useAuth } from "@/context/auth-context";
 import { MandalaBackdrop } from "./mandala-backdrop";
 
@@ -192,7 +193,7 @@ export function OnboardingQuiz() {
         });
       } catch {}
     }
-    router.push("/dashboard");
+    router.push(returnPathFromLocation() ?? "/dashboard");
   }
 
   async function handleSkip() {
@@ -201,7 +202,7 @@ export function OnboardingQuiz() {
     // single question while keeping the user inside the flow.
     setSaving(true);
     await markOnboardingComplete();
-    router.push("/dashboard");
+    router.push(returnPathFromLocation() ?? "/dashboard");
   }
 
   async function handleSkipStep() {

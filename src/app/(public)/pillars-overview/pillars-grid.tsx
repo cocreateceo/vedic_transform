@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Clock, Award, ArrowRight, ArrowLeft, Sparkles } from "lucide-react";
 import { PILLARS, type PillarCategory } from "@/constants/pillars";
 import Link from "next/link";
@@ -93,6 +93,25 @@ const pillarDetails: Record<string, { fullDescription: string; benefits: string[
 export function PillarsGrid() {
   const [activeFilter, setActiveFilter] = useState<Filter>("all");
   const [activePillarId, setActivePillarId] = useState<number>(1);
+  const detailRef = useRef<HTMLDivElement>(null);
+
+  // Deep links: /pillars-overview/#<pillar-slug> (used by the homepage
+  // pillar cards) opens that pillar and scrolls its detail into view.
+  useEffect(() => {
+    const openFromHash = () => {
+      const slug = decodeURIComponent(window.location.hash.slice(1));
+      const pillar = PILLARS.find((p) => p.slug === slug);
+      if (!pillar) return;
+      setActiveFilter("all");
+      setActivePillarId(pillar.id);
+      requestAnimationFrame(() =>
+        detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      );
+    };
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+    return () => window.removeEventListener("hashchange", openFromHash);
+  }, []);
 
   const filtered =
     activeFilter === "all"
@@ -173,7 +192,9 @@ export function PillarsGrid() {
       {/* ═══ Active Pillar Full Detail ═══ */}
       {details && (
         <div
-          className="rounded-3xl border overflow-hidden"
+          ref={detailRef}
+          id="pillar-detail"
+          className="rounded-3xl border overflow-hidden scroll-mt-24"
           style={{
             borderColor: `${activePillar.color}25`,
             boxShadow: `0 8px 60px ${cat.glow}`,

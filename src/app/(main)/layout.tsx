@@ -10,6 +10,7 @@ import { RailOffset } from "@/components/layout/rail-offset";
 import { useAuth } from "@/context/auth-context";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { safeReturnPath } from "@/lib/safe-return";
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -18,7 +19,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     if (user && user.onboardingCompleted === false) {
-      router.push("/onboarding");
+      const next = safeReturnPath(`${window.location.pathname}${window.location.search}`);
+      router.push(next ? `/onboarding/?next=${encodeURIComponent(next)}` : "/onboarding");
     } else {
       setChecked(true);
     }

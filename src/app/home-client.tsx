@@ -230,7 +230,7 @@ export function HomePageClient() {
               return (
                 <Link
                   key={pillar.id}
-                  href="/pillars-overview"
+                  href={`/pillars-overview/#${pillar.slug}`}
                   className="group block"
                 >
                   <div
@@ -297,7 +297,7 @@ export function HomePageClient() {
           </h2>
           <p className="text-center text-[#64748b] mb-14 max-w-xl mx-auto">
             Not sure where to start? Start with what you need. Each intention
-            maps to the pillars and wisdom that serve it.
+            opens a guided practice that serves it.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -306,7 +306,7 @@ export function HomePageClient() {
               return (
                 <Link
                   key={intention.key}
-                  href={`/blog?tag=${encodeURIComponent(intention.blogTag)}`}
+                  href={`/sessions/?practice=${intention.practice}`}
                   className="group p-6 rounded-2xl bg-white border border-[#FF9933]/20 shadow-sm hover:border-orange-500/30 transition-all"
                 >
                   <div className="flex items-center gap-3 mb-3">
@@ -331,7 +331,7 @@ export function HomePageClient() {
                     ))}
                   </div>
                   <span className="text-xs text-[#E8860D] group-hover:text-[#FF9933] font-medium flex items-center gap-1 transition-colors">
-                    Explore this path <ArrowRight className="w-3 h-3" />
+                    Start {intention.practiceLabel} <ArrowRight className="w-3 h-3" />
                   </span>
                 </Link>
               );

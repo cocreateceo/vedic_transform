@@ -5,6 +5,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/auth-context";
 import { GoogleSignInButton } from "./google-signin-button";
+import { returnPathFromLocation } from "@/lib/safe-return";
+
+/** New accounts go through onboarding, carrying any ?next= return path. */
+function onboardingUrl(): string {
+  const next = returnPathFromLocation();
+  return next ? `/onboarding/?next=${encodeURIComponent(next)}` : "/onboarding";
+}
 
 // ── SVG Icons ──────────────────────────────────────────────────────
 
@@ -87,7 +94,7 @@ export function LoginForm() {
       const result = await login(email, password);
       if (result.success) {
         setSuccess("Login successful! Redirecting...");
-        setTimeout(() => router.push("/dashboard"), 800);
+        setTimeout(() => router.push(returnPathFromLocation() ?? "/dashboard"), 800);
       } else {
         setError(result.error || "Invalid email or password");
       }
@@ -110,7 +117,7 @@ export function LoginForm() {
           // New Google accounts skip onboarding-completed = need onboarding;
           // existing users go straight to dashboard.
           setTimeout(
-            () => router.push(result.isNew ? "/onboarding" : "/dashboard"),
+            () => router.push(result.isNew ? onboardingUrl() : returnPathFromLocation() ?? "/dashboard"),
             800,
           );
         } else {
@@ -149,7 +156,7 @@ export function LoginForm() {
       const result = await register(email, password, name);
       if (result.success) {
         setSuccess("Account created! Setting up your journey...");
-        setTimeout(() => router.push("/onboarding"), 800);
+        setTimeout(() => router.push(onboardingUrl()), 800);
       } else {
         setError(result.error || "Registration failed");
       }

@@ -3,6 +3,7 @@
 import { useAuth } from "@/context/auth-context";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { loginUrlFor } from "@/lib/safe-return";
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
@@ -10,7 +11,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isLoading && !user) {
-      router.push("/login");
+      // Remember where the visitor was headed so sign-in can return there.
+      router.push(loginUrlFor(`${window.location.pathname}${window.location.search}`));
     }
   }, [user, isLoading, router]);
 

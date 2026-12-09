@@ -9,7 +9,7 @@ import { MiniPlayer } from "@/components/features/audio/mini-player";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  // No maximumScale: capping zoom blocks pinch-to-zoom (WCAG 1.4.4).
   themeColor: "#FF9933",
 };
 
