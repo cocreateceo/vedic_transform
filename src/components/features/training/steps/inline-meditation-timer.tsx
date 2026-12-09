@@ -81,7 +81,7 @@ export function InlineMeditationTimer({
             "inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold transition-all",
             finished
               ? "cursor-not-allowed bg-[var(--color-card-bg)] text-[var(--color-text-muted)]"
-              : "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25 hover:shadow-xl",
+              : "bg-gradient-to-r from-orange-700 to-amber-700 text-white shadow-lg shadow-orange-500/25 hover:shadow-xl",
           )}
         >
           {active ? (

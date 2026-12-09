@@ -82,7 +82,7 @@ export function NewsletterSignup({
         <button
           type="submit"
           disabled={status === "loading"}
-          className="px-5 py-2.5 rounded-xl text-white text-sm font-semibold bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-lg shadow-orange-500/25 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-default whitespace-nowrap"
+          className="px-5 py-2.5 rounded-xl text-white text-sm font-semibold bg-gradient-to-r from-orange-700 to-amber-700 hover:from-orange-800 hover:to-amber-800 shadow-lg shadow-orange-500/25 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-default whitespace-nowrap"
         >
           {status === "loading" ? (
             <Loader2 className="w-4 h-4 animate-spin" />

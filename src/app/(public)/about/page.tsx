@@ -190,7 +190,7 @@ export default function AboutPage() {
 
           <div className="p-8 rounded-2xl bg-white border border-[#FF9933]/20 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-8">
             {/* Avatar */}
-            <div className="w-24 h-24 shrink-0 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white font-bold text-3xl shadow-lg shadow-orange-500/20">
+            <div className="w-24 h-24 shrink-0 rounded-full bg-gradient-to-br from-orange-700 to-amber-700 flex items-center justify-center text-white font-bold text-3xl shadow-lg shadow-orange-500/20">
               {initials}
             </div>
             {/* Info */}
@@ -221,7 +221,7 @@ export default function AboutPage() {
           </p>
           <Link
             href="/register"
-            className="inline-flex items-center gap-2 px-10 py-4 rounded-xl text-white font-semibold text-lg bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-xl shadow-orange-500/25 transition-all"
+            className="inline-flex items-center gap-2 px-10 py-4 rounded-xl text-white font-semibold text-lg bg-gradient-to-r from-orange-700 to-amber-700 hover:from-orange-800 hover:to-amber-800 shadow-xl shadow-orange-500/25 transition-all"
           >
             Start Your Journey
             <ArrowRight className="w-5 h-5" />

@@ -855,7 +855,7 @@ export function GuidedSessionEngine({
                 className={cn(
                   "px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200",
                   variantId === v.id
-                    ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25"
+                    ? "bg-gradient-to-r from-orange-700 to-amber-700 text-white shadow-lg shadow-orange-500/25"
                     : dark
                       ? "bg-white/10 text-white/85 border border-white/25 hover:bg-white/20"
                       : "bg-[var(--color-card-bg)] text-[var(--color-text-secondary)] hover:bg-orange-50 border border-[var(--color-border)]",

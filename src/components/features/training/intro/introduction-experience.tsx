@@ -220,7 +220,7 @@ export function IntroductionExperience({
           <FadeUp delay={0.45}>
             <a
               href="#journey"
-              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-orange-900/40 transition-shadow hover:shadow-xl hover:shadow-orange-900/50"
+              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-700 to-amber-700 px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-orange-900/40 transition-shadow hover:shadow-xl hover:shadow-orange-900/50"
             >
               Begin the 48-Day Journey
               <ArrowRight className="h-4 w-4" />
@@ -676,7 +676,7 @@ export function IntroductionExperience({
           {nextSlug && (
             <Link
               href={`/training/${nextSlug}`}
-              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-orange-800/30 transition-shadow hover:shadow-xl"
+              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-700 to-amber-700 px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-orange-800/30 transition-shadow hover:shadow-xl"
             >
               Continue to Chapter 1
               <ArrowRight className="h-4 w-4" />

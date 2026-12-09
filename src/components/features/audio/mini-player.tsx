@@ -95,7 +95,7 @@ export function MiniPlayer() {
             {/* Play/Pause */}
             <button
               onClick={togglePlay}
-              className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-white flex items-center justify-center hover:from-orange-600 hover:to-amber-600 shadow-md shadow-amber-500/20 transition-all"
+              className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-700 to-amber-700 text-white flex items-center justify-center hover:from-orange-800 hover:to-amber-800 shadow-md shadow-amber-500/20 transition-all"
             >
               {isPlaying ? (
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">

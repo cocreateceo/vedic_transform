@@ -114,7 +114,7 @@ export function ShareButton({
 
   const variantStyles = {
     primary:
-      "bg-gradient-to-r from-orange-500 to-amber-500 text-white hover:from-orange-600 hover:to-amber-600 shadow-md shadow-orange-500/20",
+      "bg-gradient-to-r from-orange-700 to-amber-700 text-white hover:from-orange-800 hover:to-amber-800 shadow-md shadow-orange-500/20",
     outline:
       "border-2 border-[#DAA520] text-[var(--color-primary)] hover:bg-[var(--color-card-bg)] hover:border-[#FFD700]",
   };

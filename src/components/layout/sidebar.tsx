@@ -116,7 +116,7 @@ export function Sidebar() {
                   "flex items-center justify-center rounded-lg py-2 transition-all",
                   collapsed ? "w-full" : "flex-1",
                   active
-                    ? "bg-[#FF9933] text-white"
+                    ? "bg-orange-700 text-white"
                     : "text-[#94a3b8] hover:bg-white/[0.06] hover:text-white",
                 )}
               >
@@ -174,7 +174,7 @@ function SectionRow({
     "flex items-center gap-3 rounded-xl text-sm font-medium transition-all",
     collapsed ? "justify-center px-0 py-2.5" : "px-4 py-2",
     isCurrent
-      ? "bg-[#FF9933] text-white shadow-lg shadow-orange-500/25"
+      ? "bg-orange-700 text-white shadow-lg shadow-orange-500/25"
       : "text-[#94a3b8] hover:bg-white/[0.06] hover:text-white",
   );
 
@@ -255,7 +255,7 @@ function FlyoutLink({ item, pathname }: { item: NavItem; pathname: string }) {
       className={cn(
         "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] transition-colors",
         active
-          ? "bg-[#FF9933] font-semibold text-white"
+          ? "bg-orange-700 font-semibold text-white"
           : "text-[#e2e8f0] hover:bg-white/[0.08]",
       )}
     >

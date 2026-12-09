@@ -81,7 +81,7 @@ export function PublicNavbar() {
               href="/register"
               className={cn(
                 "px-5 py-2 rounded-full text-sm font-semibold",
-                "bg-[#FF9933] text-white shadow-sm shadow-orange-500/30",
+                "bg-orange-700 text-white shadow-sm shadow-orange-500/30",
                 "hover:bg-[#E8860D] transition-colors"
               )}
             >
@@ -140,7 +140,7 @@ export function PublicNavbar() {
                 onClick={() => setMobileOpen(false)}
                 className={cn(
                   "px-4 py-2 rounded-lg text-sm font-medium text-center",
-                  "bg-[#FF9933] text-white",
+                  "bg-orange-700 text-white",
                   "hover:bg-[#E8860D] transition-colors"
                 )}
               >

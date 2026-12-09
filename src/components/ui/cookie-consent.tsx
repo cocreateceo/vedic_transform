@@ -42,7 +42,7 @@ export function CookieConsent() {
             </button>
             <button
               onClick={handleAccept}
-              className="rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-2.5 text-sm font-medium text-white shadow-lg shadow-orange-500/25 transition-all hover:from-orange-600 hover:to-amber-600 hover:shadow-orange-500/40"
+              className="rounded-lg bg-gradient-to-r from-orange-700 to-amber-700 px-5 py-2.5 text-sm font-medium text-white shadow-lg shadow-orange-500/25 transition-all hover:from-orange-800 hover:to-amber-800 hover:shadow-orange-500/40"
             >
               Accept All
             </button>

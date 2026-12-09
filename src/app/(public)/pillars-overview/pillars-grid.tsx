@@ -145,7 +145,7 @@ export function PillarsGrid() {
             onClick={() => handleFilterChange(tab.key)}
             className={`px-6 py-3 rounded-2xl text-sm font-semibold transition-all cursor-pointer flex items-center gap-2 ${
               activeFilter === tab.key
-                ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25 scale-105"
+                ? "bg-gradient-to-r from-orange-700 to-amber-700 text-white shadow-lg shadow-orange-500/25 scale-105"
                 : "bg-white border border-[#FF9933]/20 text-[#64748b] hover:border-orange-500/40 hover:text-[#1a1a1a] hover:bg-[#FFF9F0]"
             }`}
           >
@@ -328,7 +328,7 @@ export function PillarsGrid() {
               </div>
               <Link
                 href="/register"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-gradient-to-r from-orange-500 to-amber-500 text-white hover:from-orange-600 hover:to-amber-600 transition-all shadow-lg shadow-orange-500/20"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-gradient-to-r from-orange-700 to-amber-700 text-white hover:from-orange-800 hover:to-amber-800 transition-all shadow-lg shadow-orange-500/20"
               >
                 Start Practicing <ArrowRight className="w-4 h-4" />
               </Link>

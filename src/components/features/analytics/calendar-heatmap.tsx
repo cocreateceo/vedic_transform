@@ -30,7 +30,7 @@ export function CalendarHeatmap({
   // Get intensity class based on percentage
   const getIntensityClass = (day: DayData) => {
     if (day.isFuture) return "bg-gray-100 text-gray-400";
-    if (day.isToday) return "ring-2 ring-amber-400 bg-amber-500 text-white";
+    if (day.isToday) return "ring-2 ring-amber-400 bg-amber-700 text-white";
     if (day.percentage === 0) return "bg-red-100 text-red-600";
     if (day.percentage < 30) return "bg-red-200 text-red-700";
     if (day.percentage < 50) return "bg-orange-200 text-orange-700";

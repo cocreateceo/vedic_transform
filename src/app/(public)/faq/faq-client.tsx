@@ -72,7 +72,7 @@ export function FAQPageClient() {
                 onClick={() => setActiveCategory(tab.key)}
                 className={`px-4 py-2 rounded-full text-sm font-medium transition-all cursor-pointer ${
                   activeCategory === tab.key
-                    ? "bg-orange-500 text-white shadow-lg shadow-orange-500/25"
+                    ? "bg-orange-700 text-white shadow-lg shadow-orange-500/25"
                     : "bg-[#FFF9F0] text-[#64748b] border border-[#FF9933]/15 hover:text-[#1a1a1a] hover:border-[#FF9933]/40"
                 }`}
               >
@@ -131,7 +131,7 @@ export function FAQPageClient() {
             </p>
             <Link
               href="/contact"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-lg shadow-orange-500/25 transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold bg-gradient-to-r from-orange-700 to-amber-700 hover:from-orange-800 hover:to-amber-800 shadow-lg shadow-orange-500/25 transition-all"
             >
               Contact Us
               <ArrowRight className="w-5 h-5" />

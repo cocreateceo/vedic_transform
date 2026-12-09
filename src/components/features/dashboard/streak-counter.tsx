@@ -168,7 +168,7 @@ export function StreakCounter({
               className={cn(
                 "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-medium",
                 currentStreak >= milestone
-                  ? "bg-amber-500 text-white"
+                  ? "bg-amber-700 text-white"
                   : "bg-gray-200"
               )}
             >

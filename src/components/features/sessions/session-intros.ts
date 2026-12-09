@@ -51,7 +51,9 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
     heroImage: "/media/sessions/meditation/hero.webp",
     heroAlt: "Upright seated meditation posture at a calm lakeside sunrise",
     eyebrow: "Dhyana · ध्यान",
-    title: "Healing Meditation",
+    // Must match the catalog name (session-tabs.ts). "Healing Meditation"
+    // is the pillar; "Healing" is a separate session.
+    title: "Meditation",
     why: "A few minutes of stillness lowers the body's stress response, slows the breath, and clears mental noise — leaving the mind quieter and more focused than you found it.",
     benefits: [
       "Calms the nervous system and lowers stress hormones",
@@ -67,7 +69,7 @@ export const SESSION_INTROS: Record<SessionIntroKey, SessionIntroContent> = {
       "When a thought arrives, label it 'thinking' and return to the breath.",
     ],
     tradition: "Dhyana is the seventh limb of Patanjali's eightfold yoga — sustained, effortless attention that ripens into samadhi.",
-    formatLabel: "5–30 min · seated",
+    formatLabel: "5, 10 or 20 min · seated",
     mediaSlug: "meditation-ambient",
     beginLabel: "Set up my session",
   },

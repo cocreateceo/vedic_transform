@@ -137,7 +137,7 @@ export function DoshaAssessment({ mode = "authenticated" }: DoshaAssessmentProps
     return (
       <div className="max-w-3xl mx-auto space-y-6">
         {/* Header */}
-        <div className="vedic-card p-6 bg-gradient-to-r from-orange-500 to-amber-500 text-white text-center">
+        <div className="vedic-card p-6 bg-gradient-to-r from-orange-700 to-amber-700 text-white text-center">
           <h1 className="text-2xl font-bold mb-1">Your Dosha Profile</h1>
           <p className="text-orange-100 text-sm">Ayurvedic Constitution Assessment</p>
         </div>
@@ -200,7 +200,7 @@ export function DoshaAssessment({ mode = "authenticated" }: DoshaAssessmentProps
             <div className="space-y-2">
               {primary.recommendations.map((rec, i) => (
                 <div key={i} className="flex items-start gap-3 text-sm text-gray-600">
-                  <span className="w-6 h-6 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-white flex items-center justify-center flex-shrink-0 text-xs font-bold mt-0.5">
+                  <span className="w-6 h-6 rounded-full bg-gradient-to-br from-orange-700 to-amber-700 text-white flex items-center justify-center flex-shrink-0 text-xs font-bold mt-0.5">
                     {i + 1}
                   </span>
                   {rec}
@@ -243,7 +243,7 @@ export function DoshaAssessment({ mode = "authenticated" }: DoshaAssessmentProps
           </button>
           <a
             href="/dashboard"
-            className="flex-1 py-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-medium text-center hover:from-orange-600 hover:to-amber-600 shadow-lg shadow-amber-500/20 transition-all"
+            className="flex-1 py-3 rounded-xl bg-gradient-to-r from-orange-700 to-amber-700 text-white font-medium text-center hover:from-orange-800 hover:to-amber-800 shadow-lg shadow-amber-500/20 transition-all"
           >
             Go to Dashboard
           </a>
@@ -261,7 +261,7 @@ export function DoshaAssessment({ mode = "authenticated" }: DoshaAssessmentProps
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       {/* Header */}
-      <div className="vedic-card p-6 bg-gradient-to-r from-orange-500 to-amber-500 text-white">
+      <div className="vedic-card p-6 bg-gradient-to-r from-orange-700 to-amber-700 text-white">
         <h1 className="text-2xl font-bold mb-1">Dosha Assessment</h1>
         <p className="text-orange-100 text-sm">
           Discover your Ayurvedic constitution (Prakriti) to personalize your journey

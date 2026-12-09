@@ -99,7 +99,7 @@ export function ContactFormClient() {
 
       <button
         type="submit"
-        className="w-full px-6 py-3.5 rounded-xl text-white font-semibold bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-lg shadow-orange-500/25 transition-all cursor-pointer"
+        className="w-full px-6 py-3.5 rounded-xl text-white font-semibold bg-gradient-to-r from-orange-700 to-amber-700 hover:from-orange-800 hover:to-amber-800 shadow-lg shadow-orange-500/25 transition-all cursor-pointer"
       >
         Send Message
       </button>

@@ -400,7 +400,7 @@ export function OnboardingQuiz() {
             <button
               onClick={isLastStep ? handleComplete : handleNext}
               disabled={!isStepComplete() || saving}
-              className="px-8 py-2.5 bg-gradient-to-r from-orange-500 to-amber-500 text-white text-sm font-medium rounded-xl hover:from-orange-600 hover:to-amber-600 hover:shadow-lg hover:shadow-amber-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-8 py-2.5 bg-gradient-to-r from-orange-700 to-amber-700 text-white text-sm font-medium rounded-xl hover:from-orange-800 hover:to-amber-800 hover:shadow-lg hover:shadow-amber-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saving ? (
                 <span className="inline-flex items-center gap-2">

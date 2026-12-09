@@ -128,7 +128,7 @@ export function ChapterActions({
           "w-full flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold transition-all disabled:opacity-60",
           completed
             ? "bg-green-50 text-green-700 border border-green-200"
-            : "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25 hover:shadow-xl"
+            : "bg-gradient-to-r from-orange-700 to-amber-700 text-white shadow-lg shadow-orange-500/25 hover:shadow-xl"
         )}
       >
         {completed ? (

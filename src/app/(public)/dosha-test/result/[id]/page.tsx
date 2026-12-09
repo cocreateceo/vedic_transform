@@ -174,7 +174,7 @@ export default async function DoshaResultPage({
             <div className="space-y-3">
               {primary.recommendations.map((rec, i) => (
                 <div key={i} className="flex items-start gap-3 text-sm text-[#c4c9d4]">
-                  <span className="w-6 h-6 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-white flex items-center justify-center flex-shrink-0 text-xs font-bold mt-0.5">
+                  <span className="w-6 h-6 rounded-full bg-gradient-to-br from-orange-700 to-amber-700 text-white flex items-center justify-center flex-shrink-0 text-xs font-bold mt-0.5">
                     {i + 1}
                   </span>
                   {rec}
@@ -210,7 +210,7 @@ export default async function DoshaResultPage({
             </p>
             <Link
               href="/register"
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-semibold shadow-lg shadow-orange-500/25 hover:from-orange-600 hover:to-amber-600 transition-all"
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-gradient-to-r from-orange-700 to-amber-700 text-white font-semibold shadow-lg shadow-orange-500/25 hover:from-orange-800 hover:to-amber-800 transition-all"
             >
               Create your account
               <ArrowRight className="w-4 h-4" />

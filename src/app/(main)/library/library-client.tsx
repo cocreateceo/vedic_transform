@@ -313,7 +313,7 @@ export function LibraryPageClient({ initialProgress }: LibraryPageClientProps) {
                 onClick={() => setActiveCategory(tab.value)}
                 className={`px-4 py-2.5 rounded-full text-sm font-medium transition-all duration-200 ${
                   activeCategory === tab.value
-                    ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/20"
+                    ? "bg-gradient-to-r from-orange-700 to-amber-700 text-white shadow-lg shadow-orange-500/20"
                     : "bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] hover:border-[#DAA520]/60 border border-[var(--color-border)]"
                 }`}
               >

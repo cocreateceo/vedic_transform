@@ -27,7 +27,7 @@ export function ReflectStep({
       action={
         <Link
           href={journalHref}
-          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-orange-500/25 transition-shadow hover:shadow-xl"
+          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-700 to-amber-700 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-orange-500/25 transition-shadow hover:shadow-xl"
         >
           <NotebookPen className="h-4 w-4" />
           Write your reflection

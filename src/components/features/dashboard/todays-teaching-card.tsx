@@ -116,7 +116,7 @@ export function TodaysTeachingCard() {
         </div>
       </div>
 
-      <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-2.5 text-sm font-semibold text-white shadow shadow-orange-500/25">
+      <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-gradient-to-r from-orange-700 to-amber-700 px-5 py-2.5 text-sm font-semibold text-white shadow shadow-orange-500/25">
         {trainingCtaLabel(selection)}
         <ArrowRight className="h-4 w-4" />
       </span>

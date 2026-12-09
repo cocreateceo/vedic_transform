@@ -81,7 +81,7 @@ export default function TestimonialsPage() {
 
                 {/* Author */}
                 <div className="flex items-center gap-3 pt-4 border-t border-[#1a1a1a]/8">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white font-bold text-sm shrink-0">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-700 to-amber-700 flex items-center justify-center text-white font-bold text-sm shrink-0">
                     {t.name.charAt(0)}
                   </div>
                   <div>
@@ -111,7 +111,7 @@ export default function TestimonialsPage() {
           </p>
           <Link
             href="/register"
-            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl text-white font-semibold bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-lg shadow-orange-500/25 transition-all"
+            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl text-white font-semibold bg-gradient-to-r from-orange-700 to-amber-700 hover:from-orange-800 hover:to-amber-800 shadow-lg shadow-orange-500/25 transition-all"
           >
             Begin Your Journey
             <ArrowRight className="w-5 h-5" />

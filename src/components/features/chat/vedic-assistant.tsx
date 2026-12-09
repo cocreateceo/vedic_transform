@@ -364,7 +364,7 @@ export function VedicAssistant() {
                   onClick={() => setSpeechRate(speed)}
                   className={`px-1.5 py-0.5 rounded text-[10px] font-semibold min-w-[32px] transition-all ${
                     speechRate === speed
-                      ? "bg-orange-500 text-white shadow-sm"
+                      ? "bg-orange-700 text-white shadow-sm"
                       : "bg-white text-gray-700 border border-gray-300 hover:border-orange-400 hover:bg-orange-50"
                   }`}
                 >
@@ -377,7 +377,7 @@ export function VedicAssistant() {
                   isSpeaking
                     ? isPaused
                       ? "bg-green-500 hover:bg-green-600 text-white shadow-sm"
-                      : "bg-orange-500 hover:bg-orange-600 text-white shadow-sm"
+                      : "bg-orange-700 hover:bg-orange-800 text-white shadow-sm"
                     : "bg-gray-100 text-gray-400 border border-gray-200 cursor-default"
                 }`}
               >
@@ -415,7 +415,7 @@ export function VedicAssistant() {
                   <div className={`inline-block px-4 py-3 rounded-2xl max-w-[85%] text-left ${
                     isBot
                       ? "bg-gray-50 border border-gray-200 shadow-sm"
-                      : "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/20"
+                      : "bg-gradient-to-r from-orange-700 to-amber-700 text-white shadow-md shadow-orange-500/20"
                   }`}>
                     <p className="whitespace-pre-wrap text-[14px] leading-relaxed">{msg.content}</p>
                     <p className={`text-[10px] mt-1.5 ${isBot ? "text-amber-500" : "text-orange-200"}`}>
@@ -480,7 +480,7 @@ export function VedicAssistant() {
             className={`px-5 py-2.5 rounded-[25px] font-semibold text-sm flex items-center gap-1.5 transition-all ${
               !input.trim() || isLoading
                 ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                : "bg-orange-500 hover:bg-orange-600 hover:scale-105 active:scale-95 text-white shadow-md hover:shadow-lg"
+                : "bg-orange-700 hover:bg-orange-800 hover:scale-105 active:scale-95 text-white shadow-md hover:shadow-lg"
             }`}
             style={{ minHeight: "40px" }}
           >

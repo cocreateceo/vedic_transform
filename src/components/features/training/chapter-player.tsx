@@ -251,7 +251,7 @@ function ContinueBar({
           "inline-flex items-center gap-2 rounded-full px-7 py-3 text-[15px] font-semibold transition-transform hover:scale-[1.02]",
           quiet
             ? "border border-[#DAA520]/50 bg-transparent text-[#B8860B] hover:bg-amber-50"
-            : "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/20",
+            : "bg-gradient-to-r from-orange-700 to-amber-700 text-white shadow-lg shadow-orange-500/20",
         )}
       >
         {label}

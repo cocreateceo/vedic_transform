@@ -124,7 +124,7 @@ export function SessionPhaseRail({
                   className={cn(
                     "relative w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 shrink-0 border",
                     active
-                      ? "bg-gradient-to-br from-orange-500 to-amber-500 text-white border-transparent shadow-lg shadow-orange-500/25"
+                      ? "bg-gradient-to-br from-orange-700 to-amber-700 text-white border-transparent shadow-lg shadow-orange-500/25"
                       : status === "completed"
                         ? dark
                           ? "bg-amber-300/20 text-amber-200 border-amber-300/40"

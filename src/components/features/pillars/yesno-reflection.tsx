@@ -427,7 +427,7 @@ function StepCard({
             <div
               className={cn(
                 "w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0",
-                wasYes ? "bg-green-500 text-white" : "bg-amber-500 text-white",
+                wasYes ? "bg-green-500 text-white" : "bg-amber-700 text-white",
               )}
             >
               {wasYes ? (

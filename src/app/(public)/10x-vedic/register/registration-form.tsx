@@ -75,7 +75,7 @@ export function RegistrationForm() {
         </p>
         <Link
           href="/register"
-          className="mt-4 inline-flex items-center gap-2 px-6 py-3 rounded-xl text-base font-semibold bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25 hover:shadow-xl transition-all"
+          className="mt-4 inline-flex items-center gap-2 px-6 py-3 rounded-xl text-base font-semibold bg-gradient-to-r from-orange-700 to-amber-700 text-white shadow-lg shadow-orange-500/25 hover:shadow-xl transition-all"
         >
           Explore the course <ArrowRight className="w-4 h-4" />
         </Link>
@@ -209,7 +209,7 @@ export function RegistrationForm() {
       <button
         type="submit"
         disabled={submitting}
-        className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-base font-semibold bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25 hover:shadow-xl transition-all disabled:opacity-60"
+        className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-base font-semibold bg-gradient-to-r from-orange-700 to-amber-700 text-white shadow-lg shadow-orange-500/25 hover:shadow-xl transition-all disabled:opacity-60"
       >
         {submitting ? (
           <>

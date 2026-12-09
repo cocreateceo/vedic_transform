@@ -120,7 +120,7 @@ export function HomePageClient() {
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               href="/register"
-              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl text-white font-semibold bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-lg shadow-orange-500/25 transition-all"
+              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl text-white font-semibold bg-gradient-to-r from-orange-700 to-amber-700 hover:from-orange-800 hover:to-amber-800 shadow-lg shadow-orange-500/25 transition-all"
             >
               Begin Your Journey
               <ArrowRight className="w-5 h-5" />
@@ -179,7 +179,7 @@ export function HomePageClient() {
                 className="relative p-6 rounded-2xl bg-white border border-[#FF9933]/20 shadow-sm hover:border-orange-500/30 transition-colors group"
               >
                 {/* Number circle */}
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white font-bold text-sm mb-4 shadow-lg shadow-orange-500/20">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-700 to-amber-700 flex items-center justify-center text-white font-bold text-sm mb-4 shadow-lg shadow-orange-500/20">
                   {step.num}
                 </div>
                 <step.icon className="w-8 h-8 text-orange-500 mb-3" />
@@ -470,7 +470,7 @@ export function HomePageClient() {
                 href="https://bodepudi.com/anukrama/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-[#FF9933] to-[#F59E0B] text-white font-semibold shadow-lg shadow-orange-500/20 hover:shadow-orange-500/40 transition-shadow"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-orange-700 to-amber-700 text-white font-semibold shadow-lg shadow-orange-500/20 hover:shadow-orange-500/40 transition-shadow"
               >
                 Explore Anukrama
                 <ExternalLink className="w-4 h-4" aria-hidden="true" />
@@ -557,7 +557,7 @@ export function HomePageClient() {
                 </div>
 
                 <div className="flex items-center gap-3 mt-auto">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white font-bold text-sm">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-700 to-amber-700 flex items-center justify-center text-white font-bold text-sm">
                     {t.name.charAt(0)}
                   </div>
                   <div>

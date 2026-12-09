@@ -207,7 +207,7 @@ export function CommandPalette() {
                       className={cn(
                         "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-left transition-colors",
                         active
-                          ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white"
+                          ? "bg-gradient-to-r from-orange-700 to-amber-700 text-white"
                           : "text-[var(--color-text-secondary)] hover:bg-[var(--color-card-bg)]",
                       )}
                     >

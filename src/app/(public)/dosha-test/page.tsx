@@ -71,7 +71,7 @@ export default function DoshaTestLandingPage() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
               href="/dosha-test/quiz"
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-semibold shadow-lg shadow-orange-500/25 hover:from-orange-600 hover:to-amber-600 transition-all"
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-gradient-to-r from-orange-700 to-amber-700 text-white font-semibold shadow-lg shadow-orange-500/25 hover:from-orange-800 hover:to-amber-800 transition-all"
             >
               Start the test
               <ArrowRight className="w-4 h-4" />
@@ -127,7 +127,7 @@ export default function DoshaTestLandingPage() {
           </p>
           <Link
             href="/dosha-test/quiz"
-            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-semibold shadow-lg shadow-orange-500/25 hover:from-orange-600 hover:to-amber-600 transition-all"
+            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-gradient-to-r from-orange-700 to-amber-700 text-white font-semibold shadow-lg shadow-orange-500/25 hover:from-orange-800 hover:to-amber-800 transition-all"
           >
             Begin
             <ArrowRight className="w-4 h-4" />

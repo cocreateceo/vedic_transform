@@ -203,7 +203,7 @@ export function BlogPageClient() {
                 }}
                 className={`px-4 py-2 rounded-full text-sm font-medium transition-all cursor-pointer ${
                   activeCategory === cat.key
-                    ? "bg-orange-500 text-white shadow-lg shadow-orange-500/25"
+                    ? "bg-orange-700 text-white shadow-lg shadow-orange-500/25"
                     : "bg-[#FFF9F0] text-[#64748b] border border-[#FF9933]/15 hover:text-[#1a1a1a] hover:border-[#FF9933]/40"
                 }`}
               >

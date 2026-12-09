@@ -307,7 +307,7 @@ export function FastingTimer() {
                 className={cn(
                   "px-4 py-2 rounded-xl text-sm font-semibold border-2 transition-all",
                   preset.eatingHours === p.eatingHours
-                    ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white border-transparent shadow-lg shadow-orange-500/25"
+                    ? "bg-gradient-to-r from-orange-700 to-amber-700 text-white border-transparent shadow-lg shadow-orange-500/25"
                     : "bg-white text-gray-700 border-gray-200 hover:border-amber-400"
                 )}
                 aria-pressed={preset.eatingHours === p.eatingHours}

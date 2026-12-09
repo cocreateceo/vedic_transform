@@ -91,7 +91,7 @@ export function ChapterOpening({
           )}
           <a
             href="#chapter-panel"
-            className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-orange-900/40 transition-shadow hover:shadow-xl"
+            className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-700 to-amber-700 px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-orange-900/40 transition-shadow hover:shadow-xl"
           >
             Begin the chapter
             <ChevronDown className="h-4 w-4" />

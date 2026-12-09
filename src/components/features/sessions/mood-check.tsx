@@ -51,7 +51,7 @@ export function MoodCheck({
               className={cn(
                 "flex flex-col items-center gap-1 rounded-xl px-3 py-2 transition-all duration-200",
                 selected
-                  ? "bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25 scale-105"
+                  ? "bg-gradient-to-br from-orange-700 to-amber-700 text-white shadow-lg shadow-orange-500/25 scale-105"
                   : light
                     ? "bg-white/15 border border-white/25 hover:bg-white/25"
                     : "bg-[var(--color-card-bg)] border border-[var(--color-border)] hover:bg-orange-50",

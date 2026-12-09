@@ -444,7 +444,7 @@ export default function TrainingPage() {
                           done
                             ? "border-[#DAA520] bg-gradient-to-br from-amber-300 to-[#DAA520] text-white"
                             : isCurrent
-                              ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
+                              ? "border-orange-700 bg-orange-700 text-white"
                               : "border-[#DAA520]/50 bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)]"
                         )}
                       >
@@ -587,7 +587,7 @@ export default function TrainingPage() {
           </div>
           <a
             href="mailto:support@10xvedic.com?subject=10x%20Vedic%20Live%20Classes%20%E2%80%94%20Register%20Interest"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25 hover:shadow-xl transition-all"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-gradient-to-r from-orange-700 to-amber-700 text-white shadow-lg shadow-orange-500/25 hover:shadow-xl transition-all"
           >
             <Mail className="w-4 h-4" />
             Register interest

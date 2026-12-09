@@ -63,7 +63,7 @@ export function PillarContentPanel({ slug }: { slug: string }) {
           <ol className="space-y-3">
             {content.dailyPractice.map((step, i) => (
               <li key={i} className="flex gap-3 items-start">
-                <span className="flex-shrink-0 w-7 h-7 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-white text-sm font-semibold flex items-center justify-center shadow-sm">
+                <span className="flex-shrink-0 w-7 h-7 rounded-full bg-gradient-to-br from-orange-700 to-amber-700 text-white text-sm font-semibold flex items-center justify-center shadow-sm">
                   {i + 1}
                 </span>
                 <p className="text-gray-700 leading-relaxed pt-0.5">{step}</p>

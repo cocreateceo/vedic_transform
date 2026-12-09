@@ -132,7 +132,7 @@ export function IntroductionReader({ sections }: { sections: IntroSection[] }) {
             <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-[#DAA520]/20 pt-6">
               <button
                 onClick={() => go(next)}
-                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-7 py-3 text-[15px] font-semibold text-white shadow-lg shadow-orange-500/20 transition-transform hover:scale-[1.02]"
+                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-700 to-amber-700 px-7 py-3 text-[15px] font-semibold text-white shadow-lg shadow-orange-500/20 transition-transform hover:scale-[1.02]"
               >
                 Continue
                 <span aria-hidden="true">→</span>

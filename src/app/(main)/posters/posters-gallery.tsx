@@ -67,7 +67,7 @@ export function PostersGallery() {
               onClick={() => setCategory(tab.value)}
               className={
                 category === tab.value
-                  ? "px-3 py-1.5 rounded-full text-sm font-medium bg-gradient-to-r from-orange-500 to-amber-500 text-white"
+                  ? "px-3 py-1.5 rounded-full text-sm font-medium bg-gradient-to-r from-orange-700 to-amber-700 text-white"
                   : "px-3 py-1.5 rounded-full text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200"
               }
             >
