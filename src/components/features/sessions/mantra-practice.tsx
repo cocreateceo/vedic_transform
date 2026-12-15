@@ -131,7 +131,7 @@ export function MantraPractice() {
             onClick={() => { setMantraIdx(i); reset(); }}
             disabled={count > 0 && !isComplete}
             className={cn(
-              "px-3 py-1.5 rounded-xl text-xs font-semibold transition border",
+              "min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold transition border",
               mantraIdx === i
                 ? "bg-white text-amber-700 border-white shadow-md"
                 : "bg-white/10 text-white border-white/25 hover:bg-white/20",
@@ -149,7 +149,7 @@ export function MantraPractice() {
         <p className="text-sm italic text-white/75 mt-2">{mantra.transliteration}</p>
         <button
           onClick={() => setShowMeaning((v) => !v)}
-          className="mt-2 inline-flex items-center gap-1 text-xs text-white/80 hover:text-white"
+          className="mt-1 inline-flex min-h-[44px] items-center gap-1 px-2 text-xs text-white/80 hover:text-white"
         >
           <BookOpen className="w-3.5 h-3.5" />
           {showMeaning ? "Hide meaning" : "Show meaning"}
@@ -184,7 +184,7 @@ export function MantraPractice() {
       {!isComplete && (
         <button
           onClick={() => setSoundEnabled((s) => !s)}
-          className="text-xs text-white/70 hover:text-white underline"
+          className="inline-flex min-h-[44px] items-center px-3 text-xs text-white/70 hover:text-white underline"
         >
           Bead sound: {soundEnabled ? "on" : "off"}
         </button>

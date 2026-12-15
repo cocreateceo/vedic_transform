@@ -1134,7 +1134,7 @@ export function GuidedSessionEngine({
               <button
                 onClick={() => sealSession(false)}
                 className={cn(
-                  "text-xs font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded px-2 py-2",
+                  "inline-flex min-h-[44px] items-center text-xs font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded px-2",
                   dark ? "text-white/60" : "text-[var(--color-text-secondary)]",
                 )}
               >
@@ -1590,7 +1590,7 @@ export function GuidedSessionEngine({
             onClick={() => audio().playVoice(step.enterAudioSrc!)}
             aria-label={`Replay ${step.title} guidance`}
             className={cn(
-              "inline-flex items-center gap-1.5 text-xs font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded",
+              "inline-flex min-h-[44px] items-center gap-1.5 px-2 text-xs font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded",
               dark ? "text-white/70" : "text-[var(--color-text-secondary)]",
             )}
           >
@@ -1709,7 +1709,7 @@ export function GuidedSessionEngine({
               <button
                 onClick={() => advance(false, "")}
                 className={cn(
-                  "text-xs font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded px-2 py-2",
+                  "inline-flex min-h-[44px] items-center text-xs font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded px-2",
                   dark ? "text-white/60" : "text-[var(--color-text-secondary)]",
                 )}
               >
@@ -1719,7 +1719,7 @@ export function GuidedSessionEngine({
               <button
                 onClick={() => advance(true)}
                 className={cn(
-                  "text-xs font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded px-2 py-2",
+                  "inline-flex min-h-[44px] items-center text-xs font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded px-2",
                   dark ? "text-white/60" : "text-[var(--color-text-secondary)]",
                 )}
               >

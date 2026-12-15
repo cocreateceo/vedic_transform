@@ -120,7 +120,7 @@ export function SandhyaMala({ onComplete }: { onComplete: () => void }) {
         </div>
         <button
           onClick={() => setShowMeaning((v) => !v)}
-          className="mt-2 inline-flex items-center gap-1 text-xs text-white/80 hover:text-white"
+          className="mt-1 inline-flex min-h-[44px] items-center gap-1 px-2 text-xs text-white/80 hover:text-white"
         >
           <BookOpen className="w-3.5 h-3.5" />
           {showMeaning ? "Hide meaning" : "Show meaning & transliteration"}
