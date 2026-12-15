@@ -22,6 +22,8 @@ export interface DemoStudioProps {
   onClose: () => void;
   /** "Day 10" → kicker "Day 10 · Demonstration". */
   dayLabel?: string;
+  /** Overrides the top kicker, e.g. "During your practice". */
+  kicker?: string;
   /** The bottom-right button. Defaults to onClose. */
   onBack?: () => void;
   backLabel?: string;
@@ -48,8 +50,9 @@ function StudioDialog({
   initialStep = 0,
   onClose,
   dayLabel,
+  kicker: kickerProp,
   onBack,
-  backLabel = "Back to practice",
+  backLabel,
   options,
 }: DemoStudioProps) {
   const lesson = demoLesson(token)!;
@@ -181,7 +184,9 @@ function StudioDialog({
   const current = lesson.steps[step];
   const shown = (frame / DEMO_FPS) % duration;
   const pos = `${Math.min(100, (shown / duration) * 100)}%`;
-  const kicker = dayLabel ? `${dayLabel} · Demonstration` : "Watch before you begin";
+  const kicker = kickerProp ?? (dayLabel ? `${dayLabel} · Demonstration` : "Watch before you begin");
+  // With nowhere to go back to (Today, Journey), the button just finishes.
+  const backText = backLabel ?? (onBack ? "Back to practice" : "Done");
   const baseNote = current.easier ?? (demo.note || lesson.why);
   const titleId = `${prefix}-title`;
 
@@ -308,7 +313,7 @@ function StudioDialog({
                 className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[#ffca7a] px-5 font-semibold text-[#0a2837] hover:bg-[#ffd796] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffca7a]"
               >
                 <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-                {backLabel}
+                {backText}
               </button>
             </div>
           </section>

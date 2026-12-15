@@ -1505,6 +1505,7 @@ export function GuidedSessionEngine({
             onClose={closeDemo}
             onBack={backFromDemo}
             backLabel="Back to practice"
+            kicker="Your practice is paused"
           />
         )}
 

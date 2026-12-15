@@ -45,7 +45,12 @@ export function JourneyMap() {
     };
   }, [preview]);
 
-  const currentDay = journey?.startDate ? Math.max(1, displayJourneyDay(journey.startDate, new Date())) : 0;
+  // The preview walks the sample Day 1, matching Today.
+  const currentDay = preview
+    ? 1
+    : journey?.startDate
+      ? Math.max(1, displayJourneyDay(journey.startDate, new Date()))
+      : 0;
   const requested = Number(params?.get("day"));
   const selected = requested >= 1 && requested <= 48 ? Math.floor(requested) : currentDay || 1;
   const plan = useMemo(() => planDay(selected), [selected]);
@@ -61,7 +66,7 @@ export function JourneyMap() {
   if (journey === undefined || ledger.loading) return <RecordsLoading label="your journey" />;
 
   const isToday = selected === currentDay;
-  const isFuture = currentDay > 0 && selected > currentDay;
+  const isFuture = currentDay === 0 || selected > currentDay;
   const focusLaunch = slotLaunch(plan.focus);
 
   return (
@@ -90,7 +95,7 @@ export function JourneyMap() {
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="text-[16px] font-semibold text-[var(--pl-ink)]">{completeCount} of 48 days complete</p>
             <p className="text-[14px] text-[var(--pl-sub)]">
-              {currentDay ? `Day ${currentDay} in progress` : "Your plan hasn't started"}
+              {preview ? "Sample Day 1" : currentDay ? `Day ${currentDay} in progress` : "Your plan hasn't started"}
             </p>
           </div>
           {ALL_PHASES.map((phase) => {
@@ -167,7 +172,11 @@ export function JourneyMap() {
                 ) : (
                   <span className="inline-flex items-center gap-1.5 text-[14px] text-[var(--pl-sub)]">
                     <Eye className="h-4 w-4" aria-hidden="true" />
-                    {isFuture ? "Preview only. Practise it when the day arrives." : "Look back. Record practice from Today."}
+                    {currentDay === 0
+                      ? "Preview only. Start your plan from Today."
+                      : isFuture
+                        ? "Preview only. Practise it when the day arrives."
+                        : "Look back. Record practice from Today."}
                   </span>
                 )}
               </div>

@@ -69,7 +69,9 @@ export default function SessionsPage() {
             </button>
           </div>
         )}
-        {demoOpen && <DemoStudio open token={practice.token} onClose={() => setDemoOpen(false)} />}
+        {demoOpen && (
+          <DemoStudio open token={practice.token} backLabel="Back to practice" onClose={() => setDemoOpen(false)} />
+        )}
         <div className="stage-paper mx-auto w-full min-w-0 max-w-3xl overflow-x-hidden rounded-[22px] bg-[#fffefa] px-1 py-3 shadow-2xl sm:rounded-[26px] sm:p-8">
           <TrainingReturnProvider value={trainingReturn}>
             <ActiveComponent />
