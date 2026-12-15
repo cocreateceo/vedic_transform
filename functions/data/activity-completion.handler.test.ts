@@ -64,3 +64,62 @@ describe("POST", () => {
     expect((await post({})).statusCode).toBe(400);
   });
 });
+
+const del = (qs?: Record<string, string>) =>
+  handler({ requestContext: { http: { method: "DELETE" } }, queryStringParameters: qs, headers: {} });
+
+/** A journey that started `days - 1` days ago, so today is day `days`. */
+const journeyOnDay = (days: number) => ({
+  Items: [{ isActive: true, startDate: new Date(Date.now() - (days - 1) * 86_400_000).toISOString() }],
+});
+
+describe("self-reported plan ticks", () => {
+  test("records today's slot as self-report, even for a session activity", async () => {
+    send.mockResolvedValueOnce(journeyOnDay(3)).mockResolvedValueOnce({});
+    const res = await post({ activityId: "meditation", occurrenceId: "d03:morning:meditation", selfReported: true });
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body).completion.source).toBe("self-report");
+  });
+  test("refuses a future or past day", async () => {
+    send.mockResolvedValueOnce(journeyOnDay(3));
+    const res = await post({ activityId: "meditation", occurrenceId: "d10:morning:meditation", selfReported: true });
+    expect(res.statusCode).toBe(400);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+  test("refuses without a journey", async () => {
+    send.mockResolvedValueOnce({ Items: [] });
+    const res = await post({ activityId: "meditation", occurrenceId: "d01:morning:meditation", selfReported: true });
+    expect(res.statusCode).toBe(400);
+  });
+  test("requires an occurrence", async () => {
+    expect((await post({ activityId: "meditation", selfReported: true })).statusCode).toBe(400);
+  });
+});
+
+describe("DELETE (undo a tick)", () => {
+  test("only deletes self-reports", async () => {
+    send.mockResolvedValueOnce({});
+    const res = await del({ occ: "d03:morning:meditation" });
+    expect(JSON.parse(res.body).removed).toBe(true);
+    const input = send.mock.calls[0][0].input;
+    expect(input.ConditionExpression).toBe("#s = :s");
+    expect(input.ExpressionAttributeValues[":s"]).toBe("self-report");
+  });
+  test("reports nothing removed when the row is a real session", async () => {
+    send.mockRejectedValueOnce(Object.assign(new Error("x"), { name: "ConditionalCheckFailedException" }));
+    expect(JSON.parse((await del({ occ: "d03:morning:meditation" })).body).removed).toBe(false);
+  });
+  test("rejects a malformed occurrence", async () => {
+    expect((await del({ occ: "nope" })).statusCode).toBe(400);
+  });
+});
+
+describe("GET all", () => {
+  test("follows pagination", async () => {
+    send
+      .mockResolvedValueOnce({ Items: [{ sk: "a" }], LastEvaluatedKey: { k: 1 } })
+      .mockResolvedValueOnce({ Items: [{ sk: "b" }] });
+    const res = await get({ all: "true" });
+    expect(JSON.parse(res.body).completions).toHaveLength(2);
+  });
+});

@@ -6,8 +6,9 @@
 // timing the session doesn't run. Bespoke practices list the steps their
 // component actually walks through.
 
-import type { SessionDefinition } from "../engine/types";
+import type { SessionDefinition, SessionDurationVariant } from "../engine/types";
 import { resolveSections } from "../engine/section-status";
+import { isTimedStep } from "../engine/engine-core";
 import { MORNING_SESSION } from "../definitions/morning";
 import { MEDITATION_SESSION } from "../definitions/meditation";
 import { BREATH_PATTERNS, buildBreathingDefinition } from "../definitions/breathing";
@@ -324,25 +325,95 @@ export function shortestMinutes(p: LibraryPractice): number | null {
   return m ? Number(m[1]) : null;
 }
 
-/**
- * The steps shown for a practice at a duration: the engine's phase-rail
- * sections with their summed timed seconds, or the bespoke list.
- */
-export function stepsOf(p: LibraryPractice, durationId?: string): LibraryStep[] {
-  const def = p.definition;
-  if (!def) return p.steps ?? [];
-  const variant =
+/** The rail item every engine run ends with (mood after + save). */
+export const REFLECT_PLAN_ID = "__reflect";
+
+export interface PlanStep {
+  /** Section id, or REFLECT_PLAN_ID for the closing item. */
+  id: string;
+  name: string;
+  /** Summed timed seconds; 0 when self-paced. */
+  seconds: number;
+}
+
+/** The variant a duration id selects, falling back to the default. */
+export function variantOf(def: SessionDefinition, durationId?: string): SessionDurationVariant {
+  return (
     def.durationVariants.find((v) => v.id === durationId) ??
     def.durationVariants.find((v) => v.id === def.defaultDurationId) ??
-    def.durationVariants[0];
+    def.durationVariants[0]
+  );
+}
+
+/**
+ * THE step list of an engine run: one item per phase-rail section plus the
+ * closing Reflect/Seal item. The library card ("N steps"), the setup dialog
+ * and the running player's "Practice steps" panel all come from this, so
+ * they can never count differently.
+ */
+export function sessionPlan(def: SessionDefinition, variant: SessionDurationVariant): PlanStep[] {
   const sections = resolveSections(variant.sections ?? def.sections, variant.steps);
-  return sections.map((sec) => ({
+  const plan = sections.map((sec) => ({
+    id: sec.id,
     name: sec.label,
     seconds: sec.presentStepIds.reduce(
       (sum, id) => sum + (variant.steps.find((s) => s.id === id)?.durationSeconds ?? 0),
       0,
     ),
   }));
+  plan.push({ id: REFLECT_PLAN_ID, name: def.reflectSectionLabel ?? "Reflect", seconds: 0 });
+  return plan;
+}
+
+/**
+ * The steps shown for a practice at a duration: the engine's session plan,
+ * or the bespoke list.
+ */
+export function stepsOf(p: LibraryPractice, durationId?: string): LibraryStep[] {
+  const def = p.definition;
+  if (!def) return p.steps ?? [];
+  return sessionPlan(def, variantOf(def, durationId)).map(({ name, seconds }) => ({ name, seconds }));
+}
+
+/** Seconds of clock-driven steps in a variant, and whether that's all of it. */
+export function variantTiming(variant: SessionDurationVariant): { timedSeconds: number; allTimed: boolean } {
+  return {
+    timedSeconds: variant.steps.reduce((sum, s) => sum + (s.durationSeconds ?? 0), 0),
+    allTimed: variant.steps.every(isTimedStep),
+  };
+}
+
+/** `m:ss` (hours fold into minutes: 75:00). */
+export function formatClockShort(n: number): string {
+  const s = Math.max(0, Math.round(n));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/**
+ * Honest time label. Only clock-driven steps have a known length; when some
+ * steps are self-paced, say so instead of implying the run ends in N minutes.
+ *   all timed:  "5:00 remaining"   (running)  /  "12:00 timed"
+ *   mixed:      "5:00 timed · rest self-paced"
+ *   none timed: "Self-paced"
+ */
+export function timingLabel(
+  timedSeconds: number,
+  allTimed: boolean,
+  running: boolean,
+  /** Whether the variant has any timed step (a finished clock still does). */
+  hasTimed: boolean = timedSeconds > 0,
+): string {
+  if (!hasTimed) return "Self-paced";
+  const clock = formatClockShort(timedSeconds);
+  if (allTimed) return running ? `${clock} remaining` : `${clock} timed`;
+  return `${clock} timed · rest self-paced`;
+}
+
+/** The setup dialog's one-line timing summary, or null for bespoke practices. */
+export function timingSummaryOf(p: LibraryPractice, durationId?: string): string | null {
+  if (!p.definition) return null;
+  const { timedSeconds, allTimed } = variantTiming(variantOf(p.definition, durationId));
+  return timingLabel(timedSeconds, allTimed, false);
 }
 
 export function defaultDurationOf(p: LibraryPractice): string | undefined {

@@ -7,7 +7,6 @@ import { GreetingPlayButton } from "@/components/features/dashboard/greeting-pla
 import { StreakCounter } from "@/components/features/dashboard/streak-counter";
 import { KarmaPoints } from "@/components/features/dashboard/karma-points";
 import { PillarGrid } from "@/components/features/dashboard/pillar-grid";
-import { TodaysPractice } from "@/components/features/dashboard/todays-practice";
 import { StreakEventBanner } from "@/components/features/dashboard/streak-event-banner";
 import { DailyBriefCard } from "@/components/features/dashboard/daily-brief-card";
 import { DailyShortCard } from "@/components/features/dashboard/daily-short-card";
@@ -18,6 +17,7 @@ import { MilestoneCelebration } from "@/components/features/dashboard/milestone-
 import { CohortBanner } from "@/components/features/dashboard/cohort-banner";
 import { TodaysTeachingCard } from "@/components/features/dashboard/todays-teaching-card";
 import { StartToday } from "@/components/features/dashboard/start-today";
+import { TodayPlan } from "@/components/features/today/today-plan";
 import { StartNewCycleButton } from "@/components/features/reports/start-new-cycle";
 import { isDemoMode } from "@/lib/demo-mode";
 import { PILLARS } from "@/constants/pillars";
@@ -25,7 +25,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Calendar, Leaf, Headphones, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { DailyWisdomPopup } from "@/components/features/dashboard/daily-wisdom-popup";
 import { getJourneyPhase } from "@/lib/journey-phases";
 import { displayJourneyDay, journeyDayFor } from "@domain/journey-day";
 import { cn } from "@/lib/utils/cn";
@@ -163,6 +162,16 @@ export default function DashboardPage() {
     );
   }
 
+  if (!journey && isDemoMode()) {
+    // The preview has no journey: show a sample Day 1 so visitors see the
+    // real daily flow (Start, Watch first, routine). Nothing is saved.
+    return (
+      <div className="max-w-[1536px] mx-auto space-y-6">
+        <TodayPlan day={1} sample />
+      </div>
+    );
+  }
+
   if (!journey) {
     return (
       <StartToday
@@ -176,8 +185,10 @@ export default function DashboardPage() {
 
   return (
     <div className="max-w-[1536px] mx-auto space-y-6">
-      <DailyWisdomPopup />
       <MilestoneCelebration currentDay={currentDay} />
+      {/* The plan leads Today while the 48 days run (implementation handoff:
+          the next step, why, Start / Watch first, then everything else). */}
+      {cycleDay >= 1 && cycleDay <= 48 && <TodayPlan day={currentDay} />}
       {/* Welcome banner — left: phase + day narrative; right: mandala ring */}
       {(() => {
         const phase = getJourneyPhase(cycleDay > 48 ? cycleDay : currentDay);
@@ -193,6 +204,7 @@ export default function DashboardPage() {
         // palette. "Phase 2: Cleansing" now visually reads sky+cyan, not
         // the same amber as every other day. Phases stop being decorative.
         const gradientClasses = `bg-gradient-to-r ${phase.bannerGradient}`;
+        if (cycleDay >= 1 && cycleDay <= 48) return null;
         return (
           <div className={cn("vedic-card p-6 text-white", gradientClasses)}>
             <div className="flex items-center justify-between gap-4">
@@ -279,13 +291,7 @@ export default function DashboardPage() {
           the user's current day, from the @Vedics_Transform channel. */}
       <DailyShortCard journeyDay={currentDay} />
 
-      {/* Today's Practice — one canonical daily action (P0-2). */}
-      <TodaysPractice
-        journeyDay={currentDay}
-        focusPillarSlugs={focusPillarSlugs}
-        completedPillarSlugs={completedPillars}
-        currentStreak={streak?.currentStreak || 0}
-      />
+      {/* Today's Practice card retired: TodayPlan above is the one daily action. */}
 
       {/* Today's Teaching — the one link into Training. Deliberately BELOW
           Today's Practice: the practice is the daily action, the chapter

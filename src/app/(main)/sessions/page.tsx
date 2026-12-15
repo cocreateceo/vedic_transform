@@ -11,9 +11,12 @@
 // timer ran), and the outer card that double-padded every session against the
 // component's own padding. Between them they cost ~250px in every state.
 
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Play } from "lucide-react";
+import { DemoStudio } from "@/components/features/demo/demo-studio";
+import { demoLesson } from "@/components/features/demo/lessons";
 import { parseTrainingReturnContext } from "@/lib/training-return-context";
 import { TrainingReturnProvider } from "@/components/features/sessions/training-return-provider";
 import { PracticeLibrary } from "@/components/features/sessions/library/practice-library";
@@ -25,6 +28,7 @@ import { PracticeStage } from "@/components/features/sessions/engine/practice-st
 export default function SessionsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [demoOpen, setDemoOpen] = useState(false);
   const tab = sessionTabForParam(searchParams?.get("practice"));
 
   // Parsed through the central validator. Anything malformed — hand-edited
@@ -53,6 +57,19 @@ export default function SessionsPage() {
         onExit={() => router.push(trainingReturn?.originHref ?? "/sessions/")}
         exitLabel={trainingReturn ? "Back to chapter" : "Exit"}
       >
+        {demoLesson(practice.token) && (
+          <div className="mx-auto mb-4 flex w-full max-w-3xl justify-end">
+            <button
+              type="button"
+              onClick={() => setDemoOpen(true)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#8fe3cf]/60 px-4 text-[15px] font-semibold text-[#bff3e6] transition hover:bg-white/10"
+              data-testid="show-me-how"
+            >
+              <Play className="h-4 w-4 fill-current" aria-hidden="true" /> Show me how
+            </button>
+          </div>
+        )}
+        {demoOpen && <DemoStudio open token={practice.token} onClose={() => setDemoOpen(false)} />}
         <div className="stage-paper mx-auto w-full min-w-0 max-w-3xl overflow-x-hidden rounded-[22px] bg-[#fffefa] px-1 py-3 shadow-2xl sm:rounded-[26px] sm:p-8">
           <TrainingReturnProvider value={trainingReturn}>
             <ActiveComponent />

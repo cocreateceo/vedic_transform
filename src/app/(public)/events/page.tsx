@@ -1,6 +1,7 @@
 import { pageMetadata } from "@/lib/seo";
 import { NewsletterSignup } from "@/components/features/newsletter-signup";
 import { EventsListing } from "@/components/site/events/events-listing";
+import { MemberReturnLink } from "@/components/site/events/member-return-link";
 
 export const metadata = pageMetadata({
   title: "Events — live 10x Vedic cohorts and classes",
@@ -12,6 +13,7 @@ export const metadata = pageMetadata({
 export default function EventsPage() {
   return (
     <div className="pb-16">
+      <MemberReturnLink />
       <section className="site-wrap pt-6">
         <div className="relative isolate overflow-hidden rounded-md bg-site-navy text-[#fff9eb]">
           <picture className="absolute inset-0 -z-20">

@@ -5,3 +5,5 @@ export * from "./activities";
 export * from "./occurrence";
 export * from "./curriculum";
 export * from "./completion";
+export * from "./plan-data";
+export * from "./day-plan";

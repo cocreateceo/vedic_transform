@@ -5,7 +5,7 @@
 // replaces a check-in or a journal row, and never touches karma or streaks.
 
 import { Resource } from 'sst';
-import { PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { DeleteCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { db } from './utils';
 import {
   getActivity,
@@ -18,7 +18,9 @@ import { dateKeyFor, journeyDayFor } from '../../shared/journey-domain/journey-d
 
 export class CompletionValidationError extends Error {}
 
-export type CompletionSource = 'session' | 'journal' | 'checkin' | 'inline';
+// 'self-report': the member ticked a plan slot they practised on their own.
+// Ledger only, like every source here: no check-in, karma or streak.
+export type CompletionSource = 'session' | 'journal' | 'checkin' | 'inline' | 'self-report';
 
 export interface CompletionFields {
   activityId: ActivityId;
@@ -89,7 +91,7 @@ export const JOURNAL_OP_ACTIVITY: Record<string, ActivityId> = {
   'standalone-gratitude': 'gratitude',
 };
 
-async function currentJourneyDay(userId: string, now: Date): Promise<number> {
+export async function currentJourneyDay(userId: string, now: Date): Promise<number> {
   const res = await db.send(new QueryCommand({
     TableName: Resource.Journeys.name,
     IndexName: 'userId-index',
@@ -154,4 +156,46 @@ export async function listCompletions(
     ExpressionAttributeValues: { ':u': userId, ':d': `${dateKey}#` },
   }));
   return (res.Items || []) as ActivityCompletion[];
+}
+
+/** Every completion for a member (all dates), following pagination. */
+export async function listAllCompletions(userId: string): Promise<ActivityCompletion[]> {
+  const items: ActivityCompletion[] = [];
+  let start: Record<string, unknown> | undefined;
+  do {
+    const res = await db.send(new QueryCommand({
+      TableName: Resource.ActivityCompletions.name,
+      KeyConditionExpression: 'userId = :u',
+      ExpressionAttributeValues: { ':u': userId },
+      ExclusiveStartKey: start,
+    }));
+    items.push(...((res.Items || []) as ActivityCompletion[]));
+    start = res.LastEvaluatedKey as Record<string, unknown> | undefined;
+  } while (start);
+  return items;
+}
+
+/**
+ * Undo a self-reported tick. Only removes a row whose source is
+ * 'self-report', so a recorded session can never be erased this way.
+ * Returns false when there was nothing of that kind to remove.
+ */
+export async function removeSelfReport(
+  userId: string,
+  dateKey: string,
+  occurrenceId: string,
+): Promise<boolean> {
+  try {
+    await db.send(new DeleteCommand({
+      TableName: Resource.ActivityCompletions.name,
+      Key: { userId, sk: `${dateKey}#${occurrenceId}` },
+      ConditionExpression: '#s = :s',
+      ExpressionAttributeNames: { '#s': 'source' },
+      ExpressionAttributeValues: { ':s': 'self-report' },
+    }));
+    return true;
+  } catch (e: any) {
+    if (e?.name === 'ConditionalCheckFailedException') return false;
+    throw e;
+  }
 }

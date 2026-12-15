@@ -8,7 +8,13 @@ import {
   durationsOf,
   shortestMinutes,
   stepsOf,
+  sessionPlan,
+  variantOf,
+  timingLabel,
+  timingSummaryOf,
+  REFLECT_PLAN_ID,
 } from "./catalog";
+import { resolveSections } from "../engine/section-status";
 import { practiceStartHref } from "./practice-setup-dialog";
 
 describe("practice library catalogue", () => {
@@ -53,5 +59,55 @@ describe("practice library catalogue", () => {
   it("builds start links that skip the intro", () => {
     expect(practiceStartHref("meditation", "5")).toBe("/sessions/?practice=meditation&duration=5&start=1");
     expect(practiceStartHref("yoga")).toBe("/sessions/?practice=yoga&start=1");
+  });
+
+  describe("one step-count convention (library card, setup dialog, player panel)", () => {
+    const byToken = (t: string) => LIBRARY_PRACTICES.find((p) => p.token === t)!;
+
+    it("counts the closing Reflect/Seal item", () => {
+      expect(stepsOf(byToken("morning-routine")).length).toBe(7);
+      expect(stepsOf(byToken("morning-routine")).at(-1)!.name).toBe("Seal");
+      expect(stepsOf(byToken("meditation"), "10").length).toBe(6);
+      expect(stepsOf(byToken("meditation"), "10").at(-1)!.name).toBe("Reflect");
+    });
+
+    it("matches the player's rail (sections + Reflect) for every engine variant", () => {
+      for (const p of LIBRARY_PRACTICES.filter((x) => x.definition)) {
+        const def = p.definition!;
+        for (const v of def.durationVariants) {
+          const plan = sessionPlan(def, v);
+          const sections = resolveSections(v.sections ?? def.sections, v.steps);
+          expect(plan.map((x) => x.id), `${p.token}/${v.id}`).toEqual([
+            ...sections.map((x) => x.id),
+            REFLECT_PLAN_ID,
+          ]);
+          expect(stepsOf(p, v.id).map((x) => x.name)).toEqual(plan.map((x) => x.name));
+        }
+      }
+    });
+
+    it("falls back to the default variant for an unknown duration", () => {
+      const m = byToken("meditation");
+      expect(variantOf(m.definition!, "nope").id).toBe(m.definition!.defaultDurationId);
+    });
+  });
+
+  describe("honest timing labels", () => {
+    it("says when part of the run is self-paced", () => {
+      expect(timingLabel(300, false, true)).toBe("5:00 timed · rest self-paced");
+      expect(timingLabel(300, true, true)).toBe("5:00 remaining");
+      expect(timingLabel(720, true, false)).toBe("12:00 timed");
+      expect(timingLabel(0, false, true)).toBe("Self-paced");
+      // A finished clock on a timed run is still a clock, not "Self-paced".
+      expect(timingLabel(0, true, true, true)).toBe("0:00 remaining");
+    });
+
+    it("labels the 12-min Morning Routine as partly self-paced", () => {
+      const morning = LIBRARY_PRACTICES.find((p) => p.token === "morning-routine")!;
+      expect(timingSummaryOf(morning, "12")).toBe("5:00 timed · rest self-paced");
+      const breathing = LIBRARY_PRACTICES.find((p) => p.token === "breathing")!;
+      expect(timingSummaryOf(breathing, "3")).toBe("3:00 timed");
+      expect(timingSummaryOf(LIBRARY_PRACTICES.find((p) => p.token === "dosha")!)).toBeNull();
+    });
   });
 });

@@ -21,6 +21,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PRACTICE_SERIF_CLASS } from "@/lib/practice-serif";
+import { DemoStudio } from "@/components/features/demo/demo-studio";
+import { demoLesson } from "@/components/features/demo/lessons";
 import {
   PracticeStage,
   StageButton as Button,
@@ -45,6 +47,7 @@ import {
   Sparkles,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { apiFetch } from "@/lib/api";
@@ -76,6 +79,7 @@ import {
 import { activityForPractice } from "@domain/activities";
 import { parseOccurrenceId } from "@domain/occurrence";
 import { SessionAudio } from "./session-audio";
+import { REFLECT_PLAN_ID, sessionPlan, timingLabel, variantTiming } from "../library/catalog";
 import { SessionPhaseRail, type PhaseRailItem } from "./session-phase-rail";
 import {
   canNavigateToSection,
@@ -574,6 +578,62 @@ export function GuidedSessionEngine({
     }
   }, [paused, persistRun]);
 
+  // ── Show me how ────────────────────────────────────────────────────────
+  // Opens the watch-only demonstration for the current step. The run pauses
+  // first (which persists it); only "Back to practice" resumes, and only if
+  // the demo was what paused it. The demo's own clock never advances the run.
+  const [demoOpen, setDemoOpen] = useState(false);
+  const pausedForDemoRef = useRef(false);
+  const openDemo = useCallback(() => {
+    pausedForDemoRef.current = phase === "running" && !paused;
+    if (pausedForDemoRef.current) togglePause();
+    setDemoOpen(true);
+  }, [phase, paused, togglePause]);
+  const closeDemo = useCallback(() => {
+    setDemoOpen(false);
+    pausedForDemoRef.current = false;
+  }, []);
+  const backFromDemo = useCallback(() => {
+    setDemoOpen(false);
+    if (pausedForDemoRef.current && phase === "running" && paused) togglePause();
+    pausedForDemoRef.current = false;
+  }, [phase, paused, togglePause]);
+
+  // ── Transcript ─────────────────────────────────────────────────────────
+  // Never an overlay on the stage: on lg it sits under the steps panel; on
+  // small screens it's a sheet that covers the stage, so the practice pauses
+  // while it's open (and resumes on close if the sheet paused it).
+  const [transcriptMode, setTranscriptMode] = useState<null | "side" | "sheet">(null);
+  const transcriptToggleRef = useRef<HTMLButtonElement | null>(null);
+  const transcriptHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const pausedForTranscriptRef = useRef(false);
+  const openTranscript = useCallback(() => {
+    const side = window.matchMedia("(min-width: 1024px)").matches;
+    pausedForTranscriptRef.current = false;
+    if (!side && phase === "running" && !paused) {
+      togglePause();
+      pausedForTranscriptRef.current = true;
+    }
+    setTranscriptMode(side ? "side" : "sheet");
+  }, [phase, paused, togglePause]);
+  const closeTranscript = useCallback(() => {
+    setTranscriptMode(null);
+    if (pausedForTranscriptRef.current && phase === "running" && paused) togglePause();
+    pausedForTranscriptRef.current = false;
+    transcriptToggleRef.current?.focus();
+  }, [phase, paused, togglePause]);
+  useEffect(() => {
+    if (transcriptMode) transcriptHeadingRef.current?.focus();
+  }, [transcriptMode]);
+  useEffect(() => {
+    if (transcriptMode !== "sheet") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeTranscript();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [transcriptMode, closeTranscript]);
+
   const startRun = useCallback(
     (resume: StoredRun | null) => {
       checkinFiredRef.current = false;
@@ -830,7 +890,7 @@ export function GuidedSessionEngine({
       };
     });
     items.push({
-      id: "__reflect",
+      id: REFLECT_PLAN_ID,
       label: definition.reflectSectionLabel ?? "Reflect",
       icon: "sparkles",
       status: done ? "completed" : inReflect ? "active" : "disabled",
@@ -850,23 +910,21 @@ export function GuidedSessionEngine({
   );
 
   // ── The stage ───────────────────────────────────────────────────────────
-  // Seconds per rail item for the side panel, and the run's time left.
-  const sectionSeconds = (presentStepIds: string[]) =>
-    presentStepIds.reduce(
-      (sum, id) => sum + (steps.find((s) => s.id === id)?.durationSeconds ?? 0),
-      0,
-    );
-  const planItems: StagePlanItem[] = railItems.map((item) => {
-    const sec = resolvedSections.find((s) => s.id === item.id);
+  // The side panel lists sessionPlan() — the same items, labels and timings
+  // the library card and setup dialog count — with live status from the rail.
+  const plan = useMemo(() => sessionPlan(definition, variant), [definition, variant]);
+  const railById = new Map(railItems.map((item) => [item.id, item]));
+  const planItems: StagePlanItem[] = plan.map((p) => {
+    const rail = railById.get(p.id);
     return {
-      id: item.id,
-      label: item.label,
-      status: item.status,
-      canNavigate: item.canNavigate,
-      seconds: sec ? sectionSeconds(sec.presentStepIds) : 0,
+      id: p.id,
+      label: p.name,
+      status: rail?.status ?? "disabled",
+      canNavigate: rail?.canNavigate ?? false,
+      seconds: p.seconds,
     };
   });
-  const runTotalSeconds = steps.reduce((sum, s) => sum + (s.durationSeconds ?? 0), 0);
+  const { timedSeconds: runTotalSeconds, allTimed } = variantTiming(variant);
   const runElapsedSeconds =
     steps.slice(0, stepIndex).reduce((sum, s) => sum + (s.durationSeconds ?? 0), 0) +
     Math.min(stepElapsed, stepDuration);
@@ -895,9 +953,14 @@ export function GuidedSessionEngine({
         ? "Reflect"
         : phase === "completed"
           ? "Complete"
-          : runTotalSeconds > 0
-            ? `${formatClock(Math.max(0, runTotalSeconds - runElapsedSeconds))} remaining`
-            : "Self-paced";
+          : // Only clock-driven steps have a known length: when some steps are
+            // self-paced, say so rather than imply the run ends in N minutes.
+            timingLabel(
+              Math.max(0, runTotalSeconds - runElapsedSeconds),
+              allTimed,
+              true,
+              runTotalSeconds > 0,
+            );
 
   const shell = (node: ReactNode) => (
     <PracticeStage
@@ -1245,6 +1308,15 @@ export function GuidedSessionEngine({
   // its segments represent that section's steps alone — the rail already
   // tells the whole-session story.
   const activeSection = resolvedSections[activeSectionIndex];
+  // The demonstration for this practice, opened at the step matching the
+  // current section (by name), else the section's position.
+  const demoToken = (() => {
+    const t = searchParams?.get("practice") ?? definition.id;
+    return demoLesson(t) ? t : null;
+  })();
+  const demoStep = demoToken
+    ? demoStepIndex(demoToken, [step.title, activeSection?.label], Math.max(activeSectionIndex, 0))
+    : 0;
   const activeSectionStepIndices = (activeSection?.presentStepIds ?? [])
     .map((id) => steps.findIndex((s) => s.id === id))
     .filter((i) => i >= 0);
@@ -1263,6 +1335,46 @@ export function GuidedSessionEngine({
       "inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-[14px] font-medium transition",
       on ? "bg-white/10 text-[#ffd796]" : "text-white/70 hover:text-white",
     );
+  // Entry-audio lines plus every timed cue of the chosen variant.
+  const transcriptSteps = steps.filter((s) => (s.cues?.length ?? 0) > 0 || s.enterAudioTranscript);
+  const hasTranscript = transcriptSteps.length > 0;
+  const transcriptPanel = (scrollClass: string) => (
+    <div id="session-transcript" className="text-left">
+      <div className="mb-3 flex items-center gap-3">
+        <h2
+          id="session-transcript-title"
+          ref={transcriptHeadingRef}
+          tabIndex={-1}
+          className="flex-1 text-[13px] font-semibold uppercase tracking-wide text-[#d3ddd9] focus:outline-none"
+        >
+          Transcript · {variant.label} ({formatClock(totalSeconds)})
+        </h2>
+        <button
+          type="button"
+          onClick={closeTranscript}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/40 px-4 text-[14px] font-semibold text-white hover:bg-white/10 focus-visible:outline-[3px] focus-visible:outline-[#db8632]"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+          Close
+        </button>
+      </div>
+      <div className={cn("overflow-y-auto pr-1", scrollClass)}>
+        {transcriptSteps.map((s) => (
+          <div key={s.id} className="mb-3" aria-current={s.id === step.id ? "step" : undefined}>
+            <p className={cn("text-[14px] font-semibold", s.id === step.id ? "text-[#ffca7a]" : "text-white")}>
+              {s.title}
+            </p>
+            {s.enterAudioTranscript && <p className="text-[14px] text-[#d3ddd9]">{s.enterAudioTranscript}</p>}
+            {(s.cues ?? []).map((c) => (
+              <p key={c.id} className="text-[14px] text-[#d3ddd9]">
+                <span className="tabular-nums text-[#ffca7a]">{formatClock(c.atSeconds)}</span> {c.text}
+              </p>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 
   return shell(
     <div className="mx-auto grid w-full max-w-[1180px] flex-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-center">
@@ -1272,7 +1384,7 @@ export function GuidedSessionEngine({
       <p className="text-center text-[12.5px] font-bold uppercase tracking-[0.16em] text-[#ffca7a]">
         {activeSectionIndex >= 0 ? (
           <>
-            Step {activeSectionIndex + 1} of {railItems.length}
+            Step {activeSectionIndex + 1} of {plan.length}
             {activeSection ? <> <span aria-hidden="true" className="px-1.5">·</span> {activeSection.label}</> : ""}
           </>
         ) : (
@@ -1373,6 +1485,27 @@ export function GuidedSessionEngine({
         )}
         {step.instruction && (
           <p className="max-w-[460px] text-[17px] leading-relaxed text-white/90">{step.instruction}</p>
+        )}
+
+        {demoToken && (
+          <button
+            type="button"
+            onClick={openDemo}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#8fe3cf]/60 px-4 text-[15px] font-semibold text-[#bff3e6] transition hover:bg-white/10"
+            data-testid="show-me-how"
+          >
+            <Play className="h-4 w-4 fill-current" aria-hidden="true" /> Show me how
+          </button>
+        )}
+        {demoToken && demoOpen && (
+          <DemoStudio
+            open
+            token={demoToken}
+            initialStep={demoStep}
+            onClose={closeDemo}
+            onBack={backFromDemo}
+            backLabel="Back to practice"
+          />
         )}
 
         {!split && StepExtra && (
@@ -1774,49 +1907,22 @@ export function GuidedSessionEngine({
           Captions
         </button>
 
-        {/* Transcript drawer — entry-audio lines plus every timed cue of the
-            chosen variant. Hidden entirely when there's nothing to read. */}
-        {steps.some((s) => (s.cues?.length ?? 0) > 0 || s.enterAudioTranscript) && (
-        <details className="relative">
-          <summary
-            className={cn("list-none cursor-pointer", soundToggle(false))}
+        {/* Transcript — opens beside the stage (lg) or as a sheet (small
+            screens); never on top of the title, cue or controls. */}
+        {hasTranscript && (
+          <button
+            ref={transcriptToggleRef}
+            type="button"
+            onClick={() => (transcriptMode ? closeTranscript() : openTranscript())}
+            aria-expanded={!!transcriptMode}
+            aria-controls="session-transcript"
+            aria-label={transcriptMode ? "Hide transcript" : "Show transcript"}
             title="Transcript"
-            aria-label="Show transcript"
+            className={soundToggle(!!transcriptMode)}
           >
             <ListMusic className="h-4 w-4" aria-hidden="true" />
             Transcript
-          </summary>
-          <div
-            className={cn(
-              "absolute right-0 bottom-full mb-2 w-72 max-w-[calc(100vw-32px)] max-h-64 overflow-y-auto rounded-2xl border p-4 shadow-xl z-20 text-left",
-              dark
-                ? "border-white/20 bg-[#0d2a33]"
-                : "border-[var(--color-border)] bg-[var(--color-card-bg)]",
-            )}
-          >
-            <p className={cn("text-xs font-semibold uppercase tracking-wide mb-2", tSecondary)}>
-              Transcript · {variant.label} ({formatClock(totalSeconds)})
-            </p>
-            {steps
-              .filter((s) => (s.cues?.length ?? 0) > 0 || s.enterAudioTranscript)
-              .map((s) => (
-                <div key={s.id} className="mb-2">
-                  <p className={cn("text-xs font-semibold", tPrimary)}>{s.title}</p>
-                  {s.enterAudioTranscript && (
-                    <p className={cn("text-xs", tSecondary)}>{s.enterAudioTranscript}</p>
-                  )}
-                  {(s.cues ?? []).map((c) => (
-                    <p key={c.id} className={cn("text-xs", tSecondary)}>
-                      <span className={cn("tabular-nums", dark ? "text-[#ffca7a]" : "text-amber-700")}>
-                        {formatClock(c.atSeconds)}
-                      </span>{" "}
-                      {c.text}
-                    </p>
-                  ))}
-                </div>
-              ))}
-          </div>
-        </details>
+          </button>
         )}
       </div>
 
@@ -1825,13 +1931,38 @@ export function GuidedSessionEngine({
         {announcement}
       </p>
     </section>
-    <aside className="hidden lg:block">
+    <aside className="hidden lg:flex lg:flex-col lg:gap-4">
       <StagePlan
         items={planItems}
         onSelect={onSelectSection}
         progress={runTotalSeconds > 0 ? runElapsedSeconds / runTotalSeconds : undefined}
       />
+      {transcriptMode === "side" && (
+        <div className="rounded-[22px] border border-white/20 bg-[#0d2a33]/80 p-5 backdrop-blur-md">
+          {transcriptPanel("max-h-[30vh]")}
+        </div>
+      )}
     </aside>
+    {transcriptMode === "sheet" && (
+      <div className="fixed inset-0 z-50 flex items-end">
+        <div aria-hidden="true" className="absolute inset-0 bg-[#051e27]/70" onClick={closeTranscript} />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="session-transcript-title"
+          onKeyDown={(e) => {
+            // Only the close button is focusable inside: keep Tab here.
+            if (e.key === "Tab") {
+              e.preventDefault();
+              (e.currentTarget.querySelector("button") as HTMLButtonElement | null)?.focus();
+            }
+          }}
+          className="relative w-full rounded-t-[22px] border-t border-white/20 bg-[#0d2a33] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-5"
+        >
+          {transcriptPanel("max-h-[65dvh]")}
+        </div>
+      </div>
+    )}
     </div>,
   );
 }
@@ -1888,3 +2019,31 @@ function BreathingStage({
   );
 }
 
+
+/**
+ * Which demonstration step matches the player's current step: an exact name
+ * match, then a prefix or first-word match ("Breath" -> "Breath anchor"),
+ * else the same position. Exported for tests.
+ */
+export function demoStepIndex(
+  token: string,
+  labels: (string | undefined)[],
+  fallback: number,
+): number {
+  const lesson = demoLesson(token);
+  if (!lesson) return 0;
+  const norm = (x: string) => x.toLowerCase().replace(/[^a-z ]/g, "").trim();
+  const keys = labels.filter((x): x is string => !!x).map(norm).filter(Boolean);
+  const names = lesson.steps.map((st) => norm(st.name));
+  for (const k of keys) {
+    const i = names.indexOf(k);
+    if (i >= 0) return i;
+  }
+  for (const k of keys) {
+    const i = names.findIndex(
+      (n) => n.startsWith(k) || k.startsWith(n) || n.split(" ")[0] === k.split(" ")[0],
+    );
+    if (i >= 0) return i;
+  }
+  return Math.min(Math.max(fallback, 0), lesson.steps.length - 1);
+}

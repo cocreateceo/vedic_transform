@@ -16,6 +16,7 @@ import {
 import { markTrainingActivity } from "@/lib/training-progress";
 import { cn } from "@/lib/utils/cn";
 import { usePrescribedOccurrence } from "@/lib/hooks/use-prescribed-occurrence";
+import { YourDataCard } from "@/components/features/journal/your-data-card";
 
 // Best-effort pillar check-in after a journal save. Same-day server dedupe
 // makes this safe to call repeatedly.
@@ -739,6 +740,8 @@ function JournalClient() {
           </div>
         </CardContent>
       </Card>
+
+      <YourDataCard />
     </div>
   );
 }

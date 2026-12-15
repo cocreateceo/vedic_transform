@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CalendarPlus } from "lucide-react";
-import { SIGNUP_HREF, TRY_PRACTICE_HREF } from "@/components/site/site-nav";
+import { useAuth } from "@/context/auth-context";
+import { eventsCtas } from "./member-ctas";
 
 /** The public shape of GET /events (functions/lib/live-events.ts). */
 export interface ListedEvent {
@@ -123,6 +124,9 @@ function EventRow({ e }: { e: ListedEvent }) {
 
 export function EventsListing({ interest }: { interest: React.ReactNode }) {
   const [events, setEvents] = useState<ListedEvent[]>(FALLBACK);
+  const { user, isLoading } = useAuth();
+  const signedIn = !isLoading && !!user;
+  const ctas = eventsCtas(signedIn);
 
   useEffect(() => {
     let live = true;
@@ -160,16 +164,21 @@ export function EventsListing({ interest }: { interest: React.ReactNode }) {
                 announced here and in the Weekly Sankalpa letter.
               </p>
               <p className="mt-3 max-w-xl text-site-mute">
-                You don&apos;t need to wait: the same 48-day program is open now as
-                a free self-paced plan.
+                {signedIn
+                  ? "You don't need to wait: your self-paced 48-day plan carries on in the app."
+                  : <>You don&apos;t need to wait: the same 48-day program is open now as
+                    a free self-paced plan.</>}
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <Link href={SIGNUP_HREF} className="site-btn site-btn-primary">
-                  Start the free 48-day plan
-                </Link>
-                <Link href={TRY_PRACTICE_HREF} className="site-btn site-btn-outline">
-                  Try a 5-minute meditation
-                </Link>
+                {ctas.map((c) => (
+                  <Link
+                    key={c.href}
+                    href={c.href}
+                    className={c.primary ? "site-btn site-btn-primary" : "site-btn site-btn-outline"}
+                  >
+                    {c.label}
+                  </Link>
+                ))}
               </div>
             </>
           )}

@@ -573,6 +573,10 @@ export default $config({
       handler: "functions/data/activity-completion.handler",
       link: activityCompletionLink,
     });
+    api.route("DELETE /data/activity-completion", {
+      handler: "functions/data/activity-completion.handler",
+      link: activityCompletionLink,
+    });
     api.route("PATCH /data/journal", {
       handler: "functions/data/journal.handler",
       link: journalLink,

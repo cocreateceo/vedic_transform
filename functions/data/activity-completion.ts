@@ -1,10 +1,14 @@
 import { ok, err, CORS_HEADERS, getUserFromEvent, parseBody } from '../lib/utils';
 import {
   CompletionValidationError,
+  currentJourneyDay,
+  listAllCompletions,
   listCompletions,
   parseCompletionFields,
   recordCompletion,
+  removeSelfReport,
 } from '../lib/activity-completion';
+import { parseOccurrenceId } from '../../shared/journey-domain/occurrence';
 import { getActivity } from '../../shared/journey-domain/activities';
 import { dateKeyFor } from '../../shared/journey-domain/journey-day';
 
@@ -20,6 +24,9 @@ export async function handler(event: any) {
   const method = event.requestContext?.http?.method;
 
   if (method === 'GET') {
+    if (event.queryStringParameters?.all === 'true') {
+      return ok({ completions: await listAllCompletions(user.id) });
+    }
     const raw = event.queryStringParameters?.date;
     const date = typeof raw === 'string' && DATE_KEY.test(raw) ? raw : dateKeyFor(new Date());
     return ok({ completions: await listCompletions(user.id, date) });
@@ -36,6 +43,21 @@ export async function handler(event: any) {
     }
     if (!fields) return err(400, 'activityId is required');
 
+    // "I practised on my own": a member ticks today's plan slot. Allowed for
+    // any activity, but only for an occurrence on the member's CURRENT
+    // journey day (a future-day preview can never be ticked). Ledger only:
+    // no check-in, so no karma, streak or certificate credit.
+    if (body.selfReported === true) {
+      if (!fields.occurrenceId) return err(400, 'occurrenceId is required for a self-report');
+      const day = parseOccurrenceId(fields.occurrenceId)!.journeyDay;
+      const current = await currentJourneyDay(user.id, new Date());
+      if (current < 1 || day !== Math.min(current, 48)) {
+        return err(400, 'Only today\'s plan can be ticked');
+      }
+      const r = await recordCompletion({ userId: user.id, fields, source: 'self-report' });
+      return ok({ success: true, recorded: r.recorded, completion: r.completion });
+    }
+
     // Only activities with no practice screen complete here. Sessions and
     // journal activities complete through their own handlers, so a client
     // cannot mark a meditation done without meditating.
@@ -46,6 +68,13 @@ export async function handler(event: any) {
 
     const r = await recordCompletion({ userId: user.id, fields, source: 'inline' });
     return ok({ success: true, recorded: r.recorded, completion: r.completion });
+  }
+
+  if (method === 'DELETE') {
+    const occ = event.queryStringParameters?.occ;
+    if (!parseOccurrenceId(occ)) return err(400, 'occ is required');
+    const removed = await removeSelfReport(user.id, dateKeyFor(new Date()), occ);
+    return ok({ success: true, removed });
   }
 
   return err(405, 'Method not allowed');

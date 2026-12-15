@@ -41,6 +41,7 @@ import {
   TrendingUp,
   Trophy,
   FileText,
+  Map as MapIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -75,7 +76,12 @@ export interface NavSection {
  * Today by a shortcut on the dashboard.
  */
 export const NAV_PRIMARY: NavSection[] = [
-  { name: "Today", href: "/dashboard", icon: LayoutDashboard },
+  {
+    name: "Today",
+    href: "/dashboard",
+    icon: LayoutDashboard,
+    children: [{ name: "Journey", href: "/journey", icon: MapIcon }],
+  },
   {
     name: "Practice",
     href: "/sessions",
