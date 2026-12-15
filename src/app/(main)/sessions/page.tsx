@@ -11,16 +11,19 @@
 // timer ran), and the outer card that double-padded every session against the
 // component's own padding. Between them they cost ~250px in every state.
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { parseTrainingReturnContext } from "@/lib/training-return-context";
 import { TrainingReturnProvider } from "@/components/features/sessions/training-return-provider";
-import { SessionsIndex } from "@/components/features/sessions/sessions-index";
+import { PracticeLibrary } from "@/components/features/sessions/library/practice-library";
 import { sessionTabForParam } from "@/components/features/sessions/session-tabs";
 import { PageContainer } from "@/components/layout/page-container";
+import { libraryPractice } from "@/components/features/sessions/library/catalog";
+import { PracticeStage } from "@/components/features/sessions/engine/practice-stage";
 
 export default function SessionsPage() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const tab = sessionTabForParam(searchParams?.get("practice"));
 
@@ -32,12 +35,32 @@ export default function SessionsPage() {
   if (!tab) {
     return (
       <PageContainer width="wide">
-        <SessionsIndex />
+        <PracticeLibrary />
       </PageContainer>
     );
   }
 
   const ActiveComponent = tab.component;
+
+  // Practices on the guided-session engine take the full-screen stage
+  // themselves once past their intro. The bespoke ones (Yoga, Fasting,
+  // Movement, Mantra…) run inside the same stage from the start.
+  const practice = libraryPractice(tab.key ?? tab.slug);
+  if (practice && !practice.definition) {
+    return (
+      <PracticeStage
+        title={practice.name}
+        onExit={() => router.push(trainingReturn?.originHref ?? "/sessions/")}
+        exitLabel={trainingReturn ? "Back to chapter" : "Exit"}
+      >
+        <div className="stage-paper mx-auto w-full min-w-0 max-w-3xl overflow-x-hidden rounded-[22px] bg-[#fffefa] px-1 py-3 shadow-2xl sm:rounded-[26px] sm:p-8">
+          <TrainingReturnProvider value={trainingReturn}>
+            <ActiveComponent />
+          </TrainingReturnProvider>
+        </div>
+      </PracticeStage>
+    );
+  }
 
   return (
     <PageContainer width="reading">
@@ -57,10 +80,10 @@ export default function SessionsPage() {
       ) : (
         <Link
           href="/sessions"
-          className="mb-5 inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[#B8860B]"
+          className="mb-3 inline-flex min-h-[44px] w-fit items-center gap-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[#B8860B]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Sessions
+          Practices
         </Link>
       )}
 

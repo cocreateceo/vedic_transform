@@ -75,8 +75,8 @@ export function BreathingSession() {
               className={cn(
                 "rounded-xl border p-3 text-left transition-all",
                 patternId === p.id
-                  ? "border-orange-400 bg-orange-50 shadow-sm"
-                  : "border-[var(--color-border)] bg-[var(--color-card-bg)] hover:bg-orange-50/50",
+                  ? "border-[#ffca7a] bg-[#ffca7a]/15 ring-1 ring-[#ffca7a]"
+                  : "border-[var(--color-border)] bg-[var(--color-card-bg)] hover:bg-white/10",
               )}
             >
               <span className="flex items-center justify-between gap-2">
@@ -94,7 +94,7 @@ export function BreathingSession() {
                   </span>
                 )}
               </span>
-              <span className="block text-lg font-bold tabular-nums text-[#E8860D] mt-0.5">
+              <span className="block text-lg font-bold tabular-nums text-[#ffca7a] mt-0.5">
                 {p.timing}
               </span>
               <span className="block text-xs text-[var(--color-text-secondary)] mt-0.5">
@@ -117,8 +117,8 @@ export function BreathingSession() {
               className={cn(
                 "px-3 py-1.5 rounded-lg text-xs font-medium border transition-all",
                 guidance === g.id
-                  ? "bg-amber-100 text-amber-800 border-amber-300"
-                  : "bg-[var(--color-card-bg)] text-[var(--color-text-secondary)] border-[var(--color-border)] hover:bg-orange-50",
+                  ? "bg-[#ffca7a] text-[#152f33] border-[#ffca7a]"
+                  : "bg-[var(--color-card-bg)] text-[var(--color-text-secondary)] border-[var(--color-border)] hover:bg-white/10",
               )}
             >
               {g.label}

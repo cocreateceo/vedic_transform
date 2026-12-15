@@ -19,8 +19,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { useRouter, useSearchParams } from "next/navigation";
+import { PRACTICE_SERIF_CLASS } from "@/lib/practice-serif";
+import {
+  PracticeStage,
+  StageButton as Button,
+  StagePlan,
+  StageRing,
+  type StagePlanItem,
+} from "./practice-stage";
 import {
   Captions,
   CaptionsOff,
@@ -106,7 +113,10 @@ export interface StepRenderApi {
 export type StepRenderers = Record<string, ComponentType<StepRenderApi>>;
 
 const TICK_MS = 250;
-const DARK_BG = "radial-gradient(circle at 50% 40%, #1e1b4b, #050514)";
+const STAGE_LINK_PRIMARY =
+  "inline-flex min-h-[46px] items-center rounded-full bg-[#ffca7a] px-5 text-[15px] font-bold text-[#152f33] transition hover:bg-[#ffd796]";
+const STAGE_LINK =
+  "inline-flex min-h-[46px] items-center rounded-full border border-white/55 px-5 text-[15px] font-semibold text-white transition hover:bg-white/10";
 
 function loadStoredRun(userScope: string, sessionId: string): StoredRun | null {
   try {
@@ -154,7 +164,11 @@ export function GuidedSessionEngine({
   const [demo] = useState(() => isDemoMode());
   const guest = guestProp ?? (demo ? DEMO_GUEST : undefined);
   const trainingReturn = useTrainingReturn();
-  const [phase, setPhase] = useState<Phase>("idle");
+  const router = useRouter();
+  // ?start=1 comes from the library's setup dialog, which already showed
+  // what the intro screen would: go straight to the session's set-up.
+  const startParam = useSearchParams().get("start");
+  const [phase, setPhase] = useState<Phase>(() => (startParam === "1" ? "preparing" : "idle"));
   // A link can preselect a duration (?duration=5 from a "5-minute" offer);
   // anything that isn't one of this practice's variants falls back.
   const initialDuration = useSearchParams().get("duration");
@@ -260,9 +274,15 @@ export function GuidedSessionEngine({
     userScopeRef.current = userScope;
   }, [userScope]);
 
-  const dark = definition.theme === "dark";
+  // Bedtime sessions (Sleep, Nidra, Sandhya…) finish gently — no bell, no
+  // bright celebration.
+  const bedtime = definition.theme === "dark";
+  // Everything past the intro runs on the night-teal stage, so it renders
+  // light-on-dark whatever the session's theme.
+  const staged = phase !== "idle";
+  const dark = bedtime || staged;
   const tPrimary = dark ? "text-white" : "text-[var(--color-text-primary)]";
-  const tSecondary = dark ? "text-indigo-200/85" : "text-[var(--color-text-secondary)]";
+  const tSecondary = dark ? "text-[#d3ddd9]" : "text-[var(--color-text-secondary)]";
   const controlChip = dark
     ? "p-2 rounded-lg border border-white/25 text-white/85 hover:bg-white/10"
     : "p-2 rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-orange-50";
@@ -380,9 +400,9 @@ export function GuidedSessionEngine({
     // skipped for dark (bedtime) sessions.
     if (voiceOnRef.current) {
       if (definition.completionAudioSrc) audio().playVoice(definition.completionAudioSrc);
-      else if (!dark) audioRef.current?.playBell(2.5, 0.35);
+      else if (!bedtime) audioRef.current?.playBell(2.5, 0.35);
     }
-  }, [clearStoredRun, dark, definition.completionAudioSrc, audio]);
+  }, [clearStoredRun, bedtime, definition.completionAudioSrc, audio]);
 
   const advance = useCallback(
     // valueOverride replaces the step's draft at commit time — the choice
@@ -829,29 +849,85 @@ export function GuidedSessionEngine({
     [resolvedSections, steps, navigateToStep],
   );
 
-  /** Dark sessions live inside their gradient; light sessions render bare. */
-  const shell = (node: ReactNode) =>
-    dark ? (
-      <div
-        className="relative min-h-[540px] p-6 sm:p-8 rounded-2xl overflow-hidden flex flex-col justify-center"
-        style={{ background: definition.background ?? DARK_BG }}
-      >
-        {node}
-      </div>
-    ) : (
-      node
+  // ── The stage ───────────────────────────────────────────────────────────
+  // Seconds per rail item for the side panel, and the run's time left.
+  const sectionSeconds = (presentStepIds: string[]) =>
+    presentStepIds.reduce(
+      (sum, id) => sum + (steps.find((s) => s.id === id)?.durationSeconds ?? 0),
+      0,
     );
+  const planItems: StagePlanItem[] = railItems.map((item) => {
+    const sec = resolvedSections.find((s) => s.id === item.id);
+    return {
+      id: item.id,
+      label: item.label,
+      status: item.status,
+      canNavigate: item.canNavigate,
+      seconds: sec ? sectionSeconds(sec.presentStepIds) : 0,
+    };
+  });
+  const runTotalSeconds = steps.reduce((sum, s) => sum + (s.durationSeconds ?? 0), 0);
+  const runElapsedSeconds =
+    steps.slice(0, stepIndex).reduce((sum, s) => sum + (s.durationSeconds ?? 0), 0) +
+    Math.min(stepElapsed, stepDuration);
+  const exitHref = guestProp
+    ? "/practice/"
+    : trainingReturn
+      ? trainingReturn.originHref
+      : "/sessions/";
+
+  /** Save & exit: a running practice pauses first, which stores the run so
+   *  the next visit offers Resume. */
+  const exitStage = () => {
+    if (phase === "running") {
+      if (!paused) togglePause();
+      else persistRun();
+    }
+    audioRef.current?.stopVoice();
+    audioRef.current?.stopAmbience();
+    router.push(exitHref);
+  };
+
+  const stageStatus =
+    phase === "preparing"
+      ? "Set up"
+      : phase === "completing"
+        ? "Reflect"
+        : phase === "completed"
+          ? "Complete"
+          : runTotalSeconds > 0
+            ? `${formatClock(Math.max(0, runTotalSeconds - runElapsedSeconds))} remaining`
+            : "Self-paced";
+
+  const shell = (node: ReactNode) => (
+    <PracticeStage
+      title={definition.title}
+      status={stageStatus}
+      onExit={exitStage}
+      exitLabel={
+        phase === "running" ? "Save & exit" : phase === "completed" ? "Close" : "Exit"
+      }
+      paused={paused}
+    >
+      {node}
+    </PracticeStage>
+  );
 
   // â”€â”€ Screens â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   if (phase === "idle") {
-    return shell(<SessionIntro {...intro} onBegin={() => setPhase("preparing")} />);
+    return <SessionIntro {...intro} onBegin={() => setPhase("preparing")} />;
   }
 
   if (phase === "preparing") {
     return shell(
-      <div className="flex flex-col items-center gap-7 py-10">
-        <h3 className={cn("text-2xl font-bold", tPrimary)}>{definition.title}</h3>
+      <div className="mx-auto my-auto flex w-full max-w-2xl flex-col items-center gap-7 rounded-[26px] border border-white/15 bg-[#0d2a33]/75 px-5 py-9 text-center backdrop-blur-md sm:px-10">
+        <div>
+          <p className="text-[12.5px] font-bold uppercase tracking-[0.16em] text-[#ffca7a]">Before you begin</p>
+          <h1 className={cn(PRACTICE_SERIF_CLASS, "mt-2 text-[36px] leading-tight tracking-[-0.03em] text-white sm:text-[44px]")}>
+            {definition.title}
+          </h1>
+        </div>
 
         {storedRun && (
           <div
@@ -886,12 +962,10 @@ export function GuidedSessionEngine({
                 aria-pressed={variantId === v.id}
                 onClick={() => setVariantId(v.id)}
                 className={cn(
-                  "px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200",
+                  "min-h-[42px] rounded-full border px-5 text-[15px] font-medium transition-colors",
                   variantId === v.id
-                    ? "bg-gradient-to-r from-orange-700 to-amber-700 text-white shadow-lg shadow-orange-500/25"
-                    : dark
-                      ? "bg-white/10 text-white/85 border border-white/25 hover:bg-white/20"
-                      : "bg-[var(--color-card-bg)] text-[var(--color-text-secondary)] hover:bg-orange-50 border border-[var(--color-border)]",
+                    ? "border-[#ffca7a] bg-[#ffca7a] font-bold text-[#152f33]"
+                    : "border-white/35 bg-white/5 text-white/90 hover:bg-white/15",
                 )}
               >
                 {v.label}
@@ -932,22 +1006,24 @@ export function GuidedSessionEngine({
       (o) => o.id === choiceNoteValue,
     )?.label;
     return shell(
-      <div className="flex flex-col items-center gap-6 py-12">
-        <div className="w-full">
-          <SessionPhaseRail items={railItems} dark={dark} />
+      <div className="mx-auto grid w-full max-w-[1180px] flex-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-center">
+      <div className="flex flex-col items-center gap-6 py-6 text-center">
+        <div className="w-full lg:hidden">
+          <SessionPhaseRail items={railItems} dark />
         </div>
-        {dark ? (
+        <p className="text-[12.5px] font-bold uppercase tracking-[0.16em] text-[#ffca7a]">
+          {phase === "completing" ? "A moment to reflect" : "Practice complete"}
+        </p>
+        {bedtime ? (
           <div className="w-20 h-20 rounded-full bg-white/10 border border-white/20 flex items-center justify-center">
-            <Moon className="w-9 h-9 text-indigo-200" />
+            <Moon className="w-9 h-9 text-[#ffd796]" />
           </div>
         ) : (
-          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-2xl shadow-amber-500/30">
-            <Sparkles className="w-12 h-12 text-white" />
-          </div>
+          <StageRing progress={1} className="h-[170px] w-[170px] sm:h-[200px] sm:w-[200px]" />
         )}
-        <h3 className={cn("text-2xl font-bold", tPrimary)}>
+        <h1 className={cn(PRACTICE_SERIF_CLASS, "text-[34px] leading-tight tracking-[-0.03em] text-white sm:text-[42px]")}>
           {definition.completionTitle ?? `${definition.title} complete`}
-        </h3>
+        </h1>
         <p className={cn("text-center max-w-md", tSecondary)}>
           {definition.completionText ??
             `You practiced for ${minutes} minute${minutes === 1 ? "" : "s"}. Take a breath before you return.`}
@@ -1077,7 +1153,7 @@ export function GuidedSessionEngine({
                   {moodLabel(moodBefore)}
                 </span>{" "}
                 to{" "}
-                <span className={cn("font-semibold", dark ? "text-indigo-200" : "text-amber-600")}>
+                <span className={cn("font-semibold", dark ? "text-[#ffd796]" : "text-amber-600")}>
                   {moodLabel(moodAfter)}
                 </span>
                 .
@@ -1123,14 +1199,14 @@ export function GuidedSessionEngine({
                 {/* A chapter handoff already offers "back to chapter". */}
                 {!trainingReturn && (
                   <div className="flex flex-wrap justify-center gap-3" data-testid="member-receipt-links">
-                    <Link href="/dashboard/" className="site-btn site-btn-dark">
+                    <Link href="/dashboard/" className={STAGE_LINK_PRIMARY}>
                       Return to Today
                     </Link>
-                    <Link href="/journal/" className="site-btn site-btn-outline">
-                      Open Journal
+                    <Link href="/sessions/?tab=journal" className={STAGE_LINK}>
+                      Practice journal
                     </Link>
-                    <Link href="/mood/" className="site-btn site-btn-outline">
-                      Log how you feel
+                    <Link href="/sessions/" className={STAGE_LINK}>
+                      All practices
                     </Link>
                   </div>
                 )}
@@ -1147,6 +1223,10 @@ export function GuidedSessionEngine({
             </Button>
           </div>
         )}
+      </div>
+      <aside className="hidden lg:block">
+        <StagePlan items={planItems} progress={1} />
+      </aside>
       </div>,
     );
   }
@@ -1170,62 +1250,46 @@ export function GuidedSessionEngine({
     .filter((i) => i >= 0);
   const showStepStrip = sectionShowsInternalProgress(activeSection);
 
-  return shell(
-    <div className="flex flex-col gap-5 py-4">
-      {/* Compact header: step position + audio/caption controls */}
-      <div className="flex items-center justify-between gap-3">
-        <span className={cn("text-sm", tSecondary)}>
-          {/* One count everywhere: the same numbering as the phase rail,
-              which ends with the Reflect stage. */}
-          {activeSectionIndex >= 0 ? (
-            <>
-              Step {activeSectionIndex + 1} of {railItems.length}
-              {activeSection ? ` · ${activeSection.label}` : ""}
-            </>
-          ) : (
-            <>Step {stepIndex + 1} of {steps.length}</>
-          )}
-          <span className="hidden sm:inline"> · {variant.label}</span>
-        </span>
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={() => {
-              setVoiceOn((v) => {
-                if (v) audioRef.current?.stopVoice();
-                return !v;
-              });
-            }}
-            aria-label={voiceOn ? "Mute voice guidance" : "Unmute voice guidance"}
-            title="Voice guidance"
-            className={controlChip}
-          >
-            {voiceOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-          </button>
-          {definition.ambience && (
-            <button
-              onClick={() => setAmbienceOn((a) => !a)}
-              aria-label={ambienceOn ? "Mute ambience" : "Unmute ambience"}
-              title="Background ambience"
-              className={controlChip}
-            >
-              {ambienceOn ? <Music className="w-4 h-4" /> : <Music2 className="w-4 h-4 opacity-40" />}
-            </button>
-          )}
-          <button
-            onClick={() => setCaptionsOn((c) => !c)}
-            aria-label={captionsOn ? "Hide captions" : "Show captions"}
-            title="Captions"
-            className={controlChip}
-          >
-            {captionsOn ? <Captions className="w-4 h-4" /> : <CaptionsOff className="w-4 h-4" />}
-          </button>
-        </div>
-      </div>
+  // Plain timed steps get the mandala ring as their visual; steps with a
+  // renderer keep it (the renderer IS their visual).
+  const showRing =
+    !StepExtra &&
+    (step.type === "timer" ||
+      step.type === "silence" ||
+      step.type === "transition" ||
+      step.type === "instruction");
+  const soundToggle = (on: boolean) =>
+    cn(
+      "inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-[14px] font-medium transition",
+      on ? "bg-white/10 text-[#ffd796]" : "text-white/70 hover:text-white",
+    );
 
-      {/* The Session Phase Rail — macro-sections only; the stage below owns
-          per-cycle and per-cue detail. Rail selections and Back share
-          navigateToStep, so they can never disagree. */}
-      <SessionPhaseRail items={railItems} dark={dark} onSelect={onSelectSection} />
+  return shell(
+    <div className="mx-auto grid w-full max-w-[1180px] flex-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-center">
+    <section className="flex min-w-0 flex-col gap-5">
+      {/* One count everywhere: the same numbering as the steps panel,
+          which ends with the Reflect stage. */}
+      <p className="text-center text-[12.5px] font-bold uppercase tracking-[0.16em] text-[#ffca7a]">
+        {activeSectionIndex >= 0 ? (
+          <>
+            Step {activeSectionIndex + 1} of {railItems.length}
+            {activeSection ? <> <span aria-hidden="true" className="px-1.5">·</span> {activeSection.label}</> : ""}
+          </>
+        ) : (
+          <>Step {stepIndex + 1} of {steps.length}</>
+        )}
+        <span className="hidden sm:inline">
+          {" "}
+          <span aria-hidden="true" className="px-1.5">·</span> {variant.label}
+        </span>
+      </p>
+
+      {/* On small screens the steps panel becomes the compact rail.
+          Rail selections and Back share navigateToStep, so they can never
+          disagree. */}
+      <div className="lg:hidden">
+        <SessionPhaseRail items={railItems} dark onSelect={onSelectSection} />
+      </div>
 
       {/* Thin internal progress — only while the ACTIVE section spans
           several engine steps, and only for those steps. */}
@@ -1254,11 +1318,10 @@ export function GuidedSessionEngine({
       {/* Stage */}
       <div
         className={cn(
-          "p-6 sm:p-8",
+          "py-2",
           split
             ? "grid gap-6 sm:grid-cols-5 sm:items-center"
             : "min-h-[320px] flex flex-col items-center justify-center gap-5 text-center",
-          dark ? "rounded-2xl bg-white/[0.06] border border-white/10" : "vedic-card",
         )}
       >
         {split && StepExtra && (
@@ -1282,7 +1345,20 @@ export function GuidedSessionEngine({
               : "contents"
           }
         >
-        <h3 className={cn("text-2xl font-bold", tPrimary)}>{step.title}</h3>
+        {showRing && (
+          <StageRing
+            progress={stepProgress}
+            className={step.type === "instruction" ? "h-[200px] w-[200px] sm:h-[240px] sm:w-[240px]" : undefined}
+          />
+        )}
+        <h1
+          className={cn(
+            PRACTICE_SERIF_CLASS,
+            "text-[34px] leading-tight tracking-[-0.03em] text-white sm:text-[44px]",
+          )}
+        >
+          {step.title}
+        </h1>
         {step.affirmation && (
           <blockquote
             className={cn(
@@ -1296,7 +1372,7 @@ export function GuidedSessionEngine({
           </blockquote>
         )}
         {step.instruction && (
-          <p className={cn("max-w-md", tSecondary)}>{step.instruction}</p>
+          <p className="max-w-[460px] text-[17px] leading-relaxed text-white/90">{step.instruction}</p>
         )}
 
         {!split && StepExtra && (
@@ -1312,17 +1388,23 @@ export function GuidedSessionEngine({
           />
         )}
 
-        {(step.type === "timer" || step.type === "silence" || step.type === "transition") && (
-          <p
-            className={cn(
-              "font-bold tabular-nums",
-              tPrimary,
-              step.type === "silence" ? "text-3xl opacity-60" : "text-5xl",
-            )}
-          >
-            {formatClock(remaining)}
-          </p>
-        )}
+        {(step.type === "timer" || step.type === "silence" || step.type === "transition") &&
+          (showRing ? (
+            <p className="text-[15px] tabular-nums text-white/85">
+              {paused ? "Paused · " : ""}
+              {formatClock(remaining)} left in step
+            </p>
+          ) : (
+            <p
+              className={cn(
+                "font-bold tabular-nums",
+                tPrimary,
+                step.type === "silence" ? "text-3xl opacity-60" : "text-5xl",
+              )}
+            >
+              {formatClock(remaining)}
+            </p>
+          ))}
 
         {step.type === "breathing" && step.breath && !StepExtra && (
           <BreathingStage
@@ -1495,7 +1577,7 @@ export function GuidedSessionEngine({
           className={cn(
             "min-h-[1.5rem] text-sm italic transition-opacity duration-500 max-w-md",
             captionsOn && caption ? "opacity-100" : "opacity-0",
-            dark ? "text-indigo-200" : "text-amber-700",
+            dark ? "text-[#ffd796]" : "text-amber-700",
           )}
         >
           {captionsOn && caption ? caption.text : ""}
@@ -1519,19 +1601,19 @@ export function GuidedSessionEngine({
       </div>
 
       {/* Controls */}
-      <div className="flex items-center justify-between gap-2">
-        {/* A Back that can't go anywhere hides on phones; on desktop it
-            stays as reserved space so the layout doesn't jump. */}
+      <div className="flex flex-wrap items-center justify-center gap-3">
         <Button
           variant="outline"
           onClick={goBack}
           disabled={stepIndex === 0}
-          className={cn(stepIndex === 0 && "hidden sm:inline-flex")}
+          aria-label="Previous step"
+          title="Previous step"
+          className="!min-h-[50px] w-[50px] !px-0"
         >
-          <ChevronLeft className="w-4 h-4 mr-1" /> Back
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </Button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-3">
           {timed &&
           step.requireConfirm &&
           stepElapsed >= (step.minSeconds ?? stepDuration) ? (
@@ -1573,7 +1655,7 @@ export function GuidedSessionEngine({
               </Button>
               {step.skippable && (
                 <Button variant="outline" onClick={() => advance(true)} title="Skip this step">
-                  <SkipForward className="w-4 h-4" />
+                  Skip step <SkipForward className="ml-2 h-4 w-4" aria-hidden="true" />
                 </Button>
               )}
             </>
@@ -1647,23 +1729,68 @@ export function GuidedSessionEngine({
             </>
           )}
         </div>
+      </div>
+
+      {/* Sound row: voice, ambience, captions and the transcript. */}
+      <div className="flex flex-wrap items-center justify-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => {
+            setVoiceOn((v) => {
+              if (v) audioRef.current?.stopVoice();
+              return !v;
+            });
+          }}
+          aria-pressed={voiceOn}
+          aria-label={voiceOn ? "Mute voice guidance" : "Unmute voice guidance"}
+          title="Voice guidance"
+          className={soundToggle(voiceOn)}
+        >
+          {voiceOn ? <Volume2 className="h-4 w-4" aria-hidden="true" /> : <VolumeX className="h-4 w-4" aria-hidden="true" />}
+          Voice
+        </button>
+        {definition.ambience && (
+          <button
+            type="button"
+            onClick={() => setAmbienceOn((a) => !a)}
+            aria-pressed={ambienceOn}
+            aria-label={ambienceOn ? "Mute ambience" : "Unmute ambience"}
+            title="Background ambience"
+            className={soundToggle(ambienceOn)}
+          >
+            {ambienceOn ? <Music className="h-4 w-4" aria-hidden="true" /> : <Music2 className="h-4 w-4" aria-hidden="true" />}
+            Ambience
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setCaptionsOn((c) => !c)}
+          aria-pressed={captionsOn}
+          aria-label={captionsOn ? "Hide captions" : "Show captions"}
+          title="Captions"
+          className={soundToggle(captionsOn)}
+        >
+          {captionsOn ? <Captions className="h-4 w-4" aria-hidden="true" /> : <CaptionsOff className="h-4 w-4" aria-hidden="true" />}
+          Captions
+        </button>
 
         {/* Transcript drawer — entry-audio lines plus every timed cue of the
             chosen variant. Hidden entirely when there's nothing to read. */}
         {steps.some((s) => (s.cues?.length ?? 0) > 0 || s.enterAudioTranscript) && (
         <details className="relative">
           <summary
-            className={cn("list-none cursor-pointer inline-flex", controlChip)}
+            className={cn("list-none cursor-pointer", soundToggle(false))}
             title="Transcript"
             aria-label="Show transcript"
           >
-            <ListMusic className="w-4 h-4" />
+            <ListMusic className="h-4 w-4" aria-hidden="true" />
+            Transcript
           </summary>
           <div
             className={cn(
-              "absolute right-0 bottom-full mb-2 w-72 max-h-64 overflow-y-auto rounded-2xl border p-4 shadow-xl z-20 text-left",
+              "absolute right-0 bottom-full mb-2 w-72 max-w-[calc(100vw-32px)] max-h-64 overflow-y-auto rounded-2xl border p-4 shadow-xl z-20 text-left",
               dark
-                ? "border-white/20 bg-[#141235]"
+                ? "border-white/20 bg-[#0d2a33]"
                 : "border-[var(--color-border)] bg-[var(--color-card-bg)]",
             )}
           >
@@ -1680,7 +1807,7 @@ export function GuidedSessionEngine({
                   )}
                   {(s.cues ?? []).map((c) => (
                     <p key={c.id} className={cn("text-xs", tSecondary)}>
-                      <span className={cn("tabular-nums", dark ? "text-indigo-300" : "text-amber-700")}>
+                      <span className={cn("tabular-nums", dark ? "text-[#ffca7a]" : "text-amber-700")}>
                         {formatClock(c.atSeconds)}
                       </span>{" "}
                       {c.text}
@@ -1697,6 +1824,14 @@ export function GuidedSessionEngine({
       <p className="sr-only" aria-live="polite">
         {announcement}
       </p>
+    </section>
+    <aside className="hidden lg:block">
+      <StagePlan
+        items={planItems}
+        onSelect={onSelectSection}
+        progress={runTotalSeconds > 0 ? runElapsedSeconds / runTotalSeconds : undefined}
+      />
+    </aside>
     </div>,
   );
 }

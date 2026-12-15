@@ -530,3 +530,102 @@ html {
   --color-border: #d8d7c9;
   --color-card-bg: #fffdf7;
 }
+
+/* Practice library + immersive player (2026-12 practice walkthrough).
+   Scoped palette so the library follows the app's light, dark and sattva
+   themes without touching the shared --color-* variables. */
+.practice-library {
+  --pl-bg: #faf9f5;
+  --pl-panel: #fffefa;
+  --pl-ink: #152f33;
+  --pl-sub: #566564;
+  --pl-line: #dcded6;
+  --pl-active: #154842;
+  --pl-active-text: #154842;
+  --pl-pale: #edf2ed;
+  --pl-accent: #aa502b;
+}
+[data-theme="dark"] .practice-library,
+[data-theme="sattva"] .practice-library {
+  --pl-panel: #15262b;
+  --pl-ink: #eef2ec;
+  --pl-sub: #a9b8b4;
+  --pl-line: #2f454a;
+  --pl-active: #2a6b62;
+  --pl-active-text: #a2ecd2;
+  --pl-pale: #1d3338;
+  --pl-accent: #f0a77a;
+}
+@keyframes practiceAppear {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The player stage is always night-teal, whatever the app theme: shared
+   components rendered inside it (step renderers, mood check, receipts) read
+   these variables and come out light-on-dark. */
+.practice-stage {
+  --color-bg-primary: #0b2730;
+  --color-bg-surface: rgba(255, 255, 255, 0.07);
+  --color-bg-elevated: rgba(255, 255, 255, 0.1);
+  --color-card-bg: rgba(255, 255, 255, 0.07);
+  --color-border: rgba(255, 255, 255, 0.18);
+  --color-text-primary: #fff8e9;
+  --color-text-secondary: #d3ddd9;
+  --color-text-muted: #a9bab6;
+  --color-primary: #ffca7a;
+  --color-accent-text: #ffca7a;
+  --color-primary-hover: #ffd796;
+  color: #fff8e9;
+}
+.practice-stage .vedic-card {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+@keyframes practiceMote {
+  0% { opacity: 0; }
+  40% { opacity: 0.85; }
+  85%, 100% { opacity: 0; transform: translate(24px, -104px); }
+}
+@keyframes practiceTurn { to { transform: rotate(360deg); } }
+@keyframes practicePulse { 50% { transform: scale(0.92); } }
+.practice-stage .stage-spin { transform-origin: 0 0; animation: practiceTurn 72s linear infinite; }
+.practice-stage .stage-spin-rev { transform-origin: 0 0; animation: practiceTurn 58s linear infinite reverse; }
+.practice-stage .stage-halo { transform-origin: 0 0; animation: practicePulse 8s ease-in-out infinite; }
+.practice-stage.is-paused .stage-spin,
+.practice-stage.is-paused .stage-spin-rev,
+.practice-stage.is-paused .stage-halo,
+.practice-stage.is-paused .stage-mote { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .practice-stage .stage-spin,
+  .practice-stage .stage-spin-rev,
+  .practice-stage .stage-halo,
+  .practice-stage .stage-mote { animation: none; }
+}
+/* The sitewide h1 rule above is unlayered, so it beats utility classes:
+   practice headings restate their serif here. */
+.practice-stage h1,
+.practice-library h1 {
+  font-family: var(--font-practice-serif), Georgia, serif;
+  font-weight: 400;
+}
+/* Bespoke practices (Yoga, Fasting, Movement…) were designed light: inside
+   the stage they sit on a paper panel that restores the light palette. */
+.practice-stage .stage-paper {
+  --color-bg-primary: #f8f6ef;
+  --color-bg-surface: #fffdf7;
+  --color-bg-elevated: #fffdf7;
+  --color-card-bg: #fffdf7;
+  --color-border: #d8d7c9;
+  --color-text-primary: #152833;
+  --color-text-secondary: #53625d;
+  --color-text-muted: #5f6b66;
+  --color-primary: #a74817;
+  --color-accent-text: #8a3917;
+  --color-primary-hover: #86340f;
+  color: #152833;
+}
+.practice-stage .stage-paper .vedic-card {
+  background: #fffdf7;
+  border-color: #d8d7c9;
+}

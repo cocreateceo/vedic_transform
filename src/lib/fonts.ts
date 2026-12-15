@@ -1,4 +1,4 @@
-import { Cormorant_Garamond, DM_Sans, DM_Serif_Text } from "next/font/google";
+import { Cormorant_Garamond, DM_Sans, DM_Serif_Text, Lora } from "next/font/google";
 
 // Ceremonial display serif for the 10x Vedic training experience.
 // Import `introSerif.variable` onto a section root, then apply SERIF_CLASS
@@ -32,4 +32,16 @@ export const siteSans = DM_Sans({
   weight: ["400", "500", "600", "700"],
   variable: "--font-site-sans",
   display: "swap",
+});
+
+// Practice library + immersive player (2026-12 practice walkthrough): Lora
+// for titles, set on <body> in the root layout as --font-practice-serif. Use
+// PRACTICE_SERIF_CLASS from src/lib/practice-serif.ts on headings.
+export const practiceSerif = Lora({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-practice-serif",
+  display: "swap",
+  // Only the practice screens use it; don't preload it on every page.
+  preload: false,
 });

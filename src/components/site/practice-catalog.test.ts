@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { PRACTICE_CATALOG, practiceHref } from "./practice-catalog";
 import { SESSION_TABS, sessionTabForParam } from "@/components/features/sessions/session-tabs";
+import { badgeOf, libraryPractice, stepsOf } from "@/components/features/sessions/library/catalog";
 
 describe("public practice catalog", () => {
   test("lists every practice in the app exactly once", () => {
@@ -16,6 +17,17 @@ describe("public practice catalog", () => {
       expect(tab, p.token).toBeDefined();
       expect(p.name).toBe(tab!.name);
       expect(p.duration).toBe(tab!.duration);
+    }
+  });
+
+  test("cards match the member Practice library", () => {
+    for (const p of PRACTICE_CATALOG) {
+      const lib = libraryPractice(p.token);
+      expect(lib, p.token).toBeDefined();
+      expect(p.kind, p.token).toBe(lib!.group);
+      expect(p.tag, p.token).toBe(badgeOf(lib!));
+      expect(p.detail, p.token).toBe(lib!.detail ?? `${stepsOf(lib!).length} steps`);
+      expect(p.image, p.token).toBe(lib!.cover);
     }
   });
 
